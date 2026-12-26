@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BonsAI — Small Models, Local Power: Your AI Manager</title>
+  <link rel="icon" type="image/svg+xml" href="assets/brand/bonsai-mark.svg">
+  <link rel="stylesheet" href="theme/tokens.css">
+  <link rel="stylesheet" href="theme/app.css">
+</head>
+<body>
+  <!-- ========== Barra di Stato Persistente ========== -->
+  <header class="status-bar" aria-label="Stato del tuo computer">
+    <div class="status-bar__inner">
+      <div class="brand-lockup">
+        <img class="brand-lockup__mark" src="assets/brand/bonsai-mark.svg" alt="Marchio BonsAI">
+        <div>
+          <p class="brand-lockup__title">BonsAI</p>
+          <p class="brand-lockup__subtitle">Small Models, Local Power: Your AI Manager</p>
+        </div>
+      </div>
+
+      <div class="status-metrics">
+        <div class="metric-chip" title="Memoria usata dal tuo computer">
+          <img class="icon-sm icon-invert" src="assets/icons/chip-ram.svg" alt="">
+          <span data-i18n="nav.memory">Memoria</span>
+          <strong class="metric-num" id="ram-readout">— / — GB</strong>
+          <span class="metric-chip__bar" aria-hidden="true">
+            <span class="metric-chip__fill" id="ram-fill" style="width: 0%;"></span>
+          </span>
+        </div>
+
+        <div class="metric-chip" title="Spazio libero sul disco">
+          <img class="icon-sm icon-invert" src="assets/icons/download.svg" alt="">
+          <span data-i18n="nav.freeSpace">Spazio libero</span>
+          <strong class="metric-num" id="disk-readout">— GB</strong>
+        </div>
+
+        <div class="ram-model-chip is-empty" id="loaded-model-chip">
+          <span id="loaded-model-label" data-i18n="nav.noModelInUse">Nessun modello in uso</span>
+          <button type="button" class="btn-chip-unload" id="btn-topbar-unload" style="display: none;" data-i18n="nav.freeBtn">Libera</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="service-strip">
+      <div class="service-strip__inner">
+        <div class="service-list" role="group" aria-label="Motori installati sul tuo PC">
+          <span class="service-strip__label" data-i18n="nav.localEngines">Motori locali:</span>
+          <button type="button" class="service-pill" data-service="Ollama" data-service-id="ollama">
+            <span class="service-pill__dot" aria-hidden="true"></span>
+            <span>Ollama</span>
+            <span class="service-pill__action" data-i18n="state.off">Spento</span>
+          </button>
+          <button type="button" class="service-pill" data-service="LM Studio" data-service-id="lm-studio">
+            <span class="service-pill__dot" aria-hidden="true"></span>
+            <span>LM Studio</span>
+            <span class="service-pill__action" data-i18n="state.off">Spento</span>
+          </button>
+          <button type="button" class="service-pill" data-service="llama.cpp" data-service-id="llama-cpp">
+            <span class="service-pill__dot" aria-hidden="true"></span>
+            <span>llama.cpp</span>
+            <span class="service-pill__action" data-i18n="state.off">Spento</span>
+          </button>
+          <button type="button" class="service-pill" data-service="colibri" data-service-id="colibri">
+            <span class="service-pill__dot" aria-hidden="true"></span>
+            <span>colibri</span>
+            <span class="service-pill__action" data-i18n="state.off">Spento</span>
+          </button>
+        </div>
+
+        <div class="topbar-right-controls">
+          <select id="lang-switcher" class="lang-select" aria-label="Lingua / Language">
+            <option value="it">Italiano</option>
+            <option value="en">English</option>
+            <option value="es">Español</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="pt">Português</option>
+            <option value="ar">العربية</option>
+            <option value="zh">中文</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+            <option value="hi">हिन्दी</option>
+          </select>
+          <button type="button" class="btn-profile" id="btn-open-profile">
+            <img class="icon-sm icon-invert" src="assets/icons/chip-ram.svg" alt="">
+            <span data-i18n="nav.myPc">Il mio PC</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========== Contenuto Principale ========== -->
+  <main class="app-main">
+    <!-- Hero pulita con titolo e sottotitolo ufficiali -->
+    <section class="hero-card" aria-label="Benvenuto in BonsAI">
+      <div class="hero-brand">
+        <img class="hero-seal" src="assets/brand/bonsai-seal.svg" alt="Sigillo BonsAI Local AI">
+        <div>
+          <h1 class="hero-title">BonsAI</h1>
+          <p class="hero-tagline">Small Models, Local Power: Your AI Manager</p>
+          <span class="hero-pill-note">
+            <img class="icon-sm" src="assets/icons/lock-offline.svg" alt="">
+            <span data-i18n="hero.privacyBadge">Tutto gira sul tuo PC, privato e gratuito</span>
+          </span>
+        </div>
+      </div>
+
+      <nav class="tab-switcher" role="tablist" aria-label="Sezioni principali">
+        <button type="button" role="tab" class="tab-btn is-active" id="tab-installed" aria-selected="true" aria-controls="panel-installed">
+          <img class="icon-sm" src="assets/icons/cube-model.svg" alt="">
+          <span data-i18n="tab.installed">I miei modelli</span>
+          <span class="tab-count metric-num">0</span>
+        </button>
+        <button type="button" role="tab" class="tab-btn" id="tab-explore" aria-selected="false" aria-controls="panel-explore">
+          <img class="icon-sm" src="assets/icons/download.svg" alt="">
+          <span data-i18n="tab.explore">Esplora</span>
+          <span class="tab-count metric-num">0</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- ===== SEZIONE 1: I miei modelli ===== -->
+    <section class="section-panel is-active" id="panel-installed" role="tabpanel" aria-labelledby="tab-installed">
+      <div class="advisor-box" aria-label="Aiuto rapido per scegliere">
+        <div class="advisor-box__head">
+          <h2 class="advisor-box__title">
+            <img class="icon-md" src="assets/icons/scissors.svg" alt="">
+            <span data-i18n="advisor.title">Cosa vuoi fare oggi?</span>
+          </h2>
+          <span class="advisor-box__badge" data-i18n="advisor.badge">Ti aiutiamo a scegliere in base al tuo PC</span>
+        </div>
+
+        <div class="advisor-controls" id="task-selector">
+          <button type="button" class="task-chip is-selected" data-task="email">
+            <img class="icon-md" src="assets/icons/cube-model.svg" alt="">
+            <span data-i18n="advisor.task.email">Scrivere un testo</span>
+            <span class="task-chip__sub" data-i18n="advisor.task.emailSub">Email, messaggi e bozze</span>
+          </button>
+          <button type="button" class="task-chip" data-task="pdf">
+            <img class="icon-md" src="assets/icons/node-graph.svg" alt="">
+            <span data-i18n="advisor.task.pdf">Riassumere un documento</span>
+            <span class="task-chip__sub" data-i18n="advisor.task.pdfSub">PDF e testi lunghi</span>
+          </button>
+          <button type="button" class="task-chip" data-task="python">
+            <img class="icon-md" src="assets/icons/scissors.svg" alt="">
+            <span data-i18n="advisor.task.python">Fare domande</span>
+            <span class="task-chip__sub" data-i18n="advisor.task.pythonSub">Spiegazioni e idee rapide</span>
+          </button>
+          <button type="button" class="task-chip" data-task="offline">
+            <img class="icon-md" src="assets/icons/lock-offline.svg" alt="">
+            <span data-i18n="advisor.task.offline">Aiuto al PC</span>
+            <span class="task-chip__sub" data-i18n="advisor.task.offlineSub">Leggero e senza internet</span>
+          </button>
+        </div>
+
+        <div class="advisor-result" id="advisor-result">
+          <span data-i18n="advisor.defaultHint">Scegli un'attività qui sopra: ti consigliamo il modello più adatto al tuo computer.</span>
+          <button type="button" class="btn btn--cta" id="btn-advisor-explore">
+            <img class="icon-sm" src="assets/icons/download.svg" alt="">
+            <span data-i18n="advisor.cta">Scegli da Esplora</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div>
+          <h2 class="section-title" data-i18n="installed.title">I tuoi modelli installati</h2>
+          <p class="section-subtitle" data-i18n="installed.subtitle">Qui trovi tutto ciò che è già pronto sul tuo PC, senza complicazioni.</p>
+        </div>
+      </div>
+
+      <div class="card-grid" id="installed-grid">
+        <article class="empty-state">
+          <img class="empty-state__art" src="assets/brand/bonsai-mark.svg" alt="BonsAI">
+          <div>
+            <h3 class="empty-state__title">Inizia in un clic</h3>
+            <p class="empty-state__text">Stiamo controllando i modelli presenti sul tuo computer. Se non ne hai ancora nessuno, vai su <strong>Esplora</strong> e scegli un modello segnato come <strong>Adatto al tuo PC</strong>.</p>
+            <button type="button" class="btn btn--cta" data-action="go-explore">
+              <img class="icon-sm" src="assets/icons/download.svg" alt="">
+              <span>Apri Esplora</span>
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== SEZIONE 2: Esplora ===== -->
+    <section class="section-panel" id="panel-explore" role="tabpanel" aria-labelledby="tab-explore">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title" data-i18n="explore.title">Esplora modelli gratuiti</h2>
+          <p class="section-subtitle" data-i18n="explore.subtitle">Ogni scheda ti dice subito se gira bene sul tuo computer. Solo modelli open-source locali.</p>
+        </div>
+        <button type="button" class="btn" id="btn-sync-catalog">
+          <img class="icon-sm" src="assets/icons/lock-offline.svg" alt="">
+          <span data-i18n="explore.syncBtn">Aggiorna catalogo</span>
+        </button>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-field">
+          <label for="search-catalog" data-i18n="explore.searchLabel">Cerca per nome o utilizzo</label>
+          <input type="search" id="search-catalog" data-i18n-placeholder="explore.searchPlaceholder" placeholder="es. email, PDF, codice, piccolo...">
+        </div>
+        <div class="filter-field">
+          <label for="filter-type" data-i18n="explore.typeLabel">A cosa serve</label>
+          <select id="filter-type">
+            <option value="all" data-i18n="explore.type.all">Tutti gli usi</option>
+            <option value="slm" data-i18n="explore.type.slm">Assistenti per testi e chat</option>
+            <option value="reasoning" data-i18n="explore.type.reasoning">Ragionamento approfondito</option>
+            <option value="router" data-i18n="explore.type.router">Piccoli e veloci (scelta/classifica)</option>
+            <option value="utility" data-i18n="explore.type.utility">Ricerca nei documenti (PDF)</option>
+            <option value="runtime" data-i18n="explore.type.runtime">Motori di avvio</option>
+            <option value="harness" data-i18n="explore.type.harness">Strumenti per agenti</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="filter-compat" data-i18n="explore.compatLabel">Va bene sul mio PC?</label>
+          <select id="filter-compat">
+            <option value="all" data-i18n="explore.compat.all">Mostra tutti</option>
+            <option value="recommended" data-i18n="explore.compat.recommended">Sì, consigliati per me</option>
+            <option value="borderline" data-i18n="explore.compat.borderline">Un po' pesanti (al limite)</option>
+            <option value="unsuitable" data-i18n="explore.compat.unsuitable">Troppo grandi per il mio PC</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="filter-sort" data-i18n="explore.sortLabel">Ordina per</label>
+          <select id="filter-sort">
+            <option value="compatibility" data-i18n="explore.sort.compatibility">Più adatti al mio PC</option>
+            <option value="size" data-i18n="explore.sort.size">Più leggeri prima</option>
+            <option value="name" data-i18n="explore.sort.name">Nome (A–Z)</option>
+          </select>
+        </div>
+      </div>
+
+      <p class="catalog-status" id="catalog-status" data-i18n="explore.cacheReady">Catalogo locale pronto anche senza internet.</p>
+
+      <div class="card-grid" id="explore-grid"></div>
+    </section>
+
+    <footer class="footer-brand">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <img class="footer-brand__monogram" src="assets/brand/bai-monogram.svg" alt="Monogramma BAI">
+        <span><strong>BonsAI</strong> — Small Models, Local Power: Your AI Manager</span>
+      </div>
+      <span data-i18n="footer.localNote">100% locale e gratuito sul tuo computer</span>
+    </footer>
+
+    <!-- Brand Kit richiudibile per non affollare la home utente -->
+    <details class="brand-details">
+      <summary data-i18n="brand.summary">Informazioni grafiche e identità visiva (BonsAI — BAI Proposal v2)</summary>
+      <div class="swatch-grid">
+        <div class="swatch">
+          <div class="swatch__color swatch__color--moss"></div>
+          <div class="swatch__meta"><span class="swatch__name">Deep Moss</span><span class="swatch__hex">#142E1F</span></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch__color swatch__color--terracotta"></div>
+          <div class="swatch__meta"><span class="swatch__name">Terracotta Clay</span><span class="swatch__hex">#D64033</span></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch__color swatch__color--parchment"></div>
+          <div class="swatch__meta"><span class="swatch__name">Raw Parchment</span><span class="swatch__hex">#F4F0E6</span></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch__color swatch__color--sage"></div>
+          <div class="swatch__meta"><span class="swatch__name">Aged Sage</span><span class="swatch__hex">#93A689</span></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch__color swatch__color--ink"></div>
+          <div class="swatch__meta"><span class="swatch__name">Ink Charcoal</span><span class="swatch__hex">#181918</span></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch__color swatch__color--ochre"></div>
+          <div class="swatch__meta"><span class="swatch__name">Warm Ochre</span><span class="swatch__hex">#D99838</span></div>
+        </div>
+      </div>
+
+      <div class="brand-check__grid">
+        <div class="brand-card">
+          <h3 class="brand-card__title">Loghi ufficiali</h3>
+          <div class="logo-showcase">
+            <div class="logo-tile">
+              <img src="assets/brand/bai-monogram.svg" alt="Monogramma BAI">
+              <span class="logo-tile__caption">bai-monogram.svg</span>
+            </div>
+            <div class="logo-tile">
+              <img src="assets/brand/bonsai-mark.svg" alt="Marchio BonsAI">
+              <span class="logo-tile__caption">bonsai-mark.svg</span>
+            </div>
+            <div class="logo-tile">
+              <img src="assets/brand/bonsai-seal.svg" alt="Sigillo BonsAI">
+              <span class="logo-tile__caption">bonsai-seal.svg</span>
+            </div>
+          </div>
+        </div>
+        <div class="brand-card">
+          <h3 class="brand-card__title">Icone interfaccia</h3>
+          <div class="icon-row">
+            <span class="icon-chip"><img src="assets/icons/scissors.svg" alt="">Ottimizza</span>
+            <span class="icon-chip"><img src="assets/icons/chip-ram.svg" alt="">Memoria</span>
+            <span class="icon-chip"><img src="assets/icons/lock-offline.svg" alt="">Privato offline</span>
+            <span class="icon-chip"><img src="assets/icons/node-graph.svg" alt="">Flussi</span>
+            <span class="icon-chip"><img src="assets/icons/cube-model.svg" alt="">Modelli</span>
+            <span class="icon-chip"><img src="assets/icons/download.svg" alt="">Scarica</span>
+            <span class="icon-chip"><img src="assets/icons/trash.svg" alt="">Rimuovi</span>
+          </div>
+        </div>
+      </div>
+    </details>
+  </main>
+
+  <!-- ========== Modale: Il mio PC ========== -->
+  <div class="modal-backdrop" id="modal-profile" role="dialog" aria-modal="true" aria-labelledby="modal-profile-title">
+    <div class="modal">
+      <div class="modal__head">
+        <h2 class="modal__title" id="modal-profile-title" data-i18n="modal.profileTitle">Il mio PC</h2>
+        <button type="button" class="modal__close" data-close-modal="modal-profile" aria-label="Chiudi">×</button>
+      </div>
+      <table class="diag-table">
+        <tbody id="profile-table-body">
+          <tr><th>Stato</th><td>Lettura informazioni del computer in corso…</td></tr>
+        </tbody>
+      </table>
+      <details class="tech-details">
+        <summary data-i18n="modal.techDetails">Dettagli tecnici</summary>
+        <table class="diag-table" style="margin-top: 8px;">
+          <tbody id="profile-tech-body">
+            <tr><th>Dettagli</th><td class="tech-code">Apri la finestra desktop per rilevare l'hardware.</td></tr>
+          </tbody>
+        </table>
+      </details>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--primary" data-close-modal="modal-profile" data-i18n="modal.close">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Modale: Conferma rimozione sicura ========== -->
+  <div class="modal-backdrop" id="modal-uninstall" role="dialog" aria-modal="true" aria-labelledby="modal-uninstall-title">
+    <div class="modal">
+      <div class="modal__head">
+        <h2 class="modal__title" id="modal-uninstall-title" data-i18n="modal.uninstallTitle">Vuoi davvero rimuovere questo elemento?</h2>
+        <button type="button" class="modal__close" data-close-modal="modal-uninstall" aria-label="Chiudi">×</button>
+      </div>
+      <div class="alert-box">
+        <strong id="uninstall-target-name">Elemento selezionato</strong>
+        <p id="uninstall-impact-text" style="margin: 8px 0 0;"></p>
+      </div>
+      <div class="modal__actions">
+        <button type="button" class="btn" data-close-modal="modal-uninstall" data-i18n="modal.cancel">Annulla</button>
+        <button type="button" class="btn btn--cta" id="btn-confirm-uninstall" data-i18n="modal.confirmRemove">Sì, rimuovi</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="theme/i18n.js"></script>
+  <script src="theme/app.js"></script>
+</body>
+</html>

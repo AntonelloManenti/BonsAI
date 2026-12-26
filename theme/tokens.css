@@ -1,0 +1,87 @@
+/* ==========================================================================
+   BonsAI — Design Tokens (BAI Proposal v2)
+   Unica fonte di verità per colori, tipografia, spaziature, bordi e raggi.
+   ========================================================================== */
+
+:root {
+  /* Palette ufficiale BAI Proposal v2 */
+  --color-deep-moss: #142E1F;        /* Primario, brand mark, header, card attive */
+  --color-terracotta-clay: #D64033;  /* Accento, call-to-action, bottoni primari, alert */
+  --color-raw-parchment: #F4F0E6;    /* Sfondo principale chiaro, carta calda */
+  --color-aged-sage: #93A689;        /* Secondario, superfici di supporto, badge */
+  --color-ink-charcoal: #181918;     /* Testo principale, bordi netti, icone */
+  --color-warm-ochre: #D99838;       /* Accento secondario, warning "Al limite", metriche */
+
+  /* Toni neutri / stati derivati dalla palette */
+  --color-surface-card: #FAF7F0;
+  --color-surface-muted: #ECE6D8;
+  --color-surface-hover: #E5DEC9;
+  --color-surface-sage-soft: rgba(147, 166, 137, 0.25);
+  --color-surface-ochre-soft: rgba(217, 152, 56, 0.2);
+  --color-surface-terracotta-soft: rgba(214, 64, 51, 0.12);
+  --color-deep-moss-hover: #0E2216;
+  --color-terracotta-hover: #B83226;
+  --color-text-muted: #4C524B;
+  --color-border-subtle: rgba(24, 25, 24, 0.2);
+  --color-overlay: rgba(20, 46, 31, 0.54);
+
+  /* Tipografia — calda, leggibile e umana (VIA il monospace dalla UI generale) */
+  --font-serif: 'Newsreader', 'Fraunces', Georgia, 'Palatino Linotype', serif;
+  --font-sans: 'Inter', 'Plus Jakarta Sans', 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-mono-hidden: ui-monospace, Menlo, monospace; /* Solo per micro-dettagli nascosti in "Dettagli tecnici" */
+
+  /* Scala tipografica */
+  --text-xs: 0.78rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.95rem;
+  --text-md: 1.075rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.65rem;
+  --text-2xl: 2.5rem;
+
+  /* Pesi e interlinee */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --leading-tight: 1.15;
+  --leading-normal: 1.5;
+  --tracking-tight: -0.02em;
+  --tracking-wide: 0.04em;
+
+  /* Spaziature (griglia 4px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Bordi editoriali netti e morbidi */
+  --border-thin: 1px solid var(--color-ink-charcoal);
+  --border-strong: 2px solid var(--color-ink-charcoal);
+  --border-subtle: 1px solid var(--color-border-subtle);
+  --border-moss: 1px solid var(--color-deep-moss);
+
+  /* Raggi accoglienti */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Ombra tattile morbida (senza blur neon) */
+  --shadow-none: none;
+  --shadow-offset-sm: 2px 2px 0 var(--color-ink-charcoal);
+  --shadow-offset-md: 4px 4px 0 var(--color-ink-charcoal);
+
+  /* Layout e z-index */
+  --max-width-app: 1180px;
+  --topbar-min-height: 64px;
+  --z-topbar: 40;
+  --z-modal: 80;
+
+  /* Transizioni */
+  --transition-fast: 140ms ease;
+}

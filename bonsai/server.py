@@ -1,0 +1,208 @@
+"""Backend FastAPI locale leggero per BonsAI (servito solo su 127.0.0.1)."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from bonsai import __version__
+from bonsai.adapters import (
+    compute_uninstall_impact,
+    find_installed_item,
+    get_adapter,
+    list_installed_items,
+)
+from bonsai.advisor import recommend_for_task
+from bonsai.catalog import install_catalog_entry, query_catalog, sync_catalog
+from bonsai.hardware import get_hardware_profile, get_status_snapshot
+
+
+def _resolve_base_dir() -> Path:
+    """Restituisce la root delle risorse sia in dev che in bundle PyInstaller."""
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        return Path(sys._MEIPASS).resolve()  # type: ignore[attr-defined]
+    return Path(__file__).resolve().parent.parent
+
+
+BASE_DIR = _resolve_base_dir()
+
+app = FastAPI(
+    title="BonsAI Local API",
+    version=__version__,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
+
+# Mount risorse statiche (UI vanilla + Design System + SVG)
+_THEME_DIR = BASE_DIR / "theme"
+_ASSETS_DIR = BASE_DIR / "assets"
+if _THEME_DIR.is_dir():
+    app.mount("/theme", StaticFiles(directory=str(_THEME_DIR)), name="theme")
+if _ASSETS_DIR.is_dir():
+    app.mount("/assets", StaticFiles(directory=str(_ASSETS_DIR)), name="assets")
+
+
+class UnloadRequest(BaseModel):
+    runtime: str
+    name: str
+
+
+class UninstallRequest(BaseModel):
+    item_id: str
+    confirm: bool = False
+
+
+class InstallCatalogRequest(BaseModel):
+    entry_id: str
+
+
+@app.get("/", include_in_schema=False)
+def read_index() -> FileResponse:
+    return FileResponse(str(BASE_DIR / "index.html"))
+
+
+@app.get("/api/health")
+def health() -> dict[str, str]:
+    return {"status": "ok", "version": __version__}
+
+
+@app.get("/api/profile")
+def api_profile() -> JSONResponse:
+    profile = get_hardware_profile()
+    return JSONResponse(profile.to_dict())
+
+
+@app.get("/api/status")
+def api_status() -> JSONResponse:
+    snapshot = get_status_snapshot()
+    return JSONResponse(snapshot.to_dict())
+
+
+@app.get("/api/models")
+def api_models() -> JSONResponse:
+    items = list_installed_items()
+    return JSONResponse(
+        {
+            "items": [item.to_dict() for item in items],
+            "count": len(items),
+        }
+    )
+
+
+@app.get("/api/models/impact")
+def api_model_impact(item_id: str = Query(..., min_length=1)) -> JSONResponse:
+    items = list_installed_items()
+    target = next((item for item in items if item.id == item_id), None)
+    if target is None:
+        raise HTTPException(status_code=404, detail="Modello o runtime non trovato.")
+    impact = compute_uninstall_impact(target, all_items=items)
+    return JSONResponse(impact.to_dict())
+
+
+@app.post("/api/services/{service_id}/start")
+def api_service_start(service_id: str) -> JSONResponse:
+    adapter = get_adapter(service_id)
+    if adapter is None:
+        raise HTTPException(status_code=404, detail=f"Servizio sconosciuto: {service_id}")
+    result = adapter.start()
+    return JSONResponse(result.to_dict())
+
+
+@app.post("/api/services/{service_id}/stop")
+def api_service_stop(service_id: str) -> JSONResponse:
+    adapter = get_adapter(service_id)
+    if adapter is None:
+        raise HTTPException(status_code=404, detail=f"Servizio sconosciuto: {service_id}")
+    result = adapter.stop()
+    return JSONResponse(result.to_dict())
+
+
+@app.post("/api/models/unload")
+def api_model_unload(payload: UnloadRequest) -> JSONResponse:
+    adapter = get_adapter(payload.runtime)
+    if adapter is None:
+        raise HTTPException(status_code=404, detail=f"Runtime sconosciuto: {payload.runtime}")
+    result = adapter.unload_model(payload.name)
+    return JSONResponse(result.to_dict())
+
+
+@app.post("/api/models/uninstall")
+def api_model_uninstall(payload: UninstallRequest) -> JSONResponse:
+    if not payload.confirm:
+        raise HTTPException(
+            status_code=400,
+            detail="Conferma esplicita richiesta prima di rimuovere modelli o runtime.",
+        )
+    items = list_installed_items()
+    target = next((item for item in items if item.id == payload.item_id), None)
+    if target is None:
+        return JSONResponse(
+            {
+                "ok": True,
+                "changed": False,
+                "message": "Elemento già rimosso o non più presente sul disco.",
+                "details": {},
+            }
+        )
+
+    adapter = get_adapter(target.runtime)
+    if adapter is None:
+        raise HTTPException(status_code=404, detail=f"Runtime sconosciuto: {target.runtime}")
+
+    # Se il modello è in RAM, proviamo prima a scaricarlo in modo idempotente
+    if target.kind == "model" and target.loaded_in_ram:
+        adapter.unload_model(target.name)
+
+    impact = compute_uninstall_impact(target, all_items=items)
+    result = adapter.uninstall_item(target)
+    data: dict[str, Any] = result.to_dict()
+    data["impact"] = impact.to_dict()
+    return JSONResponse(data)
+
+
+@app.get("/api/advisor")
+def api_advisor(task: str = Query("email")) -> JSONResponse:
+    profile = get_hardware_profile()
+    items = list_installed_items()
+    rec = recommend_for_task(task, profile, items)
+    return JSONResponse(rec.to_dict())
+
+
+@app.get("/api/catalog")
+def api_catalog(
+    q: str = Query(""),
+    category: str = Query("all"),
+    compat: str = Query("all"),
+    sort: str = Query("compatibility"),
+) -> JSONResponse:
+    profile = get_hardware_profile()
+    items = list_installed_items()
+    result = query_catalog(
+        profile=profile,
+        installed_items=items,
+        q=q,
+        category=category,
+        compat=compat,
+        sort_by=sort,
+    )
+    return JSONResponse(result)
+
+
+@app.post("/api/catalog/sync")
+def api_catalog_sync() -> JSONResponse:
+    result = sync_catalog()
+    return JSONResponse(result.to_dict())
+
+
+@app.post("/api/catalog/install")
+def api_catalog_install(payload: InstallCatalogRequest) -> JSONResponse:
+    profile = get_hardware_profile()
+    result = install_catalog_entry(payload.entry_id, profile)
+    return JSONResponse(result.to_dict())

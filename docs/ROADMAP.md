@@ -1,0 +1,90 @@
+# BonsAI — Roadmap
+
+Workflow Git: sviluppo modulare su branch `dev` prima di ogni merge su `main`.
+
+## Stack tecnico confermato
+
+- **App desktop nativa:** `pywebview` (WebView2 su Windows / WKWebView su macOS), avvio senza terminale e arresto automatico del server alla chiusura della finestra.
+- **Backend locale:** Python 3.11+ con `FastAPI` + `uvicorn` su `127.0.0.1` (porta libera scelta dinamicamente), `psutil`, `httpx`, `sqlite3`.
+- **Frontend:** HTML/CSS/JS vanilla (zero Node.js, zero framework pesanti, riuso diretto di `theme/` e `assets/`).
+- **Packaging:** `PyInstaller` (`.exe` / `.app`) + installer standard Windows/macOS nella fase finale.
+
+## Fasi
+
+- [x] **Fase 0** — Identità visiva (`BAI Proposal v2`), palette, tipografia, loghi e specifiche di prodotto (`docs/PRODUCT_SPEC.md`, `docs/reference/brand-board-v2.jpeg`).
+- [x] **Fase 1** — Setup cartella, documentazione operativa, Design System (`theme/tokens.css`), loghi/icone SVG (`assets/`), shell UI statica (`index.html` + `theme/app.css`) e conferma stack tecnico leggero con **`pywebview`**.
+- [x] **Fase 2** — Layer rilevamento hardware/RAM/processi (`win32`/`darwin`), backend FastAPI + launcher desktop nativo `pywebview` (`app.py`) e Barra di Stato persistente reale (`/api/status`, `/api/profile`).
+- [x] **Fase 3** — Adapter runtime (`Ollama`, `LM Studio`, `llama.cpp`, `colibri`) e sezione `I miei modelli` (gestione, avvio/arresto servizi, scarico RAM, disinstallazione con alert a cascata, raccomandazione deterministica).
+- [x] **Fase 4** — Sezione `Esplora` (tassonomia, cache locale SQLite offline, sync leggero da Ollama Library / Hugging Face / indice JSON, badge compatibilità, installazione diretta).
+- [x] **Fase 5** — Packaging & Installer desktop (`PyInstaller` per `.exe` Windows e `.app` macOS, icone native, installer standard per installazione con doppio clic senza Python/terminale).
+
+## Evoluzioni future (fuori MVP)
+
+- Profili d'uso salvati (es. *"Modalità ufficio 8 GB RAM"*, *"Modalità coding"*).
+- Confronto rapido tra due modelli sullo stesso prompt locale.
+- Benchmark sintetico locale (`tok/s` e picco RAM) su un prompt standard.
+
+---
+
+## Registro stato sessioni
+
+### 2026-12-26 — Sessione 1 (Setup iniziale e Fase 1)
+- **Modifiche effettuate:**
+  - Copiati e verificati i file di riferimento esterni in `docs/PRODUCT_SPEC.md` e `docs/reference/brand-board-v2.jpeg`.
+  - Creata la documentazione base: `README.md`, `docs/DESIGN.md`, `docs/ROADMAP.md`, `PROJECT_MAP.md`, `AGENTS.md`.
+  - Creato il Design System centralizzato in `theme/tokens.css` e gli stili UI in `theme/app.css`.
+  - Creati i 3 marchi SVG in `assets/brand/` e 7 icone line-art in `assets/icons/`.
+  - Creata la shell UI statica `index.html`.
+- **Prossimo step:** Conferma stack tecnico leggero.
+
+### 2026-12-26 — Sessione 2 (Conferma stack `pywebview` + Fase 2)
+- **Modifiche effettuate:**
+  - Confermato stack: Python 3.11+, `FastAPI` + `uvicorn`, `psutil`, `httpx`, `sqlite3`, `pywebview` (app desktop nativa), HTML/CSS/JS vanilla.
+  - Aggiunta la **Fase 5 (Packaging & Installer desktop)** in `docs/ROADMAP.md`.
+  - Creato `app.py` (launcher nativo `pywebview` che avvia `uvicorn` su porta libera in `127.0.0.1` e lo spegne automaticamente alla chiusura della finestra; supporta `--serve-only` per test).
+  - Creato `bonsai/server.py` (endpoint `/api/health`, `/api/profile`, `/api/status` + file statici).
+  - Creato il layer hardware/OS isolato: `bonsai/hardware/` (`models.py`, `common.py`, `win32.py`, `darwin.py`, `__init__.py`) con fallback pulito a *"Sola CPU"*.
+  - Creato `bonsai/services/monitor.py` (rilevamento processi `Ollama`, `LM Studio`, `llama.cpp`, `colibri` e lettura read-only modelli in RAM su Ollama `/api/ps`).
+  - Estratta la logica frontend in `theme/app.js` collegata alle API reali con fallback statico graceful.
+  - Aggiunti test unitari in `tests/test_hardware.py` e `requirements.txt`.
+- **Prossimo step:** Verifica visiva della finestra desktop nativa (`app.py`) e avvio **Fase 3** (adapter runtime e gestione reale in `I miei modelli`).
+
+### 2026-12-26 — Sessione 3 (Fase 3: Adapter runtime + `I miei modelli` reale)
+- **Modifiche effettuate:**
+  - Creati 4 adapter isolati in `bonsai/adapters/` (`base.py`, `ollama.py`, `lmstudio.py`, `llamacpp.py`, `colibri.py`, `__init__.py`) con operazioni idempotenti di avvio, arresto, scarico dalla RAM e rimozione sicura.
+  - Migliorata la sicurezza di `monitor.py` e `_terminate_matching_processes`: match sul solo nome eseguibile e protezione `self_pid`/`parent_pid` (evita falsi positivi da righe di comando).
+  - Creato il motore deterministico `bonsai/advisor.py` (`task × quantizzazione × RAM × motore`).
+  - Aggiunti a `bonsai/server.py` gli endpoint `/api/models`, `/api/models/impact`, `/api/services/{id}/start|stop`, `/api/models/unload`, `/api/models/uninstall` (con `confirm=true` obbligatorio) e `/api/advisor`.
+  - Collegata la sezione `I miei modelli`, i toggle servizi, il modale di alert a cascata e il widget *"Cosa vuoi fare?"* in `theme/app.js`.
+  - Aggiunti 4 test unitari in `tests/test_adapters.py` (totale: 9/9 OK).
+- **Prossimo step:** Avvio **Fase 4** (sezione `Esplora` con cache locale SQLite offline, sync leggero, badge compatibilità e installazione diretta).
+
+### 2026-12-26 — Sessione 4 (Restyling UX non-tecnica + Fase 4 `Esplora` reale)
+- **Modifiche effettuate:**
+  - **Restyling per utenti non tecnici:** introdotto font sans-serif caldo e leggibile (`--font-sans`) al posto del monospace sull'intera UI; riservato `--font-mono` ai soli numeri tabulari.
+  - Ripristinati **titolo e sottotitolo ufficiali** esatti (`BonsAI` / `Small Models, Local Power: Your AI Manager`).
+  - Resa più ricca e chiara la grafica con sigillo `bonsai-seal.svg` nella hero, `bonsai-mark.svg` nello stato vuoto, icone dedicate su barra superiore, tab, schede attività e card modello.
+  - Semplicizzato il linguaggio (*"Memoria"*, *"Spazio libero"*, *"Il mio PC"*, *"Consigliato per te"*, *"Troppo grande"*); spostato il *Brand Kit Check* in un pannello richiudibile in fondo.
+  - **Fase 4 (`bonsai/catalog.py`):** catalogo curato di 11 voci open-source su tutte le tipologie (`slm`, `reasoning`, `router`, `utility`, `runtime`, `harness`), cache SQLite offline con fallback automatico se la cartella utente non è scrivibile, chiusura corretta connessioni (`contextlib.closing`), sync leggero opzionale, badge compatibilità reali e download diretto tramite Ollama.
+  - Aggiunti endpoint `/api/catalog`, `/api/catalog/sync`, `/api/catalog/install` e test unitari `tests/test_catalog.py` (totale: 12/12 OK).
+- **Prossimo step:** Verifica visiva della nuova app nativa e avvio **Fase 5** (packaging `PyInstaller` `.exe`/`.app` e installer desktop).
+
+### 2026-12-26 — Sessione 5 (Regola di sistema UX non-tecnica + rifinitura Home)
+- **Modifiche effettuate:**
+  - Formalizzata la **regola non negoziabile di Mission & UX** in `AGENTS.md`, `docs/DESIGN.md` e `docs/PRODUCT_SPEC.md`: target non addetti ai lavori, titolo/sottotitolo esatti (`BonsAI` / `Small Models, Local Power: Your AI Manager`), **via il monospace dalla UI generale** (solo in *"Dettagli tecnici"*), loghi e icone ben visibili, linguaggio semplice in home.
+  - Aggiornati `theme/tokens.css`, `theme/app.css`, `index.html` e `theme/app.js`: zero monospace visibile in home, resi visibili tutti e 3 i marchi SVG (`bonsai-mark.svg`, `bonsai-seal.svg`, `bai-monogram.svg`), semplificato *"Cosa vuoi fare oggi?"* (4 scelte immediate), interruttori **Acceso / Spento**, badge **Pronto all'uso / In uso / Leggero**, bottoni **Usa / Metti in pausa / Rimuovi**, e pannello opzionale *"Dettagli tecnici"* dentro `Il mio PC`.
+- **Prossimo step:** In attesa di conferma dell'utente per avviare la **Fase 5** (packaging `PyInstaller` `.exe`/`.app` e installer desktop).
+
+### 2026-12-26 — Sessione 6 (Fase 5: Packaging & Installer desktop)
+- **Modifiche effettuate:**
+  - Create le icone native dell'app (`assets/brand/bonsai.ico` multi-risoluzione e `assets/brand/bonsai-icon-512.png`).
+  - Creati `bonsai.spec` (cross-platform `win32`/`darwin`, `console=False`, bundling `index.html`, `theme/`, `assets/`), `packaging/build.py`, `packaging/windows/bonsai_installer.iss` (Inno Setup) e `packaging/macos/build_dmg.sh` (`.dmg` macOS).
+  - Generato con successo il bundle nativo Windows `dist/BonsAI/BonsAI.exe` (**7.8 MB** exe / **32.9 MB** bundle totale).
+- **Prossimo step:** Test con doppio clic su `dist/BonsAI/BonsAI.exe` ed eventuale compilazione dell'installer Windows con Inno Setup (`iscc`).
+
+### 2026-12-26 — Sessione 7 (Supporto multilingua 10 lingue + RTL arabo + README Download)
+- **Modifiche effettuate:**
+  - Aggiunto sistema i18n leggero senza dipendenze in `theme/i18n.js` e 10 dizionari JSON in `theme/i18n/`: Italiano (`it`), Inglese (`en`), Spagnolo (`es`), Tedesco (`de`), Portoghese (`pt`), Arabo (`ar` con **RTL** `dir="rtl"`), Cinese (`zh`), Giapponese (`ja`), Coreano (`ko`) e Hindi (`hi`).
+  - Aggiunto selettore lingua compatto nella barra superiore con nomi nativi, rilevamento automatico lingua sistema e salvataggio in `localStorage`. Titolo **`BonsAI`** e sottotitolo **`Small Models, Local Power: Your AI Manager`** restano invariati in ogni lingua.
+  - Aggiornato `README.md` con tabelle di download e requisiti minimi per ultime versioni stabili e beta per Windows (`x64`/`ARM64`), macOS (`Apple Silicon`/`Intel`) e Linux.
+- **Prossimo step:** Ricompilare `dist/BonsAI/BonsAI.exe` (`packaging/build.py`) per includere i file `theme/i18n/` e collegare il repository GitHub `https://github.com/AntonelloManenti/BonsAI.git`.

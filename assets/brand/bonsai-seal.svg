@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220" role="img" aria-label="BonsAI circular seal">
+  <title>BAI • LOCAL AI • SMALL MODELS</title>
+  <defs>
+    <path id="seal-top" d="M 38,110 A 72,72 0 1,1 182,110"/>
+    <path id="seal-bottom" d="M 30,110 A 80,80 0 0,0 190,110"/>
+  </defs>
+
+  <!-- Cerchio esterno del sigillo -->
+  <circle cx="110" cy="110" r="102" fill="none" stroke="#142E1F" stroke-width="4"/>
+  <circle cx="110" cy="110" r="95" fill="none" stroke="#142E1F" stroke-width="1"/>
+
+  <!-- Testo circolare superiore -->
+  <text fill="#142E1F" font-family="'IBM Plex Mono', 'JetBrains Mono', monospace" font-size="16" font-weight="600" letter-spacing="2.2">
+    <textPath href="#seal-top" startOffset="50%" text-anchor="middle">BAI • LOCAL AI</textPath>
+  </text>
+
+  <!-- Testo circolare inferiore -->
+  <text fill="#142E1F" font-family="'IBM Plex Mono', 'JetBrains Mono', monospace" font-size="14.5" font-weight="600" letter-spacing="2.2">
+    <textPath href="#seal-bottom" startOffset="50%" text-anchor="middle">SMALL MODELS</textPath>
+  </text>
+
+  <!-- Punti separatori laterali -->
+  <circle cx="29" cy="110" r="3" fill="#142E1F"/>
+  <circle cx="191" cy="110" r="3" fill="#142E1F"/>
+
+  <!-- Bonsai centrale -->
+  <g transform="translate(61, 61) scale(0.54)">
+    <g fill="#142E1F">
+      <polygon points="52,130 90,147 128,130 90,114"/>
+      <polygon points="52,130 90,147 90,166 52,149"/>
+      <polygon points="90,147 128,130 128,149 90,166"/>
+      <polyline points="52,130 90,147 128,130" fill="none" stroke="#F4F0E6" stroke-width="2.4" stroke-linejoin="round"/>
+      <line x1="90" y1="147" x2="90" y2="166" stroke="#F4F0E6" stroke-width="2.4"/>
+
+      <path d="M68,133 C76,130 82,124 85,115 C88,105 97,100 94,88 C92,79 81,77 77,69 C74,64 76,58 81,55 L86,57 C82,61 81,64 84,68 C89,73 101,75 103,86 C105,94 103,103 97,111 C96,118 99,125 111,132 L101,135 C95,131 92,126 90,121 C88,127 83,132 76,136 Z"/>
+      <path d="M84,96 C75,92 64,90 55,83 L59,78 C66,84 76,86 87,90 Z"/>
+      <path d="M98,90 C107,85 119,82 128,74 L123,70 C115,77 105,80 96,84 Z"/>
+      <path d="M86,65 C76,61 65,57 57,50 L61,46 C69,52 78,55 88,59 Z"/>
+      <path d="M92,62 C102,57 114,52 121,45 L117,41 C110,47 100,51 90,56 Z"/>
+      <path d="M87,56 C86,47 87,40 89,33 L95,33 C93,40 93,47 94,56 Z"/>
+
+      <path d="M24,84 C24,69 38,61 55,61 C69,61 78,67 78,76 C78,81 74,84 68,84 Z"/>
+      <path d="M104,78 C104,67 114,60 129,60 C145,60 156,67 156,78 Z"/>
+      <path d="M36,53 C36,38 49,30 66,30 C80,30 89,36 89,45 C89,50 85,53 79,53 Z"/>
+      <path d="M96,49 C96,35 108,28 123,28 C138,28 148,36 148,49 Z"/>
+      <path d="M62,33 C62,18 74,9 90,9 C106,9 118,18 118,33 Z"/>
+    </g>
+    <g fill="none" stroke="#F4F0E6" stroke-width="2" stroke-linecap="round">
+      <path d="M90,32 L90,14"/>
+      <path d="M88,31 L77,18"/>
+      <path d="M92,31 L103,18"/>
+      <path d="M63,52 L61,35"/>
+      <path d="M122,48 L124,33"/>
+      <path d="M51,83 L49,66"/>
+      <path d="M130,77 L132,64"/>
+    </g>
+  </g>
+</svg>
