@@ -65,15 +65,15 @@ Consigliata per l'uso quotidiano: [Apri l'ultima release stabile](https://github
 | **macOS** | `Apple Silicon / Intel` | **`BonsAI-macos.dmg`** — [Scarica Latest](https://github.com/AntonelloManenti/BonsAI/releases/latest) | macOS 12 Monterey+, **8 GB RAM / memoria unificata**, WKWebView integrato, 2 GB liberi |
 | **Linux** | `x86_64` | **`BonsAI-linux-x64.tar.gz`** — [Scarica Latest](https://github.com/AntonelloManenti/BonsAI/releases/latest) | Ubuntu 22.04/24.04 LTS (o Linux Mint, Pop!_OS, Debian 12, Fedora 40+), **8 GB RAM**, WebKit2GTK |
 
-### Ultima Versione Beta (`Pre-release` — `v0.2.3-beta.1`)
+### Ultima Versione Beta (`Pre-release` — `v0.2.4-beta.1`)
 
-Versione di sviluppo in anteprima per testare nuove funzioni (non sostituisce il badge verde `Latest` delle versioni stabili): [Vedi tutte le Pre-release su GitHub](https://github.com/AntonelloManenti/BonsAI/releases) · [Tag `v0.2.3-beta.1`](https://github.com/AntonelloManenti/BonsAI/releases/tag/v0.2.3-beta.1)
+Versione di sviluppo in anteprima per testare nuove funzioni (non sostituisce il badge verde `Latest` delle versioni stabili): [Vedi tutte le Pre-release su GitHub](https://github.com/AntonelloManenti/BonsAI/releases) · [Tag `v0.2.4-beta.1`](https://github.com/AntonelloManenti/BonsAI/releases/tag/v0.2.4-beta.1)
 
 | Versione | Sistema operativo | Pacchetto / Stato | Requisiti compatibili |
 | :--- | :--- | :--- | :--- |
-| **`0.2.3-beta.1`** | **Windows 10 / 11 (`x86_64`)** | **`BonsAI-windows-x64.zip`** *(contiene `BonsAI.exe`)* • Script installer: [`packaging/windows/bonsai_installer.iss`](packaging/windows/bonsai_installer.iss) | Windows 10/11 64-bit, **8 GB RAM**, WebView2, sola CPU o GPU opzionale |
-| **`0.2.3-beta.1`** | **macOS (`.dmg` / `.app`)** | **`BonsAI-macos.dmg`** • Script: [`packaging/build.py`](packaging/build.py), [`packaging/macos/build_dmg.sh`](packaging/macos/build_dmg.sh) | macOS 12+, Apple Silicon (`M1–M4`) o Intel `x86_64`, **8 GB RAM** |
-| **`0.2.3-beta.1`** | **Linux (`x86_64`)** | **`BonsAI-linux-x64.tar.gz`** • Compilato tramite [GitHub Actions](https://github.com/AntonelloManenti/BonsAI/actions) | Ubuntu 22.04/24.04 LTS, Debian 12, Fedora 40+, **8 GB RAM** |
+| **`0.2.4-beta.1`** | **Windows 10 / 11 (`x86_64`)** | **`BonsAI-windows-x64.zip`** *(contiene `BonsAI.exe`)* • Script installer: [`packaging/windows/bonsai_installer.iss`](packaging/windows/bonsai_installer.iss) | Windows 10/11 64-bit, **8 GB RAM**, WebView2, sola CPU o GPU opzionale |
+| **`0.2.4-beta.1`** | **macOS (`.dmg` / `.app`)** | **`BonsAI-macos.dmg`** • Script: [`packaging/build.py`](packaging/build.py), [`packaging/macos/build_dmg.sh`](packaging/macos/build_dmg.sh) | macOS 12+, Apple Silicon (`M1–M4`) o Intel `x86_64`, **8 GB RAM** |
+| **`0.2.4-beta.1`** | **Linux (`x86_64`)** | **`BonsAI-linux-x64.tar.gz`** • Compilato tramite [GitHub Actions](https://github.com/AntonelloManenti/BonsAI/actions) | Ubuntu 22.04/24.04 LTS, Debian 12, Fedora 40+, **8 GB RAM** |
 
 > **Consiglio memoria:** su PC con **8 GB di RAM**, scegli preferibilmente modelli segnati come **Consigliato per te / Leggero** (es. *Phi-3-mini*, *Qwen2.5-Coder 1.5B*, *SmolLM2 1.7B*, *Gemma 2 2B*).
 
@@ -97,5 +97,5 @@ python -m venv .venv
 
 ## Stato Attuale
 
-- **Versione corrente:** **`0.2.3`** *(Stabile su `main`)* — fonte canonica: [`version.json`](version.json).
+- **Versione corrente:** **`0.2.4-beta.1`** *(Beta su `dev`)* · Ultima stabile: **`0.2.3`** *(su `main`)* — fonte canonica: [`version.json`](version.json).
 - **Completato:** Fasi 0–5, supporto i18n in 11 lingue (incluso arabo RTL), app desktop nativa `pywebview`, rilevamento hardware/processi reale (`win32`/`darwin`), adapter runtime, chat locale integrata, catalogo SQLite offline, packaging PyInstaller e CI/CD GitHub Actions multipiattaforma (**Windows, macOS, Linux**).

@@ -3,7 +3,7 @@
 ; Writes selected BCP-47 language to {localappdata}\BonsAI\settings.json for Setup -> App handoff.
 
 #define MyAppName "BonsAI"
-#define MyAppVersion "0.2.3"
+#define MyAppVersion "0.2.4-beta.1"
 #define MyAppPublisher "BonsAI Local AI"
 #define MyAppExeName "BonsAI.exe"
 

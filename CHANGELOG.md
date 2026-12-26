@@ -2,6 +2,10 @@
 
 Tutte le modifiche rilevanti del progetto sono documentate in questo file.
 
+## [0.2.4-beta.1] — 2026-12-26 *(Beta)*
+### Modificato
+- Apertura ciclo beta su `dev` allineato alla stabile `v0.2.3`.
+
 ## [0.2.3] — 2026-12-26 *(Stabile)*
 ### Aggiunto
 - **Preview Board dell'app** (`docs/reference/preview-board.png`) integrata nei due README (`README.md` e `README_ITA.md`).
