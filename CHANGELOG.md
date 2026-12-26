@@ -2,6 +2,10 @@
 
 Tutte le modifiche rilevanti del progetto sono documentate in questo file.
 
+## [0.2.5-beta.1] — 2026-12-26 *(Beta)*
+### Modificato
+- Apertura ciclo beta su `dev` allineato alla stabile `v0.2.4`.
+
 ## [0.2.4] — 2026-12-26 *(Stabile)*
 ### Aggiunto
 - **Installer Windows singolo `BonsAI-Setup.exe`** (`installer/bonsai.iss`, Inno Setup 6): installazione per utente (`PrivilegesRequired=lowest`), multilingua con salvataggio lingua BCP-47 in `settings.json`, `CloseApplications=yes` per aggiornamento in-place, scorciatoie Start Menu / Desktop opzionale e riavvio opzionale (incluso `/launch=1` post-update silenzioso).
