@@ -2,6 +2,10 @@
 
 Tutte le modifiche rilevanti del progetto sono documentate in questo file.
 
+## [0.2.3-beta.1] — 2026-12-26 *(Beta)*
+### Modificato
+- Apertura ciclo beta su `dev` allineato alla stabile `v0.2.2`.
+
 ## [0.2.2] — 2026-12-26 *(Stabile)*
 ### Aggiunto
 - Introdotta la skill dedicata **`release-protocol`** ([`.agents/skills/release-protocol/SKILL.md`](.agents/skills/release-protocol/SKILL.md) e [`docs/skills/release_protocol.md`](docs/skills/release_protocol.md)) con menu interattivo a 3 opzioni su `"committa"` / `"commit"` / `"aggiorna"` / `"aggiorna github"`.

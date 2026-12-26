@@ -2,7 +2,7 @@
 ; Compilabile con Inno Setup 6 (iscc packaging\windows\bonsai_installer.iss)
 
 #define MyAppName "BonsAI"
-#define MyAppVersion "0.2.2"
+#define MyAppVersion "0.2.3-beta.1"
 #define MyAppPublisher "BonsAI Local AI"
 #define MyAppExeName "BonsAI.exe"
 

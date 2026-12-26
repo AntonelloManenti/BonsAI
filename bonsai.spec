@@ -90,7 +90,7 @@ if sys.platform == "darwin":
         bundle_identifier="local.bonsai.manager",
         info_plist={
             "CFBundleDisplayName": "BonsAI",
-            "CFBundleShortVersionString": "0.2.2",
+            "CFBundleShortVersionString": "0.2.3-beta.1",
             "NSHighResolutionCapable": True,
         },
     )
