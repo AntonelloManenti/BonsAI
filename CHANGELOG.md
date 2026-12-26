@@ -2,6 +2,10 @@
 
 Tutte le modifiche rilevanti del progetto sono documentate in questo file.
 
+## [0.2.9-beta.1] — 2026-12-26 *(Beta)*
+### Modificato
+- Apertura ciclo beta su `dev` allineato alla stabile `v0.2.8`.
+
 ## [0.2.8] — 2026-12-26 *(Stabile)*
 ### Aggiunto
 - **Nuova icona bonsai stilizzata trasparente** (`assets/brand/bonsai-icon-512.png`, `assets/brand/bonsai.ico` 16–256 px, zero riquadro o alone bianco su taskbar scura).
