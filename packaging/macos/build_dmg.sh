@@ -5,7 +5,7 @@ set -euo pipefail
 # Eseguire dalla root del progetto su macOS dopo `python packaging/build.py`.
 
 APP_PATH="dist/BonsAI.app"
-DMG_OUT="dist/installer/BonsAI-0.2.7-beta.1.dmg"
+DMG_OUT="dist/installer/BonsAI-0.2.7.dmg"
 
 if [[ ! -d "$APP_PATH" ]]; then
   echo "Errore: $APP_PATH non trovato. Esegui prima: python packaging/build.py"
