@@ -10,6 +10,8 @@
   let currentLoadedModel = null;
   let currentTask = 'email';
   let pendingUninstallId = null;
+  let activeChatModel = null;
+  let activeChatHistory = [];
   let toastTimer = null;
 
   const i18n = window.BonsAI_i18n || { t: (_k, fb) => fb || _k, init: async () => {}, onChange: () => {} };
@@ -238,7 +240,7 @@
       if (item.kind === 'runtime') {
         await toggleService(item.runtime, item.runtime_label, item.loaded_in_ram);
       } else {
-        showToast(`Pronto per usare ${item.name}.`);
+        openChatModal(item);
       }
     });
     actions.appendChild(useBtn);
@@ -597,6 +599,71 @@
 
   function openModal(id) { document.getElementById(id).classList.add('is-open'); }
   function closeModal(id) { document.getElementById(id).classList.remove('is-open'); }
+
+  // ---------- Chat semplice locale ----------
+  const chatLog = document.getElementById('chat-log');
+  const chatForm = document.getElementById('chat-form');
+  const chatInput = document.getElementById('chat-input');
+  const chatSendBtn = document.getElementById('chat-send-btn');
+
+  function appendChatBubble(role, text) {
+    if (!chatLog) return;
+    const div = document.createElement('div');
+    div.className = `chat-bubble chat-bubble--${role}`;
+    div.textContent = text;
+    chatLog.appendChild(div);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+
+  function openChatModal(item) {
+    activeChatModel = item;
+    activeChatHistory = [];
+    document.getElementById('modal-chat-title').textContent = item.name;
+    document.getElementById('modal-chat-subtitle').textContent =
+      `Conversazione privata in locale (${item.runtime_label})`;
+    chatLog.innerHTML = '';
+    appendChatBubble('system', `Pronto! Tutto ciò che scrivi resta sul tuo PC (${item.name}).`);
+    openModal('modal-chat');
+    if (chatInput) chatInput.focus();
+  }
+
+  if (chatForm) {
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeChatModel) return;
+      const text = chatInput.value.trim();
+      if (!text) return;
+
+      chatInput.value = '';
+      appendChatBubble('user', text);
+      activeChatHistory.push({ role: 'user', content: text });
+      chatSendBtn.disabled = true;
+
+      try {
+        const resp = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            runtime: activeChatModel.runtime,
+            model: activeChatModel.name,
+            messages: activeChatHistory
+          })
+        });
+        const data = await resp.json();
+        const reply = data.reply || 'Nessuna risposta ricevuta.';
+        appendChatBubble(data.ok ? 'assistant' : 'system', reply);
+        if (data.ok) {
+          activeChatHistory.push({ role: 'assistant', content: reply });
+        }
+      } catch (_) {
+        appendChatBubble('system', 'Errore di comunicazione con il motore locale.');
+      } finally {
+        chatSendBtn.disabled = false;
+        chatInput.focus();
+        pollStatus();
+      }
+    });
+  }
 
   document.getElementById('btn-open-profile').addEventListener('click', async () => {
     try {

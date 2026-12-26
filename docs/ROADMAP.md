@@ -88,3 +88,12 @@ Workflow Git: sviluppo modulare su branch `dev` prima di ogni merge su `main`.
   - Aggiunto selettore lingua compatto nella barra superiore con nomi nativi, rilevamento automatico lingua sistema e salvataggio in `localStorage`. Titolo **`BonsAI`** e sottotitolo **`Small Models, Local Power: Your AI Manager`** restano invariati in ogni lingua.
   - Aggiornato `README.md` con tabelle di download e requisiti minimi per ultime versioni stabili e beta per Windows (`x64`/`ARM64`), macOS (`Apple Silicon`/`Intel`) e Linux.
 - **Prossimo step:** Ricompilare `dist/BonsAI/BonsAI.exe` (`packaging/build.py`) per includere i file `theme/i18n/` e collegare il repository GitHub `https://github.com/AntonelloManenti/BonsAI.git`.
+
+### 2026-12-26 — Sessione 8 (Francese, GitHub, Chat locale integrata, CI/CD e rebuild `.exe`)
+- **Modifiche effettuate:**
+  - Aggiunto anche il **Francese (`fr`)**: totale **11 lingue** (`it`, `en`, `es`, `fr`, `de`, `pt`, `ar` RTL, `zh`, `ja`, `ko`, `hi`), tutte con 89 chiavi verificate.
+  - Inizializzato il repository Git locale, collegato a `https://github.com/AntonelloManenti/BonsAI.git` e sincronizzati i branch `main` e `dev` (attivo su `dev`).
+  - Aggiunta la **chat locale integrata** (`POST /api/chat` in `bonsai/server.py` + modale chat semplice in `index.html`, `theme/app.css`, `theme/app.js`).
+  - Creato workflow GitHub Actions **`.github/workflows/release.yml`** per build & release automatici su Windows (`.zip`), macOS (`.dmg`) e Linux (`.tar.gz`).
+  - Ricompilato `dist/BonsAI/BonsAI.exe` con tutte le 11 lingue e la chat integrata.
+- **Prossimo step:** Test utente dell'app (`dist/BonsAI/BonsAI.exe`) e primo tag release `v0.2.0` per pubblicare i binari multipiattaforma su GitHub Releases.

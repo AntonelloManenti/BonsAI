@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import httpx
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -61,6 +62,17 @@ class UninstallRequest(BaseModel):
 
 class InstallCatalogRequest(BaseModel):
     entry_id: str
+
+
+class ChatMessage(BaseModel):
+    role: str
+    content: str
+
+
+class ChatRequest(BaseModel):
+    runtime: str = "ollama"
+    model: str
+    messages: list[ChatMessage]
 
 
 @app.get("/", include_in_schema=False)
@@ -206,3 +218,66 @@ def api_catalog_install(payload: InstallCatalogRequest) -> JSONResponse:
     profile = get_hardware_profile()
     result = install_catalog_entry(payload.entry_id, profile)
     return JSONResponse(result.to_dict())
+
+
+@app.post("/api/chat")
+def api_chat(payload: ChatRequest) -> JSONResponse:
+    if payload.runtime.strip().lower() != "ollama":
+        return JSONResponse(
+            {
+                "ok": False,
+                "reply": (
+                    f"La chat diretta integrata supporta al momento modelli gestiti da Ollama. "
+                    f"Per {payload.model} puoi usare l'interfaccia del motore {payload.runtime}."
+                ),
+            }
+        )
+
+    adapter = get_adapter("ollama")
+    if adapter is None or not adapter.is_running():
+        return JSONResponse(
+            {
+                "ok": False,
+                "reply": "Il motore locale Ollama è spento. Clicca su Ollama nella barra in alto per accenderlo, poi riprova.",
+            }
+        )
+
+    clean_messages = [
+        {"role": m.role, "content": m.content}
+        for m in payload.messages
+        if m.role in {"user", "assistant", "system"} and m.content.strip()
+    ]
+    if not clean_messages:
+        return JSONResponse({"ok": False, "reply": "Scrivi un messaggio prima di inviare."})
+
+    try:
+        # trust_env=False evita che proxy aziendali intercettino il loopback locale
+        with httpx.Client(timeout=120.0, trust_env=False) as client:
+            resp = client.post(
+                "http://127.0.0.1:11434/api/chat",
+                json={
+                    "model": payload.model,
+                    "messages": clean_messages,
+                    "stream": False,
+                },
+            )
+            if resp.status_code != 200:
+                return JSONResponse(
+                    {
+                        "ok": False,
+                        "reply": f"Non riesco a ricevere risposta da {payload.model} (codice {resp.status_code}).",
+                    }
+                )
+            data = resp.json()
+            msg = data.get("message") if isinstance(data, dict) else None
+            content = str(msg.get("content") or "").strip() if isinstance(msg, dict) else ""
+            if not content:
+                return JSONResponse({"ok": False, "reply": "Il modello ha restituito una risposta vuota."})
+            return JSONResponse({"ok": True, "reply": content})
+    except httpx.HTTPError as exc:
+        return JSONResponse(
+            {
+                "ok": False,
+                "reply": f"Connessione locale interrotta mentre aspettavo la risposta: {exc}",
+            }
+        )

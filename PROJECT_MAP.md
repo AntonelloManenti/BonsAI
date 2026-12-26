@@ -13,6 +13,8 @@ BonsAI/
 │   │   └── bonsai_installer.iss  # Script installer standard Windows (Inno Setup 6)
 │   └── macos/
 │       └── build_dmg.sh      # Script creazione .dmg per macOS
+├── .github/workflows/
+│   └── release.yml           # CI/CD GitHub Actions (Windows, macOS .dmg, Linux)
 ├── AGENTS.md                 # Regole operative vincolanti per le sessioni di sviluppo
 ├── PROJECT_MAP.md            # Questa mappa compatta del repository
 ├── README.md                 # Scheda sintetica del progetto e stato attuale

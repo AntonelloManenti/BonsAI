@@ -357,6 +357,24 @@
     </div>
   </div>
 
+  <!-- ========== Modale: Chat semplice locale ========== -->
+  <div class="modal-backdrop" id="modal-chat" role="dialog" aria-modal="true" aria-labelledby="modal-chat-title">
+    <div class="modal modal--chat">
+      <div class="modal__head">
+        <div>
+          <h2 class="modal__title" id="modal-chat-title">BonsAI</h2>
+          <p class="section-subtitle" id="modal-chat-subtitle">Conversazione privata sul tuo PC</p>
+        </div>
+        <button type="button" class="modal__close" data-close-modal="modal-chat" aria-label="Chiudi">×</button>
+      </div>
+      <div class="chat-log" id="chat-log" aria-live="polite"></div>
+      <form class="chat-form" id="chat-form">
+        <input type="text" id="chat-input" placeholder="Scrivi qui la tua domanda…" autocomplete="off">
+        <button type="submit" class="btn btn--cta" id="chat-send-btn">Invia</button>
+      </form>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="theme/i18n.js"></script>
