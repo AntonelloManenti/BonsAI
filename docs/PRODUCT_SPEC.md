@@ -109,6 +109,7 @@ Permette di **esplorare in generale tutti i modelli e gli strumenti open-source 
   * logica deterministica di raccomandazione e ordinamento;
   * interfaccia utente (`theme/`, `assets/brand/`).
 * **Sicurezza e idempotenza:** ogni operazione di arresto, scarico dalla RAM o rimozione gestisce in modo pulito processi non attivi, file in uso o permessi mancanti con messaggi chiari.
+* **Distribuzione e auto-aggiornamento (regola permanente e vincolante):** ogni rilascio stabile o beta deve **sempre** compilare via Inno Setup (`installer/bonsai.iss`) e allegare come asset principale l'installer singolo **`BonsAI-Setup.exe`** (installazione per utente `PrivilegesRequired=lowest`, `CloseApplications=yes`, multilingua con handoff in `settings.json`), mai limitandosi al solo `.zip`. Entrambi i README puntano direttamente a `/releases/latest/download/BonsAI-Setup.exe`. Il modulo **`bonsai/updater.py`** resta parte integrante dell'app, legge versione e canale esclusivamente da `version.json`, controlla automaticamente **sia all'avvio sia ogni 4 ore** (oltre al pulsante manuale **"Controlla aggiornamenti"**), rispetta `skipped_version` in `settings.json` e mantiene sempre attivi disclaimer nuova versione, barra di avanzamento e azioni **`Aggiorna ora` / `Ricordamelo dopo` / `Salta questa versione`** (con fallback al link diretto su macOS/Linux).
 * **Git & Workflow:** sviluppo ordinato per fasi modulari su branch `dev` prima del merge su `main`.
 
 ---

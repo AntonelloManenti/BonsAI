@@ -6,6 +6,8 @@
 
 (function () {
   const STATUS_POLL_MS = 3500;
+  const UPDATE_STARTUP_DELAY_MS = 4000;
+  const UPDATE_POLL_MS = 4 * 60 * 60 * 1000; // Every 4 hours while app stays open
   let backendConnected = false;
   let currentLoadedModel = null;
   let currentTask = 'email';
@@ -13,6 +15,8 @@
   let activeChatModel = null;
   let activeChatHistory = [];
   let toastTimer = null;
+  let availableUpdate = null;
+  let updatePollTimer = null;
 
   const i18n = window.BonsAI_i18n || { t: (_k, fb) => fb || _k, init: async () => {}, onChange: () => {} };
   const t = (key, fallback) => i18n.t(key, fallback);
@@ -711,6 +715,207 @@
     }
   });
 
+  // ---------- Auto-Updater ----------
+  const updateIndicatorBtn = document.getElementById('btn-update-indicator');
+  const updateCheckBtn = document.getElementById('btn-check-updates');
+  const updateCheckFeedback = document.getElementById('update-check-feedback');
+  const updateNotesEl = document.getElementById('update-notes');
+  const updateCurrentVerEl = document.getElementById('update-current-ver');
+  const updateLatestVerEl = document.getElementById('update-latest-ver');
+  const updateProgressWrap = document.getElementById('update-progress-wrap');
+  const updateProgressFill = document.getElementById('update-progress-fill');
+  const updateProgressText = document.getElementById('update-progress-text');
+  const updateFallbackWrap = document.getElementById('update-fallback');
+  const updateFallbackText = document.getElementById('update-fallback-text');
+  const updateFallbackLink = document.getElementById('update-fallback-link');
+  const updateNowBtn = document.getElementById('btn-update-now');
+  const updateLaterBtn = document.getElementById('btn-update-later');
+  const updateSkipBtn = document.getElementById('btn-update-skip');
+
+  function formatTemplate(template, vars) {
+    return Object.keys(vars).reduce(
+      (acc, k) => acc.replace(new RegExp(`\\{${k}\\}`, 'g'), String(vars[k])),
+      template
+    );
+  }
+
+  function showUpdateModal(info) {
+    if (!info) return;
+    availableUpdate = info;
+    if (updateCurrentVerEl) updateCurrentVerEl.textContent = `v${info.current_version || '—'}`;
+    if (updateLatestVerEl) updateLatestVerEl.textContent = `v${info.latest_version || '—'}`;
+    if (updateNotesEl) {
+      updateNotesEl.textContent = (info.release_notes || '').trim()
+        || t('update.noNotes', 'Questa versione include miglioramenti e correzioni per rendere BonsAI ancora più affidabile.');
+    }
+    if (updateProgressWrap) updateProgressWrap.style.display = 'none';
+    if (updateProgressFill) updateProgressFill.style.width = '0%';
+    if (updateFallbackWrap) updateFallbackWrap.style.display = 'none';
+    if (updateNowBtn) updateNowBtn.disabled = false;
+    openModal('modal-update');
+  }
+
+  async function checkForUpdates(manual) {
+    if (manual && updateCheckFeedback) {
+      updateCheckFeedback.textContent = t('update.checking', 'Controllo aggiornamenti in corso…');
+    }
+    if (manual && updateCheckBtn) updateCheckBtn.disabled = true;
+
+    try {
+      const resp = await fetch('/api/update/check', { cache: 'no-store' });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+
+      if (data.error && !data.update_available) {
+        if (manual && updateCheckFeedback) {
+          updateCheckFeedback.textContent = t('update.offline', 'Impossibile controllare gli aggiornamenti ora. Riprova più tardi.');
+        }
+        return;
+      }
+
+      if (data.update_available) {
+        availableUpdate = data;
+        if (updateIndicatorBtn) {
+          updateIndicatorBtn.style.display = '';
+          const labelEl = document.getElementById('update-indicator-label');
+          if (labelEl) labelEl.textContent = `v${data.latest_version}`;
+        }
+        if (manual && updateCheckFeedback) updateCheckFeedback.textContent = '';
+        showUpdateModal(data);
+      } else {
+        if (updateIndicatorBtn) updateIndicatorBtn.style.display = 'none';
+        if (manual) {
+          const msg = formatTemplate(
+            t('update.upToDate', 'BonsAI è già aggiornato (v{version}).'),
+            { version: data.current_version || '—' }
+          );
+          if (updateCheckFeedback) updateCheckFeedback.textContent = msg;
+          showToast(msg);
+        }
+      }
+    } catch (_) {
+      // Silent on automatic startup/periodic checks when offline
+      if (manual && updateCheckFeedback) {
+        updateCheckFeedback.textContent = t('update.offline', 'Impossibile controllare gli aggiornamenti ora. Riprova più tardi.');
+      }
+    } finally {
+      if (manual && updateCheckBtn) updateCheckBtn.disabled = false;
+    }
+  }
+
+  function showUpdateFallback(url, message) {
+    if (updateFallbackWrap) updateFallbackWrap.style.display = '';
+    if (updateFallbackText) {
+      updateFallbackText.textContent = message
+        || t('update.fallbackManual', 'Puoi scaricare e installare manualmente la nuova versione dal link qui sotto.');
+    }
+    if (updateFallbackLink && url) updateFallbackLink.href = url;
+    if (updateNowBtn) updateNowBtn.disabled = false;
+  }
+
+  function startUpdateStatusPolling(fallbackUrl) {
+    clearInterval(updatePollTimer);
+    updatePollTimer = setInterval(async () => {
+      try {
+        const resp = await fetch('/api/update/status', { cache: 'no-store' });
+        if (!resp.ok) return;
+        const st = await resp.json();
+        const pct = Math.min(100, Math.max(0, Number(st.progress || 0)));
+        if (updateProgressFill) updateProgressFill.style.width = `${pct}%`;
+
+        if (st.status === 'downloading') {
+          if (updateProgressText) {
+            updateProgressText.textContent = `${t('update.downloading', "Download dell'aggiornamento in corso…")} (${pct}%)`;
+          }
+        } else if (st.status === 'ready') {
+          clearInterval(updatePollTimer);
+          if (st.fallback_required) {
+            showUpdateFallback(st.download_url || fallbackUrl);
+          } else if (updateProgressText) {
+            updateProgressText.textContent = t(
+              'update.readyRestart',
+              "Download completato. BonsAI si riavvierà per completare l'aggiornamento."
+            );
+          }
+        } else if (st.status === 'error') {
+          clearInterval(updatePollTimer);
+          showUpdateFallback(st.download_url || fallbackUrl, st.error);
+        }
+      } catch (_) {
+        // Server likely shutting down to run the installer
+        clearInterval(updatePollTimer);
+      }
+    }, 450);
+  }
+
+  if (updateIndicatorBtn) {
+    updateIndicatorBtn.addEventListener('click', () => {
+      if (availableUpdate) showUpdateModal(availableUpdate);
+      else checkForUpdates(true);
+    });
+  }
+
+  if (updateCheckBtn) {
+    updateCheckBtn.addEventListener('click', () => checkForUpdates(true));
+  }
+
+  if (updateLaterBtn) {
+    updateLaterBtn.addEventListener('click', () => closeModal('modal-update'));
+  }
+
+  if (updateSkipBtn) {
+    updateSkipBtn.addEventListener('click', async () => {
+      const targetVer = availableUpdate && availableUpdate.latest_version;
+      closeModal('modal-update');
+      if (!targetVer) return;
+      try {
+        await fetch('/api/update/skip', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ version: targetVer })
+        });
+        if (updateIndicatorBtn) updateIndicatorBtn.style.display = 'none';
+        availableUpdate = null;
+        showToast(t('update.skippedToast', 'Versione saltata. Ti avviseremo quando uscirà una versione più recente.'));
+      } catch (_) {
+        // ignore
+      }
+    });
+  }
+
+  if (updateNowBtn) {
+    updateNowBtn.addEventListener('click', async () => {
+      if (!availableUpdate) return;
+      updateNowBtn.disabled = true;
+      if (updateFallbackWrap) updateFallbackWrap.style.display = 'none';
+      if (updateProgressWrap) updateProgressWrap.style.display = '';
+      if (updateProgressFill) updateProgressFill.style.width = '5%';
+      if (updateProgressText) {
+        updateProgressText.textContent = t('update.downloading', "Download dell'aggiornamento in corso…");
+      }
+
+      try {
+        const resp = await fetch('/api/update/download-and-install', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            download_url: availableUpdate.download_url || '',
+            asset_name: availableUpdate.asset_name || ''
+          })
+        });
+        const data = await resp.json();
+        if (data.fallback_required) {
+          if (updateProgressWrap) updateProgressWrap.style.display = 'none';
+          showUpdateFallback(data.download_url || availableUpdate.download_url);
+          return;
+        }
+        startUpdateStatusPolling(data.download_url || availableUpdate.download_url);
+      } catch (_) {
+        showUpdateFallback(availableUpdate.download_url);
+      }
+    });
+  }
+
   // ---------- Bootstrap ----------
   if (window.location.protocol.startsWith('http')) {
     i18n.onChange(async () => {
@@ -727,5 +932,8 @@
       await refreshCatalog();
     })();
     setInterval(pollStatus, STATUS_POLL_MS);
+    // Automatic non-blocking update check shortly after launch + every 4 hours
+    setTimeout(() => checkForUpdates(false), UPDATE_STARTUP_DELAY_MS);
+    setInterval(() => checkForUpdates(false), UPDATE_POLL_MS);
   }
 })();

@@ -87,5 +87,19 @@
   "modal.cancel": "Annulla",
   "modal.confirmRemove": "Sì, rimuovi",
   "footer.localNote": "100% locale e gratuito sul tuo computer",
-  "brand.summary": "Informazioni grafiche e identità visiva (BonsAI — BAI Proposal v2)"
+  "brand.summary": "Informazioni grafiche e identità visiva (BonsAI — BAI Proposal v2)",
+  "update.badgeAvailable": "Aggiornamento",
+  "update.checkBtn": "Controlla aggiornamenti",
+  "update.checking": "Controllo aggiornamenti in corso…",
+  "update.upToDate": "BonsAI è già aggiornato (v{version}).",
+  "update.offline": "Impossibile controllare gli aggiornamenti ora. Riprova più tardi.",
+  "update.title": "È disponibile una nuova versione di BonsAI",
+  "update.noNotes": "Questa versione include miglioramenti e correzioni per rendere BonsAI ancora più affidabile.",
+  "update.now": "Aggiorna ora",
+  "update.later": "Ricordamelo dopo",
+  "update.skip": "Salta questa versione",
+  "update.downloading": "Download dell'aggiornamento in corso…",
+  "update.readyRestart": "Download completato. BonsAI si riavvierà per completare l'aggiornamento.",
+  "update.fallbackManual": "Puoi scaricare e installare manualmente la nuova versione dal link qui sotto.",
+  "update.skippedToast": "Versione saltata. Ti avviseremo quando uscirà una versione più recente."
 }

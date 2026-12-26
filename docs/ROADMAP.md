@@ -144,3 +144,13 @@ Workflow Git: sviluppo modulare su branch `dev` prima di ogni merge su `main`.
   - Resa permanente e vincolante la regola in `AGENTS.md`, `.agents/skills/release-protocol/SKILL.md` e `docs/skills/release_protocol.md`.
   - Rilasciata versione stabile **`v0.2.3`** su `main` e aperta beta **`v0.2.4-beta.1`** su `dev`.
 - **Prossimo step:** Verificare la pubblicazione separata `Latest` (`v0.2.3`) e `Pre-release` (`v0.2.4-beta.1`) su GitHub Releases.
+
+### 2026-12-26 — Sessione 15 (Installer Windows `BonsAI-Setup.exe` + Auto-updater in-app)
+- **Modifiche effettuate:**
+  - Creato `installer/bonsai.iss` (Inno Setup 6): genera `BonsAI-Setup.exe` per utente (`PrivilegesRequired=lowest`), multilingua con salvataggio BCP-47 in `settings.json`, `CloseApplications=yes` per aggiornamento in-place, scorciatoia Start Menu + Desktop opzionale e riavvio opzionale (incluso `/launch=1` post-update silenzioso).
+  - Aggiornato `.github/workflows/release.yml` su `windows-latest` per compilare e pubblicare `BonsAI-Setup.exe` (mantenendo `prerelease`/`make_latest` separati) e aggiornati i link Windows diretti in `README.md` e `README_ITA.md`.
+  - Creato `bonsai/updater.py` ed esteso `bonsai/settings.py` (preservazione `skipped_version` e `language`), aggiunti endpoint locali `/api/update/check`, `/api/update/status`, `/api/update/skip`, `/api/update/download-and-install` in `bonsai/server.py` e aggiornato `bonsai.spec` per includere `version.json`.
+  - Integrata UI auto-updater (`index.html`, `theme/app.css`, `theme/app.js`, `theme/i18n/it.json`, `theme/i18n/en.json`): controllo automatico non bloccante all'avvio + periodico ogni 4 ore, pulsante manuale *"Controlla aggiornamenti"* in *Il mio PC*, badge discreto nella Barra di Stato e modale amichevole con barra di avanzamento.
+  - Aggiunti test unitari in `tests/test_updater.py`.
+  - Formalizzata la **regola permanente e vincolante** su `BonsAI-Setup.exe` + auto-updater + controlli bloccanti pre-rilascio in `AGENTS.md`, `docs/PRODUCT_SPEC.md`, `.agents/skills/release-protocol/SKILL.md` e `docs/skills/release_protocol.md`.
+- **Prossimo step:** Verifica finale con l'utente prima del prossimo `committa` (eventuale aggiunta `.isl` comunitari per `zh` e `hi` in Inno Setup).

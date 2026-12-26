@@ -8,10 +8,12 @@ BonsAI/
 ├── bonsai.spec               # Spec PyInstaller cross-platform (.exe Windows / .app macOS)
 ├── version.json              # Unica fonte di verità per versione e canale (SemVer)
 ├── requirements.txt          # Dipendenze leggere (fastapi, uvicorn, psutil, httpx, pywebview)
+├── installer/
+│   └── bonsai.iss            # Script Inno Setup 6 -> BonsAI-Setup.exe (per-user, multilingua)
 ├── packaging/
 │   ├── build.py              # Script build cross-platform con PyInstaller
 │   ├── windows/
-│   │   └── bonsai_installer.iss  # Script installer standard Windows (Inno Setup 6)
+│   │   └── bonsai_installer.iss  # Script installer legacy (sostituito da installer/bonsai.iss)
 │   └── macos/
 │       └── build_dmg.sh      # Script creazione .dmg per macOS
 ├── .github/workflows/
@@ -30,7 +32,8 @@ BonsAI/
 │   ├── server.py             # Backend FastAPI (statici + API hardware, modelli, advisor, catalogo)
 │   ├── advisor.py            # Logica deterministica task × quantizzazione × RAM × motore
 │   ├── catalog.py            # Catalogo open-source, cache SQLite offline, sync e compatibilità
-│   ├── settings.py           # Persistenza settings.json (handoff lingua Setup -> App, fallback en)
+│   ├── settings.py           # Persistenza settings.json (lingua Setup -> App + skipped_version)
+│   ├── updater.py            # Controllo/download aggiornamenti GitHub Releases + SemVer
 │   ├── adapters/             # Connettori isolati per Ollama, LM Studio, llama.cpp, colibri
 │   │   ├── __init__.py       # Registry adapter + compute_uninstall_impact (alert a cascata)
 │   │   ├── base.py           # Interfaccia BaseRuntimeAdapter, InstalledItem, ActionResult
@@ -50,8 +53,9 @@ BonsAI/
 ├── tests/
 │   ├── test_hardware.py      # Test unitari layer hardware e fallback GPU
 │   ├── test_adapters.py      # Test unitari adapter, alert a cascata e advisor
-│   └── test_catalog.py       # Test unitari catalogo SQLite e compatibilità
-│   └── test_settings.py      # Test unitari settings.json e fallback lingua en
+│   ├── test_catalog.py       # Test unitari catalogo SQLite e compatibilità
+│   ├── test_settings.py      # Test unitari settings.json e fallback lingua en
+│   └── test_updater.py       # Test unitari SemVer, canali, skip e endpoint updater
 ├── docs/
 │   ├── PRODUCT_SPEC.md       # Unica fonte di verità: specifiche di prodotto e architettura
 │   ├── DESIGN.md             # Design System BAI Proposal v2, token, contrasti e regole loghi

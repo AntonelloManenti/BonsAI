@@ -28,6 +28,15 @@ jobs:
         run: python -m unittest discover -s tests -q
       - name: Build Windows bundle
         run: python packaging/build.py
+      - name: Build Windows installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $version = (Get-Content version.json -Raw | ConvertFrom-Json).version
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --yes --no-progress
+          }
+          & $iscc "/DMyAppVersion=$version" installer\bonsai.iss
       - name: Archive Windows bundle
         shell: pwsh
         run: |
@@ -35,7 +44,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: BonsAI-windows-x64
-          path: BonsAI-windows-x64.zip
+          path: |
+            dist/installer/BonsAI-Setup.exe
+            BonsAI-windows-x64.zip
 
   build-macos:
     runs-on: macos-latest

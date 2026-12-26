@@ -70,6 +70,10 @@
         </div>
 
         <div class="topbar-right-controls">
+          <button type="button" class="btn-update-badge" id="btn-update-indicator" style="display: none;" title="Nuova versione disponibile">
+            <img class="icon-sm" src="assets/icons/download.svg" alt="">
+            <span id="update-indicator-label" data-i18n="update.badgeAvailable">Aggiornamento</span>
+          </button>
           <select id="lang-switcher" class="lang-select" aria-label="Lingua / Language">
             <option value="it">Italiano</option>
             <option value="en">English</option>
@@ -333,8 +337,47 @@
           </tbody>
         </table>
       </details>
-      <div class="modal__actions">
+      <div class="modal__actions modal__actions--spread">
+        <button type="button" class="btn" id="btn-check-updates">
+          <img class="icon-sm" src="assets/icons/download.svg" alt="">
+          <span data-i18n="update.checkBtn">Controlla aggiornamenti</span>
+        </button>
         <button type="button" class="btn btn--primary" data-close-modal="modal-profile" data-i18n="modal.close">Chiudi</button>
+      </div>
+      <p class="update-check-feedback" id="update-check-feedback" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <!-- ========== Modale: Nuova versione disponibile ========== -->
+  <div class="modal-backdrop" id="modal-update" role="dialog" aria-modal="true" aria-labelledby="modal-update-title">
+    <div class="modal">
+      <div class="modal__head">
+        <h2 class="modal__title" id="modal-update-title" data-i18n="update.title">È disponibile una nuova versione di BonsAI</h2>
+        <button type="button" class="modal__close" data-close-modal="modal-update" aria-label="Chiudi">×</button>
+      </div>
+      <div class="update-version-row">
+        <span class="badge badge--idle metric-num" id="update-current-ver">v—</span>
+        <span aria-hidden="true">→</span>
+        <span class="badge badge--recommended metric-num" id="update-latest-ver">v—</span>
+      </div>
+      <div class="update-notes" id="update-notes"></div>
+      <div class="update-progress" id="update-progress-wrap" style="display: none;">
+        <div class="update-progress__bar">
+          <span class="update-progress__fill" id="update-progress-fill" style="width: 0%;"></span>
+        </div>
+        <p class="update-progress__text" id="update-progress-text" data-i18n="update.downloading">Download dell'aggiornamento in corso…</p>
+      </div>
+      <div class="update-fallback" id="update-fallback" style="display: none;">
+        <p id="update-fallback-text"></p>
+        <a class="btn btn--primary" id="update-fallback-link" href="#" target="_blank" rel="noopener noreferrer" data-i18n="card.openDownload">Apri pagina download</a>
+      </div>
+      <div class="modal__actions">
+        <button type="button" class="btn" id="btn-update-skip" data-i18n="update.skip">Salta questa versione</button>
+        <button type="button" class="btn" id="btn-update-later" data-i18n="update.later">Ricordamelo dopo</button>
+        <button type="button" class="btn btn--cta" id="btn-update-now">
+          <img class="icon-sm" src="assets/icons/download.svg" alt="">
+          <span data-i18n="update.now">Aggiorna ora</span>
+        </button>
       </div>
     </div>
   </div>

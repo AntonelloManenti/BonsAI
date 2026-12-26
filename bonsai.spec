@@ -10,6 +10,7 @@ ROOT = Path(SPECPATH).resolve()
 
 datas = [
     (str(ROOT / "index.html"), "."),
+    (str(ROOT / "version.json"), "."),
     (str(ROOT / "theme"), "theme"),
     (str(ROOT / "assets"), "assets"),
 ]
@@ -23,6 +24,8 @@ hiddenimports = (
         "bonsai.server",
         "bonsai.advisor",
         "bonsai.catalog",
+        "bonsai.settings",
+        "bonsai.updater",
         "bonsai.hardware",
         "bonsai.hardware.common",
         "bonsai.hardware.models",
@@ -90,7 +93,7 @@ if sys.platform == "darwin":
         bundle_identifier="local.bonsai.manager",
         info_plist={
             "CFBundleDisplayName": "BonsAI",
-            "CFBundleShortVersionString": "0.2.3",
+            "CFBundleShortVersionString": "0.2.4",
             "NSHighResolutionCapable": True,
         },
     )

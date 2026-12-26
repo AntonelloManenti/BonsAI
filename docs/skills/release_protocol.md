@@ -22,15 +22,23 @@ Ogni volta che l'utente scrive **`"committa"`**, **`"commit"`**, **`"rilascia"`*
 - **Unica fonte di verità della versione:** **`version.json`** nella root del progetto (`version`, `channel`, `min_required_version`, `schema_version`, `updated_at`).
 - **Canale `beta`:** branch **`dev`** (`origin/dev`) → tag **`vX.Y.Z-beta.N`** (`"channel": "beta"`, pubblicato su GitHub con `prerelease: true` e `make_latest: false`).
 - **Canale `stable`:** branch **`main`** (`origin/main`) → tag **`vX.Y.Z`** (mai `-beta`, `"channel": "stable"`, pubblicato con `prerelease: false` e `make_latest: true`).
-- **Allineamento obbligatorio:** prima di ogni bump verifica i tag remoti (`git fetch --tags` oppure `git ls-remote --tags origin`) e `CHANGELOG.md`; aggiorna **`version.json`** e mantieni coerente la versione nei file di build (`bonsai/__init__.py`, `bonsai.spec`, `packaging/windows/bonsai_installer.iss`, `packaging/macos/build_dmg.sh`).
+- **Allineamento obbligatorio:** prima di ogni bump verifica i tag remoti (`git fetch --tags` oppure `git ls-remote --tags origin`) e `CHANGELOG.md`; aggiorna **`version.json`** e mantieni coerente la versione nei file di build (`bonsai/__init__.py`, `bonsai.spec`, `installer/bonsai.iss`, `packaging/macos/build_dmg.sh`).
 
 ---
 
-## 3. Controlli Pre-Rilascio
+## 3. Controlli Pre-Rilascio (Bloccanti)
 
 1. **Test e verifiche base:** esegui `.venv\Scripts\python.exe -m unittest discover -s tests -q`. Se fallisce anche un solo test, **fermati subito** e segnalalo senza committare.
 2. **Controllo `git status`:** verifica che non vengano aggiunti file locali, cache SQLite/JSON (`data/`, `*.db`, `*.sqlite*`), modelli scaricati, build temporanee (`dist/`, `build/`) o file segreti (`.env`).
 3. **Sicurezza Git:** **mai `--force`** su `push`, `tag` o `checkout`.
+4. **Installer Windows `BonsAI-Setup.exe` obbligatorio:**
+   - Verifica che `installer/bonsai.iss` esista e sia allineato alla versione in `version.json` (mantenendo `PrivilegesRequired=lowest`, `CloseApplications=yes`, multilingua con scrittura in `settings.json`).
+   - Verifica che `.github/workflows/release.yml` includa sempre lo step Inno Setup (`iscc`) per produrre e pubblicare **`BonsAI-Setup.exe`** come asset principale (non solo `.zip`), mantenendo `prerelease`/`make_latest` separati.
+   - Verifica che `README.md` e `README_ITA.md` puntino al download diretto `/releases/latest/download/BonsAI-Setup.exe`.
+5. **Sistema di Auto-Update sempre attivo:**
+   - Verifica che `bonsai/updater.py` esista, legga versione e canale da `version.json` (zero versioni hardcodate) e che gli endpoint `/api/update/check`, `/api/update/status`, `/api/update/skip`, `/api/update/download-and-install` siano presenti e funzionanti.
+   - Non è consentito disattivare o rimuovere il controllo automatico (avvio + periodico ogni 4 ore), il pulsante manuale **"Controlla aggiornamenti"**, il disclaimer nuova versione, la barra di avanzamento o i pulsanti `Aggiorna ora` / `Ricordamelo dopo` / `Salta questa versione`.
+   - Se uno qualsiasi dei controlli 4 o 5 fallisce, **fermati senza committare né rilasciare** e segnalalo immediatamente.
 
 ---
 

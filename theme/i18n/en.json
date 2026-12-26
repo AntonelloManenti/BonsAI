@@ -87,5 +87,19 @@
   "modal.cancel": "Cancel",
   "modal.confirmRemove": "Yes, remove",
   "footer.localNote": "100% local and free on your computer",
-  "brand.summary": "Graphics and visual identity (BonsAI — BAI Proposal v2)"
+  "brand.summary": "Graphics and visual identity (BonsAI — BAI Proposal v2)",
+  "update.badgeAvailable": "Update",
+  "update.checkBtn": "Check for updates",
+  "update.checking": "Checking for updates…",
+  "update.upToDate": "BonsAI is already up to date (v{version}).",
+  "update.offline": "Unable to check for updates right now. Please try again later.",
+  "update.title": "A new version of BonsAI is available",
+  "update.noNotes": "This release includes improvements and fixes to keep BonsAI reliable.",
+  "update.now": "Update now",
+  "update.later": "Remind me later",
+  "update.skip": "Skip this version",
+  "update.downloading": "Downloading update…",
+  "update.readyRestart": "Download complete. BonsAI will restart to finish updating.",
+  "update.fallbackManual": "You can download and install the new version manually from the link below.",
+  "update.skippedToast": "Version skipped. We will notify you when a newer release arrives."
 }

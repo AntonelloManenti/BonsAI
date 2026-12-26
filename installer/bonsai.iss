@@ -1,0 +1,152 @@
+; BonsAI — Single-file Multilingual Inno Setup Installer (Windows)
+; Compile with Inno Setup 6:
+;   iscc installer\bonsai.iss
+;   iscc /DMyAppVersion=0.2.4-beta.1 installer\bonsai.iss
+;
+; Produces: dist\installer\BonsAI-Setup.exe
+; Writes the selected BCP-47 language to {localappdata}\BonsAI\settings.json
+; so BonsAI adopts that language automatically on first launch.
+
+#define MyAppName "BonsAI"
+#ifndef MyAppVersion
+  #define MyAppVersion "0.2.4"
+#endif
+#define MyAppPublisher "BonsAI Local AI"
+#define MyAppURL "https://github.com/AntonelloManenti/BonsAI"
+#define MyAppExeName "BonsAI.exe"
+
+[Setup]
+AppId={{B9D3A240-7E3F-4F2B-9A21-6E0C5B9E4A11}
+AppName={#MyAppName}
+AppVersion={#MyAppVersion}
+AppPublisher={#MyAppPublisher}
+AppPublisherURL={#MyAppURL}
+AppSupportURL={#MyAppURL}/releases
+AppUpdatesURL={#MyAppURL}/releases
+DefaultDirName={autopf}\{#MyAppName}
+DefaultGroupName={#MyAppName}
+DisableProgramGroupPage=yes
+; Per-user installation: no administrator prompt required and smooth in-place updates
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
+OutputDir=..\dist\installer
+OutputBaseFilename=BonsAI-Setup
+SetupIconFile=..\assets\brand\bonsai.ico
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+UninstallDisplayIcon={app}\{#MyAppExeName}
+ShowLanguageDialog=yes
+; Smooth in-place upgrade: automatically close running BonsAI.exe instances
+CloseApplications=yes
+CloseApplicationsFilter={#MyAppExeName}
+RestartApplications=no
+
+[Languages]
+; English is the default fallback language
+Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "italian"; MessagesFile: "compiler:Languages\Italian.isl"
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "french"; MessagesFile: "compiler:Languages\French.isl"
+Name: "german"; MessagesFile: "compiler:Languages\German.isl"
+Name: "portuguese"; MessagesFile: "compiler:Languages\Portuguese.isl"
+Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
+Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
+Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[Files]
+Source: "..\dist\BonsAI\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+
+[Run]
+; Interactive finish-page option to launch BonsAI immediately
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+; Silent auto-updater relaunch (invoked with /launch=1)
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait; Check: ShouldLaunchAfterSilentUpdate
+
+[Code]
+function ShouldLaunchAfterSilentUpdate(): Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:launch|0}') = '1');
+end;
+
+function MapLangToBcp47(LangName: string): string;
+begin
+  if LangName = 'italian' then Result := 'it'
+  else if LangName = 'spanish' then Result := 'es'
+  else if LangName = 'french' then Result := 'fr'
+  else if LangName = 'german' then Result := 'de'
+  else if LangName = 'portuguese' then Result := 'pt'
+  else if LangName = 'arabic' then Result := 'ar'
+  else if LangName = 'japanese' then Result := 'ja'
+  else if LangName = 'korean' then Result := 'ko'
+  else Result := 'en';
+end;
+
+procedure WriteLanguageSetting(CfgFile: string; LangCode: string);
+var
+  Existing: AnsiString;
+  Text: string;
+  KeyPos: Integer;
+  ColonPos: Integer;
+  StartQuote: Integer;
+  EndQuote: Integer;
+  Updated: string;
+begin
+  if FileExists(CfgFile) and LoadStringFromFile(CfgFile, Existing) then
+  begin
+    Text := string(Existing);
+    KeyPos := Pos('"language"', Text);
+    if KeyPos > 0 then
+    begin
+      ColonPos := Pos(':', Copy(Text, KeyPos + 10, Length(Text)));
+      if ColonPos > 0 then
+      begin
+        ColonPos := KeyPos + 9 + ColonPos;
+        StartQuote := Pos('"', Copy(Text, ColonPos + 1, Length(Text)));
+        if StartQuote > 0 then
+        begin
+          StartQuote := ColonPos + StartQuote;
+          EndQuote := Pos('"', Copy(Text, StartQuote + 1, Length(Text)));
+          if EndQuote > 0 then
+          begin
+            EndQuote := StartQuote + EndQuote;
+            Updated := Copy(Text, 1, StartQuote) + LangCode + Copy(Text, EndQuote, Length(Text));
+            SaveStringToFile(CfgFile, Updated, False);
+            Exit;
+          end;
+        end;
+      end;
+    end;
+    { Preserve existing settings when upgrading if language key is missing }
+    if Pos('}', Text) > 0 then
+      Exit;
+  end;
+
+  Updated := '{' + #13#10 + '  "language": "' + LangCode + '"' + #13#10 + '}' + #13#10;
+  SaveStringToFile(CfgFile, Updated, False);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  CfgDir: string;
+  CfgFile: string;
+  LangCode: string;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    CfgDir := ExpandConstant('{localappdata}\BonsAI');
+    ForceDirectories(CfgDir);
+    CfgFile := CfgDir + '\settings.json';
+    LangCode := MapLangToBcp47(ActiveLanguage);
+    { During silent in-place updates, keep the user's already-configured settings.json }
+    if (not WizardSilent) or (not FileExists(CfgFile)) then
+      WriteLanguageSetting(CfgFile, LangCode);
+  end;
+end;
