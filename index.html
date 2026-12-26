@@ -169,25 +169,90 @@
         </div>
       </div>
 
-      <div class="section-header">
-        <div>
-          <h2 class="section-title" data-i18n="installed.title">I tuoi modelli installati</h2>
-          <p class="section-subtitle" data-i18n="installed.subtitle">Qui trovi tutto ciò che è già pronto sul tuo PC, senza complicazioni.</p>
+      <div class="inv-section">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">
+              <img class="icon-md" src="assets/icons/cube-model.svg" alt="">
+              <span>Modelli di testo e assistenti</span>
+              <span class="tab-count metric-num" id="count-text-models">0</span>
+            </h2>
+            <p class="section-subtitle">Tutti i tuoi assistenti AI installati, sempre visibili anche quando il motore è spento.</p>
+          </div>
+        </div>
+        <div class="card-grid" id="installed-grid">
+          <article class="empty-state">
+            <img class="empty-state__art" src="assets/brand/bonsai-mark.svg" alt="BonsAI">
+            <div>
+              <h3 class="empty-state__title">Inizia in un clic</h3>
+              <p class="empty-state__text">Stiamo controllando i modelli presenti sul tuo computer. Se non ne hai ancora nessuno, vai su <strong>Esplora</strong> e scegli un modello segnato come <strong>Adatto al tuo PC</strong>.</p>
+              <button type="button" class="btn btn--cta" data-action="go-explore">
+                <img class="icon-sm" src="assets/icons/download.svg" alt="">
+                <span>Apri Esplora</span>
+              </button>
+            </div>
+          </article>
         </div>
       </div>
 
-      <div class="card-grid" id="installed-grid">
-        <article class="empty-state">
-          <img class="empty-state__art" src="assets/brand/bonsai-mark.svg" alt="BonsAI">
+      <div class="inv-section">
+        <div class="section-header">
           <div>
-            <h3 class="empty-state__title">Inizia in un clic</h3>
-            <p class="empty-state__text">Stiamo controllando i modelli presenti sul tuo computer. Se non ne hai ancora nessuno, vai su <strong>Esplora</strong> e scegli un modello segnato come <strong>Adatto al tuo PC</strong>.</p>
-            <button type="button" class="btn btn--cta" data-action="go-explore">
-              <img class="icon-sm" src="assets/icons/download.svg" alt="">
-              <span>Apri Esplora</span>
-            </button>
+            <h2 class="section-title">
+              <img class="icon-md" src="assets/icons/node-graph.svg" alt="">
+              <span>Altri modelli e strumenti specializzati sul PC</span>
+              <span class="tab-count metric-num" id="count-specialized-models">0</span>
+            </h2>
+            <p class="section-subtitle" id="specialized-scan-meta">Modelli trovati fuori da Ollama (OCR, anonimizzazione PII, audio, embedding, file ONNX/GGUF).</p>
           </div>
-        </article>
+          <button type="button" class="btn" id="btn-rescan-local">
+            <img class="icon-sm" src="assets/icons/scissors.svg" alt="">
+            <span>Aggiorna scansione</span>
+          </button>
+        </div>
+        <div class="card-grid" id="specialized-grid"></div>
+      </div>
+
+      <div class="inv-section">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">
+              <img class="icon-md" src="assets/icons/chip-ram.svg" alt="">
+              <span>Motori locali (Runtime)</span>
+              <span class="tab-count metric-num" id="count-runtimes">0</span>
+            </h2>
+            <p class="section-subtitle">I programmi che avviano i modelli sul tuo computer. Puoi accenderli e spegnerli quando vuoi.</p>
+          </div>
+        </div>
+        <div class="card-grid card-grid--compact" id="runtimes-grid"></div>
+      </div>
+
+      <div class="inv-section">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">
+              <img class="icon-md" src="assets/icons/cube-model.svg" alt="">
+              <span>App AI, Harness e Agenti installati</span>
+              <span class="tab-count metric-num" id="count-ai-apps">0</span>
+            </h2>
+            <p class="section-subtitle">Editor, assistenti desktop e strumenti AI rilevati sul tuo PC.</p>
+          </div>
+        </div>
+        <div class="compact-list" id="ai-apps-grid"></div>
+      </div>
+
+      <div class="inv-section">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">
+              <img class="icon-md" src="assets/icons/lock-offline.svg" alt="">
+              <span>Servizi Cloud / Chiavi API rilevate</span>
+              <span class="tab-count metric-num" id="count-cloud-keys">0</span>
+            </h2>
+            <p class="section-subtitle">Controllo di sola lettura: non mostriamo né salviamo mai il valore delle tue chiavi.</p>
+          </div>
+        </div>
+        <div class="compact-list" id="cloud-keys-grid"></div>
       </div>
     </section>
 
@@ -329,6 +394,15 @@
           <tr><th>Stato</th><td>Lettura informazioni del computer in corso…</td></tr>
         </tbody>
       </table>
+      <details class="tech-details">
+        <summary>Cartelle di scansione personalizzate</summary>
+        <p class="section-subtitle" style="margin: 6px 0 8px;">Aggiungi cartelle del PC dove conservi modelli locali (es. PaddleOCR, Rizzo PII, file ONNX o GGUF).</p>
+        <div class="scan-dir-form">
+          <input type="text" id="input-custom-scan-dir" placeholder="es. C:\ModelliAI">
+          <button type="button" class="btn" id="btn-add-scan-dir">Aggiungi</button>
+        </div>
+        <ul class="scan-dir-list" id="custom-scan-dirs-list"></ul>
+      </details>
       <details class="tech-details">
         <summary data-i18n="modal.techDetails">Dettagli tecnici</summary>
         <table class="diag-table" style="margin-top: 8px;">

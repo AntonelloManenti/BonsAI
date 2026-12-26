@@ -170,8 +170,16 @@
     }
   }
 
-  // ---------- Tab 1: My models ----------
-  function buildInstalledCard(item) {
+  // ---------- Tab 1: 5-Category Inventory ----------
+  let customScanDirs = [];
+
+  function setBadgeCount(id, value) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = String(value);
+  }
+
+  function buildTextModelCard(item) {
+    const runtimeRunning = item.runtime_running !== false;
     const article = document.createElement('article');
     article.className = 'model-card' + (item.loaded_in_ram ? ' is-loaded' : '');
 
@@ -185,7 +193,7 @@
     iconBox.className = 'model-card__icon-box';
     const icon = document.createElement('img');
     icon.className = 'icon-md';
-    icon.src = item.kind === 'runtime' ? 'assets/icons/chip-ram.svg' : 'assets/icons/cube-model.svg';
+    icon.src = 'assets/icons/cube-model.svg';
     icon.alt = '';
     iconBox.appendChild(icon);
 
@@ -195,9 +203,7 @@
     h3.textContent = item.name;
     const eng = document.createElement('div');
     eng.className = 'model-card__engine';
-    eng.textContent = item.kind === 'runtime'
-      ? `Motore di avvio • ${item.runtime_label}`
-      : `Gestito da ${item.runtime_label}`;
+    eng.textContent = `Gestito da ${item.runtime_label}`;
     titleWrap.appendChild(h3);
     titleWrap.appendChild(eng);
 
@@ -205,12 +211,15 @@
     identity.appendChild(titleWrap);
 
     const badge = document.createElement('span');
-    if (item.kind === 'runtime') {
-      badge.className = item.loaded_in_ram ? 'badge badge--recommended' : 'badge badge--idle';
-      badge.textContent = item.loaded_in_ram ? 'Acceso' : 'Spento';
+    if (item.loaded_in_ram) {
+      badge.className = 'badge badge--active';
+      badge.textContent = 'In uso';
+    } else if (runtimeRunning) {
+      badge.className = 'badge badge--recommended';
+      badge.textContent = "Pronto all'uso";
     } else {
-      badge.className = item.loaded_in_ram ? 'badge badge--active' : 'badge badge--recommended';
-      badge.textContent = item.loaded_in_ram ? 'In uso' : "Pronto all'uso";
+      badge.className = 'badge badge--idle';
+      badge.textContent = 'Motore spento';
     }
 
     head.appendChild(identity);
@@ -218,12 +227,14 @@
 
     const desc = document.createElement('p');
     desc.className = 'model-card__desc';
-    desc.textContent = item.description || 'Pronto sul tuo computer.';
+    desc.textContent = runtimeRunning
+      ? (item.description || 'Pronto sul tuo computer.')
+      : `Pronto sul disco — avvia ${item.runtime_label} per usarlo.`;
 
     const meta = document.createElement('div');
     meta.className = 'model-meta';
     [
-      ['Tipo', item.kind === 'runtime' ? 'Motore' : 'Assistente'],
+      ['Motore', item.runtime_label],
       ['Peso', item.disk_gb <= 2.5 ? 'Leggero' : 'Medio'],
       ['Spazio', `${Number(item.disk_gb || 0).toFixed(1)} GB`]
     ].forEach(([label, value]) => {
@@ -238,18 +249,18 @@
 
     const useBtn = document.createElement('button');
     useBtn.type = 'button';
-    useBtn.className = 'btn btn--primary';
-    useBtn.textContent = item.kind === 'runtime' ? (item.loaded_in_ram ? 'Ferma' : 'Avvia') : 'Usa';
+    useBtn.className = runtimeRunning ? 'btn btn--primary' : 'btn btn--cta';
+    useBtn.textContent = runtimeRunning ? 'Usa' : `Avvia ${item.runtime_label} e usa`;
     useBtn.addEventListener('click', async () => {
-      if (item.kind === 'runtime') {
-        await toggleService(item.runtime, item.runtime_label, item.loaded_in_ram);
-      } else {
-        openChatModal(item);
+      if (!runtimeRunning) {
+        await toggleService(item.runtime, item.runtime_label, false);
+        return;
       }
+      openChatModal(item);
     });
     actions.appendChild(useBtn);
 
-    if (item.kind === 'model' && item.loaded_in_ram) {
+    if (item.loaded_in_ram) {
       const unloadBtn = document.createElement('button');
       unloadBtn.type = 'button';
       unloadBtn.className = 'btn';
@@ -272,11 +283,12 @@
     return article;
   }
 
-  function renderInstalledItems(items) {
-    if (installedCountBadge) installedCountBadge.textContent = String(items.length);
+  function renderTextModels(models) {
+    if (installedCountBadge) installedCountBadge.textContent = String(models.length);
+    setBadgeCount('count-text-models', models.length);
     installedGrid.innerHTML = '';
 
-    if (items.length === 0) {
+    if (models.length === 0) {
       const empty = document.createElement('article');
       empty.className = 'empty-state';
       empty.innerHTML =
@@ -292,7 +304,189 @@
       return;
     }
 
-    items.forEach((item) => installedGrid.appendChild(buildInstalledCard(item)));
+    models.forEach((item) => installedGrid.appendChild(buildTextModelCard(item)));
+  }
+
+  function renderSpecializedModels(items, lastScan) {
+    const grid = document.getElementById('specialized-grid');
+    const metaEl = document.getElementById('specialized-scan-meta');
+    setBadgeCount('count-specialized-models', items.length);
+    if (metaEl && lastScan) {
+      const when = new Date(lastScan).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
+      metaEl.textContent = `Modelli trovati fuori da Ollama (OCR, PII, audio, ONNX, GGUF) • Ultima scansione: ${when}`;
+    }
+    if (!grid) return;
+    grid.innerHTML = '';
+    if (items.length === 0) {
+      grid.innerHTML = '<p class="inv-empty-note">Nessun modello specializzato rilevato fuori da Ollama. Puoi aggiungere cartelle personalizzate in <strong>Il mio PC</strong>.</p>';
+      return;
+    }
+    items.forEach((item) => {
+      const article = document.createElement('article');
+      article.className = 'model-card';
+      article.innerHTML =
+        `<div class="model-card__head">` +
+          `<div class="model-card__identity">` +
+            `<div class="model-card__icon-box"><img class="icon-md" src="assets/icons/node-graph.svg" alt=""></div>` +
+            `<div><h3 class="model-card__name"></h3><div class="model-card__engine"></div></div>` +
+          `</div>` +
+          `<span class="badge badge--recommended"></span>` +
+        `</div>` +
+        `<p class="model-card__desc"></p>` +
+        `<div class="model-meta">` +
+          `<div class="model-meta__item"><span class="model-meta__label">Formato</span><span class="model-meta__value metric-num"></span></div>` +
+          `<div class="model-meta__item"><span class="model-meta__label">Origine</span><span class="model-meta__value"></span></div>` +
+          `<div class="model-meta__item"><span class="model-meta__label">Peso</span><span class="model-meta__value metric-num"></span></div>` +
+        `</div>`;
+      article.querySelector('.model-card__name').textContent = item.name;
+      article.querySelector('.model-card__engine').textContent = item.filename || '';
+      article.querySelector('.badge').textContent = item.category || 'Locale';
+      article.querySelector('.model-card__desc').textContent = item.description || '';
+      const vals = article.querySelectorAll('.model-meta__value');
+      vals[0].textContent = item.extension || '—';
+      vals[1].textContent = item.source || '—';
+      vals[2].textContent = item.size_mb >= 1024 ? `${Number(item.disk_gb).toFixed(1)} GB` : `${item.size_mb} MB`;
+      grid.appendChild(article);
+    });
+  }
+
+  function renderRuntimes(runtimes) {
+    const grid = document.getElementById('runtimes-grid');
+    setBadgeCount('count-runtimes', runtimes.length);
+    if (!grid) return;
+    grid.innerHTML = '';
+    runtimes.forEach((rt) => {
+      const article = document.createElement('article');
+      article.className = 'model-card' + (rt.running ? ' is-loaded' : '');
+
+      const head = document.createElement('div');
+      head.className = 'model-card__head';
+      const title = document.createElement('h3');
+      title.className = 'model-card__name';
+      title.textContent = rt.name;
+      const badge = document.createElement('span');
+      badge.className = rt.running ? 'badge badge--active' : 'badge badge--idle';
+      badge.textContent = rt.running ? 'Acceso' : 'Spento';
+      head.appendChild(title);
+      head.appendChild(badge);
+
+      const desc = document.createElement('p');
+      desc.className = 'model-card__desc';
+      if (!rt.installed && !rt.running) {
+        desc.textContent = 'Non rilevato come installato su questo PC.';
+      } else {
+        desc.textContent = rt.model_count > 0
+          ? `${rt.model_count} modelli collegati`
+          : 'Pronto sul sistema.';
+      }
+
+      const actions = document.createElement('div');
+      actions.className = 'model-card__actions';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = rt.running ? 'btn' : 'btn btn--primary';
+      btn.textContent = rt.running ? 'Ferma' : 'Avvia';
+      btn.disabled = !rt.installed && !rt.running;
+      btn.addEventListener('click', () => toggleService(rt.id, rt.name, rt.running));
+      actions.appendChild(btn);
+
+      article.appendChild(head);
+      article.appendChild(desc);
+      article.appendChild(actions);
+      grid.appendChild(article);
+    });
+  }
+
+  function renderAiApps(apps) {
+    const grid = document.getElementById('ai-apps-grid');
+    setBadgeCount('count-ai-apps', apps.length);
+    if (!grid) return;
+    grid.innerHTML = '';
+    if (apps.length === 0) {
+      grid.innerHTML = '<p class="inv-empty-note">Nessuna app AI o agente aggiuntivo rilevato.</p>';
+      return;
+    }
+    apps.forEach((app) => {
+      const row = document.createElement('div');
+      row.className = 'compact-row';
+      row.innerHTML =
+        `<div class="compact-row__info"><div class="compact-row__title"></div><div class="compact-row__sub"></div></div>` +
+        `<span class="badge badge--recommended"></span>`;
+      row.querySelector('.compact-row__title').textContent = app.name;
+      row.querySelector('.compact-row__sub').textContent = app.role || '';
+      row.querySelector('.badge').textContent = app.status || 'Installato';
+      grid.appendChild(row);
+    });
+  }
+
+  function renderCloudKeys(keys) {
+    const grid = document.getElementById('cloud-keys-grid');
+    setBadgeCount('count-cloud-keys', keys.length);
+    if (!grid) return;
+    grid.innerHTML = '';
+    if (keys.length === 0) {
+      grid.innerHTML = '<p class="inv-empty-note">Nessuna chiave API cloud rilevata (solo ambiente locale).</p>';
+      return;
+    }
+    keys.forEach((k) => {
+      const row = document.createElement('div');
+      row.className = 'compact-row';
+      row.innerHTML =
+        `<div class="compact-row__info"><div class="compact-row__title"></div><div class="compact-row__sub"></div></div>` +
+        `<span class="badge badge--borderline">Presente</span>`;
+      row.querySelector('.compact-row__title').textContent = k.service;
+      row.querySelector('.compact-row__sub').textContent = `Fonte: ${k.source}`;
+      grid.appendChild(row);
+    });
+  }
+
+  function renderCustomScanDirs(dirs) {
+    customScanDirs = Array.isArray(dirs) ? [...dirs] : [];
+    const list = document.getElementById('custom-scan-dirs-list');
+    if (!list) return;
+    list.innerHTML = '';
+    if (customScanDirs.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'compact-row__sub';
+      li.textContent = 'Nessuna cartella personalizzata aggiunta.';
+      list.appendChild(li);
+      return;
+    }
+    customScanDirs.forEach((dirPath, idx) => {
+      const li = document.createElement('li');
+      li.className = 'scan-dir-item';
+      const span = document.createElement('span');
+      span.textContent = dirPath;
+      const rmBtn = document.createElement('button');
+      rmBtn.type = 'button';
+      rmBtn.className = 'btn';
+      rmBtn.textContent = 'Rimuovi';
+      rmBtn.addEventListener('click', async () => {
+        const next = customScanDirs.filter((_, i) => i !== idx);
+        await saveCustomScanDirs(next);
+      });
+      li.appendChild(span);
+      li.appendChild(rmBtn);
+      list.appendChild(li);
+    });
+  }
+
+  async function saveCustomScanDirs(dirs) {
+    try {
+      const resp = await fetch('/api/settings/scan-dirs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dirs })
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        renderCustomScanDirs(data.custom_scan_dirs || dirs);
+        showToast('Cartelle aggiornate. Nuova scansione in corso…');
+        await refreshInventory(true);
+      }
+    } catch (_) {
+      showToast('Impossibile salvare le cartelle.');
+    }
   }
 
   // ---------- Tab 2: Explore (offline catalog) ----------
@@ -435,16 +629,27 @@
     }
   }
 
-  async function refreshModels() {
+  async function refreshInventory(forceScan) {
     try {
-      const resp = await fetch('/api/models', { cache: 'no-store' });
+      const url = forceScan ? '/api/inventory/scan' : '/api/inventory';
+      const opts = forceScan ? { method: 'POST' } : { cache: 'no-store' };
+      const resp = await fetch(url, opts);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
       backendConnected = true;
-      renderInstalledItems(Array.isArray(data.items) ? data.items : []);
+      renderTextModels(Array.isArray(data.text_models) ? data.text_models : []);
+      renderSpecializedModels(Array.isArray(data.specialized_models) ? data.specialized_models : [], data.last_scan);
+      renderRuntimes(Array.isArray(data.runtimes) ? data.runtimes : []);
+      renderAiApps(Array.isArray(data.ai_apps) ? data.ai_apps : []);
+      renderCloudKeys(Array.isArray(data.cloud_keys) ? data.cloud_keys : []);
+      renderCustomScanDirs(Array.isArray(data.custom_scan_dirs) ? data.custom_scan_dirs : []);
     } catch (_) {
       // Offline
     }
+  }
+
+  async function refreshModels() {
+    await refreshInventory(false);
   }
 
   async function refreshCatalog() {
@@ -498,12 +703,13 @@
 
   async function toggleService(serviceId, serviceName, isRunning) {
     const action = isRunning ? 'stop' : 'start';
+    showToast(isRunning ? `Arresto di ${serviceName}…` : `Avvio di ${serviceName} in corso…`);
     try {
       const resp = await fetch(`/api/services/${encodeURIComponent(serviceId)}/${action}`, { method: 'POST' });
       const data = await resp.json();
       showToast(data.message || `${serviceName}: operazione completata.`);
       await pollStatus();
-      await refreshModels();
+      await refreshInventory(false);
     } catch (_) {
       showToast(`Errore durante l'operazione su ${serviceName}.`);
     }
@@ -600,6 +806,28 @@
       showToast('Impossibile aggiornare ora: il catalogo locale resta disponibile.');
     }
   });
+
+  const rescanBtn = document.getElementById('btn-rescan-local');
+  if (rescanBtn) {
+    rescanBtn.addEventListener('click', async () => {
+      rescanBtn.disabled = true;
+      showToast('Scansione cartelle locali in corso…');
+      await refreshInventory(true);
+      showToast('Scansione completata.');
+      rescanBtn.disabled = false;
+    });
+  }
+
+  const addScanDirBtn = document.getElementById('btn-add-scan-dir');
+  if (addScanDirBtn) {
+    addScanDirBtn.addEventListener('click', async () => {
+      const input = document.getElementById('input-custom-scan-dir');
+      const val = input ? input.value.trim() : '';
+      if (!val) return;
+      input.value = '';
+      await saveCustomScanDirs([...customScanDirs, val]);
+    });
+  }
 
   function openModal(id) { document.getElementById(id).classList.add('is-open'); }
   function closeModal(id) { document.getElementById(id).classList.remove('is-open'); }

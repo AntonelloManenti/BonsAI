@@ -162,4 +162,13 @@ Workflow Git: sviluppo modulare su branch `dev` prima di ogni merge su `main`.
   - Ottimizzato `.github/workflows/release.yml` rimuovendo il trigger duplicato su `branches: [main, dev]` (ora gira solo su tag `v*` o `workflow_dispatch`).
   - Risolto il **404 di `BonsAI-Setup.exe`** nelle release GitHub: artifact dedicato `BonsAI-windows-installer` in root + controllo bloccante `test -f artifacts/BonsAI-Setup.exe` in `publish-release`.
   - Riscritti da zero `README.md` e `README_ITA.md` con struttura pulita a 7 sezioni, link diretti `/releases/latest/download/...` e nessun riferimento a `Mestolo 2011`; aggiornata la skill `release-protocol`.
-- **Prossimo step:** Verificare che `BonsAI-Setup.exe` sia presente e scaricabile nella release `v0.2.7`.
+  - Ridisegnate `assets/brand/bonsai-icon-512.png` e `assets/brand/bonsai.ico` (multi-risoluzione 16–256px) con bonsai stilizzato su sfondo **completamente trasparente** (zero riquadro, zero alone bianco sulla barra delle applicazioni scura).
+  - Aggiornato `app.py` per aprire la finestra nativa massimizzata (`maximized=True`, `fullscreen=False`), a tutta pagina rispettando sempre la barra delle applicazioni del sistema.
+### 2026-12-26 — Sessione 17 (Riorganizzazione `I miei modelli` a 5 categorie + fix Ollama/LM Studio)
+- **Modifiche effettuate:**
+  - **Fix falso positivo `LM Studio`:** rimosso il token generico `"lms"` (che collideva con `Intel LMS.exe` su Windows) da `bonsai/services/monitor.py` e aggiunta verifica del percorso reale in `bonsai/adapters/lmstudio.py`.
+  - **Ollama sempre visibile anche da spento:** aggiunto `_scan_disk_manifests()` in `bonsai/adapters/ollama.py` (supporta `OLLAMA_MODELS` e `~/.ollama/models/manifests`) e cache SQLite in `bonsai/scanner.py`.
+  - **Refresh forzato all'avvio di Ollama:** `OllamaAdapter.start()` fa polling su `http://127.0.0.1:11434/api/tags` ogni `0.5s` (fino a `12s`), quindi la UI aggiorna subito stato e modelli senza ricaricare l'app.
+  - **Scanner 5 categorie (`bonsai/scanner.py` + `GET /api/inventory` + `POST /api/inventory/scan` + `POST /api/settings/scan-dirs`):** separa `Modelli di testo e assistenti`, `Altri modelli e strumenti specializzati` (OCR, PII, ONNX, GGUF + cartelle personalizzate), `Motori locali`, `App AI/Harness/Agenti` e `Servizi Cloud / Chiavi API` (sola presenza, mai valori in chiaro).
+  - Riorganizzata la UI di `I miei modelli` (`index.html`, `theme/app.css`, `theme/app.js`) e aggiunti test unitari `tests/test_scanner.py`.
+- **Prossimo step:** Pronto per verifica utente e prossimo `committa`.

@@ -33,7 +33,8 @@ BonsAI/
 │   ├── server.py             # Backend FastAPI (statici + API hardware, modelli, advisor, catalogo)
 │   ├── advisor.py            # Logica deterministica task × quantizzazione × RAM × motore
 │   ├── catalog.py            # Catalogo open-source, cache SQLite offline, sync e compatibilità
-│   ├── settings.py           # Persistenza settings.json (lingua Setup -> App + skipped_version)
+│   ├── settings.py           # Persistenza settings.json (lingua, skip, cartelle scansione)
+│   ├── scanner.py            # Scanner 5 categorie + cache SQLite offline + key check safe
 │   ├── i18n_manager.py       # Lingue opzionali (en default, download on-demand da GitHub)
 │   ├── updater.py            # Controllo/download aggiornamenti GitHub Releases + SemVer
 │   ├── adapters/             # Connettori isolati per Ollama, LM Studio, llama.cpp, colibri
@@ -58,6 +59,7 @@ BonsAI/
 │   ├── test_catalog.py       # Test unitari catalogo SQLite e compatibilità
 │   ├── test_settings.py      # Test unitari settings.json e fallback lingua en
 │   ├── test_i18n_manager.py  # Test unitari lingue opzionali e download/fallback en
+│   ├── test_scanner.py       # Test unitari scanner 5 categorie, LM Studio e Ollama offline
 │   └── test_updater.py       # Test unitari SemVer, canali, skip e endpoint updater
 ├── docs/
 │   ├── PRODUCT_SPEC.md       # Unica fonte di verità: specifiche di prodotto e architettura

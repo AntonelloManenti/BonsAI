@@ -1313,6 +1313,102 @@ summary:focus-visible {
   margin: 0 0 var(--space-2);
 }
 
+/* ---------- 5-Category Inventory Sections ---------- */
+
+.inv-section {
+  margin-bottom: var(--space-8);
+}
+
+.inv-section .section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.card-grid--compact {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.compact-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-3);
+}
+
+.compact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-surface-card);
+  border: var(--border-thin);
+  border-radius: var(--radius-md);
+}
+
+.compact-row__info {
+  min-width: 0;
+}
+
+.compact-row__title {
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-sm);
+  color: var(--color-deep-moss);
+}
+
+.compact-row__sub {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.inv-empty-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-surface-card);
+  border: var(--border-subtle);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.scan-dir-form {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.scan-dir-form input {
+  flex: 1 1 auto;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-thin);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-card);
+  font-size: var(--text-sm);
+}
+
+.scan-dir-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.scan-dir-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  background-color: var(--color-surface-card);
+  border: var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+}
+
 @media (max-width: 720px) {
   .hero-card {
     padding: var(--space-4);
