@@ -4,7 +4,7 @@
 
 [🇬🇧 English](README.md) | 🇮🇹 Italiano
 
-![Versione](https://img.shields.io/badge/versione-0.2.7-142E1F)
+![Versione](https://img.shields.io/badge/versione-0.2.8--beta.1-142E1F)
 ![Stato](https://img.shields.io/badge/stato-attivo-93A689)
 ![Piattaforme](https://img.shields.io/badge/piattaforme-Windows%20%7C%20macOS%20%7C%20Linux-D64033)
 
@@ -39,6 +39,6 @@ Un'app desktop semplice e leggera che permette a chiunque di scoprire, gestire e
 
 ## Current Status
 
-- **Versione corrente (`version.json`):** `0.2.7` (`stable` su `main`)
-- **Prossima versione beta:** `0.2.8-beta.1` (su `dev`)
+- **Versione corrente (`version.json`):** `0.2.8-beta.1` (`beta` su `dev`)
+- **Ultima versione stabile:** `0.2.7` (su `main`)
 - **Completato:** Fasi 0–5, app desktop nativa `pywebview`, rilevamento reale hardware/runtime, chat locale, catalogo SQLite offline, installer singolo Windows (`BonsAI-Setup.exe`) con 11 lingue nello wizard e pacchetti lingua on-demand, auto-updater in-app (avvio + ogni 4 ore) e CI/CD multipiattaforma solo su tag (`Windows`, `macOS`, `Linux`).
