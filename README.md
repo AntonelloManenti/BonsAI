@@ -97,5 +97,5 @@ python -m venv .venv
 
 ## Current Status
 
-- **Current version:** **`0.2.6`** *(Stable on `main`)* · Next beta: **`0.2.7-beta.1`** *(on `dev`)* — canonical source: [`version.json`](version.json).
+- **Current version:** **`0.2.7-beta.1`** *(Beta on `dev`)* · Latest stable: **`0.2.6`** *(on `main`)* — canonical source: [`version.json`](version.json).
 - **Completed:** Phases 0–5, 11-language i18n (including Arabic RTL), native `pywebview` desktop shell, real hardware/process detection (`win32`/`darwin`), runtime adapters, local chat modal, offline SQLite catalog, PyInstaller packaging, and multi-platform GitHub Actions CI/CD (**Windows, macOS, Linux**).
