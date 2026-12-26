@@ -4,7 +4,7 @@
 
 🇬🇧 English | [🇮🇹 Italiano](README_ITA.md)
 
-![Version](https://img.shields.io/badge/version-0.2.9-142E1F)
+![Version](https://img.shields.io/badge/version-0.2.10--beta.1-142E1F)
 ![Status](https://img.shields.io/badge/status-active-93A689)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-D64033)
 
@@ -39,6 +39,6 @@ A simple, lightweight desktop app that lets anyone discover, manage, and use ope
 
 ## Current Status
 
-- **Current version (`version.json`):** `0.2.9` (`stable` on `main`)
-- **Next beta release:** `0.2.10-beta.1` (on `dev`)
+- **Current version (`version.json`):** `0.2.10-beta.1` (`beta` on `dev`)
+- **Latest stable release:** `0.2.9` (on `main`)
 - **Completed:** Phases 0–5, native `pywebview` desktop app, real hardware/runtime detection, local chat, offline SQLite catalog, single Windows installer (`BonsAI-Setup.exe`) with 11 wizard languages and on-demand language packs, in-app auto-updater (startup + every 4 hours), and tag-only multi-platform CI/CD (`Windows`, `macOS`, `Linux`).
