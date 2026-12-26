@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import httpx
 import psutil
 
@@ -28,8 +26,10 @@ def _matches_process(proc_name: str, proc_exe: str, service_id: str, tokens: tup
         return False
 
     # Extra guard for LM Studio: confirm the parent install path belongs to LM Studio
+    # Normalize both Windows ('\') and POSIX ('/') separators for cross-platform safety
     if service_id == "lm-studio" and proc_exe:
-        parent_lower = str(Path(proc_exe).parent).lower()
+        normalized_exe = proc_exe.replace("\\", "/")
+        parent_lower = normalized_exe.rsplit("/", 1)[0].lower() if "/" in normalized_exe else ""
         if not any(marker in parent_lower for marker in ("lm studio", "lm-studio", "lmstudio")):
             return False
 

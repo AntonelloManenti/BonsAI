@@ -4,7 +4,7 @@
 
 [🇬🇧 English](README.md) | 🇮🇹 Italiano
 
-![Versione](https://img.shields.io/badge/versione-0.2.8-142E1F)
+![Versione](https://img.shields.io/badge/versione-0.2.9-142E1F)
 ![Stato](https://img.shields.io/badge/stato-attivo-93A689)
 ![Piattaforme](https://img.shields.io/badge/piattaforme-Windows%20%7C%20macOS%20%7C%20Linux-D64033)
 
@@ -16,18 +16,18 @@ Un'app desktop semplice e leggera che permette a chiunque di scoprire, gestire e
 
 ## Downloads
 
-### Ultima Versione Stabile (`v0.2.8`)
+### Ultima Versione Stabile (`v0.2.9`)
 
 | Piattaforma | Download Diretto |
 | :--- | :--- |
 | **Windows x64** | [BonsAI-Setup.exe](https://github.com/AntonelloManenti/BonsAI/releases/latest/download/BonsAI-Setup.exe) |
-| **macOS** | [BonsAI-0.2.8.dmg](https://github.com/AntonelloManenti/BonsAI/releases/latest/download/BonsAI-0.2.8.dmg) |
+| **macOS** | [BonsAI-0.2.9.dmg](https://github.com/AntonelloManenti/BonsAI/releases/latest/download/BonsAI-0.2.9.dmg) |
 | **Linux x64** | [BonsAI-linux-x64.tar.gz](https://github.com/AntonelloManenti/BonsAI/releases/latest/download/BonsAI-linux-x64.tar.gz) |
 
 ### Ultima Versione Beta (`Pre-release`)
 
 - [Tutte le Release su GitHub](https://github.com/AntonelloManenti/BonsAI/releases)
-- [Beta `v0.2.9-beta.1`](https://github.com/AntonelloManenti/BonsAI/releases/tag/v0.2.9-beta.1)
+- [Beta `v0.2.10-beta.1`](https://github.com/AntonelloManenti/BonsAI/releases/tag/v0.2.10-beta.1)
 
 ## Documentation
 
@@ -39,6 +39,6 @@ Un'app desktop semplice e leggera che permette a chiunque di scoprire, gestire e
 
 ## Current Status
 
-- **Versione corrente (`version.json`):** `0.2.8` (`stable` su `main`)
-- **Prossima versione beta:** `0.2.9-beta.1` (su `dev`)
+- **Versione corrente (`version.json`):** `0.2.9` (`stable` su `main`)
+- **Prossima versione beta:** `0.2.10-beta.1` (su `dev`)
 - **Completato:** Fasi 0–5, app desktop nativa `pywebview`, rilevamento reale hardware/runtime, chat locale, catalogo SQLite offline, installer singolo Windows (`BonsAI-Setup.exe`) con 11 lingue nello wizard e pacchetti lingua on-demand, auto-updater in-app (avvio + ogni 4 ore) e CI/CD multipiattaforma solo su tag (`Windows`, `macOS`, `Linux`).
