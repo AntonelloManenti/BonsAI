@@ -1,0 +1,523 @@
+"""In-app update checker and installer for BonsAI (GitHub Releases + SemVer).
+
+Reads version and channel from version.json (single source of truth), checks
+public GitHub Releases, respects skipped_version in settings.json, and handles
+safe Windows silent in-place installation via BonsAI-Setup.exe.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Callable
+
+import httpx
+
+from bonsai.settings import SETTINGS_PATH, load_settings, set_skipped_version
+
+GITHUB_REPO = "AntonelloManenti/BonsAI"
+GITHUB_RELEASES_API = f"https://api.github.com/repos/{GITHUB_REPO}/releases"
+CHECK_TIMEOUT_S = 8.0
+DOWNLOAD_TIMEOUT_S = 180.0
+INSTALLER_ASSET_WIN = "BonsAI-Setup.exe"
+LEGACY_ASSET_WIN = "BonsAI-windows-x64.zip"
+ASSET_MACOS = "BonsAI-macos.dmg"
+ASSET_LINUX = "BonsAI-linux-x64.tar.gz"
+
+_SEMVER_RE = re.compile(
+    r"^[vV]?(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)"
+    r"(?:-(?P<prerelease>[0-9A-Za-z.-]+))?"
+    r"(?:\+[0-9A-Za-z.-]+)?$"
+)
+
+
+@dataclass(frozen=True)
+class SemVer:
+    """Comparable SemVer representation supporting prerelease tags."""
+
+    major: int
+    minor: int
+    patch: int
+    prerelease: str | None = None
+
+    @property
+    def is_prerelease(self) -> bool:
+        return bool(self.prerelease)
+
+    @property
+    def normalized(self) -> str:
+        base = f"{self.major}.{self.minor}.{self.patch}"
+        return f"{base}-{self.prerelease}" if self.prerelease else base
+
+
+def parse_semver(raw: str) -> SemVer | None:
+    """Parse a SemVer string (with optional leading 'v'). Returns None if invalid."""
+    if not raw:
+        return None
+    match = _SEMVER_RE.match(str(raw).strip())
+    if not match:
+        return None
+    return SemVer(
+        major=int(match.group("major")),
+        minor=int(match.group("minor")),
+        patch=int(match.group("patch")),
+        prerelease=match.group("prerelease"),
+    )
+
+
+def _compare_prerelease(pre_a: str | None, pre_b: str | None) -> int:
+    """Compare SemVer prerelease strings per SemVer 2.0.0 rules."""
+    if pre_a == pre_b:
+        return 0
+    # A stable release (no prerelease) always has higher precedence than a prerelease
+    if pre_a is None:
+        return 1
+    if pre_b is None:
+        return -1
+
+    parts_a = pre_a.split(".")
+    parts_b = pre_b.split(".")
+    for a, b in zip(parts_a, parts_b):
+        if a == b:
+            continue
+        a_num = a.isdigit()
+        b_num = b.isdigit()
+        if a_num and b_num:
+            return -1 if int(a) < int(b) else 1
+        if a_num:
+            return -1
+        if b_num:
+            return 1
+        return -1 if a < b else 1
+    return -1 if len(parts_a) < len(parts_b) else (1 if len(parts_a) > len(parts_b) else 0)
+
+
+def compare_semver(version_a: str, version_b: str) -> int:
+    """Return -1 if a < b, 0 if a == b, 1 if a > b."""
+    parsed_a = parse_semver(version_a)
+    parsed_b = parse_semver(version_b)
+    if parsed_a is None or parsed_b is None:
+        raise ValueError(f"Invalid SemVer comparison: {version_a!r} vs {version_b!r}")
+
+    core_a = (parsed_a.major, parsed_a.minor, parsed_a.patch)
+    core_b = (parsed_b.major, parsed_b.minor, parsed_b.patch)
+    if core_a != core_b:
+        return -1 if core_a < core_b else 1
+    return _compare_prerelease(parsed_a.prerelease, parsed_b.prerelease)
+
+
+def _resolve_version_file() -> Path:
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        bundled = Path(sys._MEIPASS).resolve() / "version.json"  # type: ignore[attr-defined]
+        if bundled.is_file():
+            return bundled
+    return Path(__file__).resolve().parent.parent / "version.json"
+
+
+def load_version_info(path: Path | None = None) -> dict[str, str]:
+    """Load canonical version and channel from version.json."""
+    target = path or _resolve_version_file()
+    info = {"version": "0.0.0", "channel": "stable"}
+    try:
+        raw = json.loads(target.read_text(encoding="utf-8"))
+        if isinstance(raw, dict):
+            ver = str(raw.get("version") or "0.0.0").strip().lstrip("vV")
+            channel = str(raw.get("channel") or "").strip().lower()
+            if channel not in {"stable", "beta"}:
+                parsed = parse_semver(ver)
+                channel = "beta" if (parsed and parsed.is_prerelease) else "stable"
+            info["version"] = ver
+            info["channel"] = channel
+    except (OSError, ValueError):
+        pass
+    return info
+
+
+def _select_asset(assets: list[dict[str, Any]], platform: str = sys.platform) -> tuple[str, str]:
+    """Pick the best downloadable release asset for the current operating system."""
+    by_name: dict[str, str] = {}
+    for asset in assets:
+        if not isinstance(asset, dict):
+            continue
+        name = str(asset.get("name") or "").strip()
+        url = str(asset.get("browser_download_url") or "").strip()
+        if name and url:
+            by_name[name] = url
+
+    if platform == "win32":
+        if INSTALLER_ASSET_WIN in by_name:
+            return INSTALLER_ASSET_WIN, by_name[INSTALLER_ASSET_WIN]
+        if LEGACY_ASSET_WIN in by_name:
+            return LEGACY_ASSET_WIN, by_name[LEGACY_ASSET_WIN]
+    elif platform == "darwin":
+        if ASSET_MACOS in by_name:
+            return ASSET_MACOS, by_name[ASSET_MACOS]
+    else:
+        if ASSET_LINUX in by_name:
+            return ASSET_LINUX, by_name[ASSET_LINUX]
+
+    return "", ""
+
+
+def _summarize_release_notes(body: str, max_lines: int = 8) -> str:
+    """Keep release notes short and readable for non-technical users."""
+    if not body:
+        return ""
+    lines: list[str] = []
+    for raw_line in body.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        if line.startswith("#"):
+            # Skip verbose GitHub autogenerated heading boilerplate
+            if "full changelog" in line.lower() or "what's changed" in line.lower():
+                continue
+            line = line.lstrip("#").strip()
+        if line.startswith("**Full Changelog**"):
+            continue
+        if len(line) > 160:
+            line = line[:157].rstrip() + "..."
+        lines.append(line)
+        if len(lines) >= max_lines:
+            break
+    return "\n".join(lines)
+
+
+def select_latest_release(
+    releases: list[dict[str, Any]],
+    current_version: str,
+    channel: str = "stable",
+    platform: str = sys.platform,
+    skipped_version: str | None = None,
+) -> dict[str, Any]:
+    """Deterministically evaluate a GitHub Releases payload against SemVer & channel."""
+    normalized_channel = "beta" if str(channel).strip().lower() == "beta" else "stable"
+    current_parsed = parse_semver(current_version)
+    if current_parsed is None:
+        current_version = "0.0.0"
+
+    best_release: dict[str, Any] | None = None
+    best_version: str = ""
+
+    for rel in releases:
+        if not isinstance(rel, dict) or rel.get("draft"):
+            continue
+        tag = str(rel.get("tag_name") or "").strip()
+        parsed = parse_semver(tag)
+        if parsed is None:
+            continue
+
+        is_pre = bool(rel.get("prerelease")) or parsed.is_prerelease
+        if normalized_channel == "stable" and is_pre:
+            continue
+
+        if best_release is None or compare_semver(parsed.normalized, best_version) > 0:
+            best_release = rel
+            best_version = parsed.normalized
+
+    if best_release is None:
+        return {
+            "update_available": False,
+            "current_version": current_version,
+            "latest_version": current_version,
+            "channel": normalized_channel,
+            "release_notes": "",
+            "download_url": "",
+            "asset_name": "",
+            "published_at": "",
+            "skipped": False,
+        }
+
+    is_newer = compare_semver(best_version, current_version) > 0
+    clean_skipped = str(skipped_version or "").strip().lstrip("vV")
+    is_skipped = bool(clean_skipped) and best_version == clean_skipped
+
+    assets = best_release.get("assets") if isinstance(best_release.get("assets"), list) else []
+    asset_name, download_url = _select_asset(assets, platform=platform)
+    if not download_url:
+        download_url = str(best_release.get("html_url") or "")
+
+    return {
+        "update_available": bool(is_newer and not is_skipped),
+        "current_version": current_version,
+        "latest_version": best_version,
+        "channel": normalized_channel,
+        "release_notes": _summarize_release_notes(str(best_release.get("body") or "")),
+        "download_url": download_url,
+        "asset_name": asset_name,
+        "published_at": str(best_release.get("published_at") or ""),
+        "skipped": is_skipped,
+    }
+
+
+class UpdateManager:
+    """Thread-safe state tracker for update checks and installer downloads."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._state: dict[str, Any] = {
+            "status": "idle",
+            "progress": 0,
+            "downloaded_bytes": 0,
+            "total_bytes": 0,
+            "latest_version": "",
+            "asset_name": "",
+            "download_url": "",
+            "error": "",
+            "fallback_required": False,
+        }
+        self._last_check: dict[str, Any] | None = None
+        self._worker: threading.Thread | None = None
+
+    def _set_state(self, **kwargs: Any) -> dict[str, Any]:
+        with self._lock:
+            self._state.update(kwargs)
+            return dict(self._state)
+
+    def get_status(self) -> dict[str, Any]:
+        with self._lock:
+            return dict(self._state)
+
+    def check(
+        self,
+        *,
+        version_file: Path | None = None,
+        settings_path: Path = SETTINGS_PATH,
+        api_url: str = GITHUB_RELEASES_API,
+    ) -> dict[str, Any]:
+        info = load_version_info(path=version_file)
+        settings = load_settings(path=settings_path)
+        skipped = settings.get("skipped_version")
+
+        self._set_state(status="checking", error="")
+        try:
+            headers = {
+                "Accept": "application/vnd.github+json",
+                "User-Agent": f"BonsAI-Updater/{info['version']}",
+            }
+            with httpx.Client(timeout=CHECK_TIMEOUT_S, follow_redirects=True) as client:
+                resp = client.get(api_url, headers=headers)
+                resp.raise_for_status()
+                releases = resp.json()
+            if not isinstance(releases, list):
+                raise ValueError("Unexpected GitHub Releases response format.")
+
+            result = select_latest_release(
+                releases=releases,
+                current_version=info["version"],
+                channel=info["channel"],
+                platform=sys.platform,
+                skipped_version=skipped,
+            )
+            self._last_check = result
+            self._set_state(
+                status="ready" if result["update_available"] else "idle",
+                progress=0,
+                latest_version=result["latest_version"],
+                asset_name=result["asset_name"],
+                download_url=result["download_url"],
+                error="",
+                fallback_required=False,
+            )
+            return result
+        except (httpx.HTTPError, ValueError, OSError) as exc:
+            self._set_state(status="error", error=str(exc))
+            return {
+                "update_available": False,
+                "current_version": info["version"],
+                "latest_version": info["version"],
+                "channel": info["channel"],
+                "release_notes": "",
+                "download_url": "",
+                "asset_name": "",
+                "published_at": "",
+                "skipped": False,
+                "error": str(exc),
+            }
+
+    def skip(self, version: str, settings_path: Path = SETTINGS_PATH) -> dict[str, Any]:
+        clean = str(version or "").strip().lstrip("vV")
+        if not clean:
+            return {"ok": False, "skipped_version": ""}
+        set_skipped_version(clean, path=settings_path)
+        if self._last_check and self._last_check.get("latest_version") == clean:
+            self._last_check["update_available"] = False
+            self._last_check["skipped"] = True
+        self._set_state(status="idle", progress=0, error="")
+        return {"ok": True, "skipped_version": clean}
+
+    def _download_file(self, url: str, target_path: Path) -> Path:
+        headers = {"User-Agent": "BonsAI-Updater"}
+        downloaded = 0
+        with httpx.Client(timeout=DOWNLOAD_TIMEOUT_S, follow_redirects=True) as client:
+            with client.stream("GET", url, headers=headers) as resp:
+                resp.raise_for_status()
+                total = int(resp.headers.get("content-length") or 0)
+                self._set_state(
+                    status="downloading",
+                    progress=0,
+                    downloaded_bytes=0,
+                    total_bytes=total,
+                    error="",
+                )
+                with target_path.open("wb") as fh:
+                    for chunk in resp.iter_bytes(chunk_size=65536):
+                        if not chunk:
+                            continue
+                        fh.write(chunk)
+                        downloaded += len(chunk)
+                        pct = int(min(100, (downloaded * 100) / total)) if total > 0 else 0
+                        self._set_state(
+                            status="downloading",
+                            progress=pct,
+                            downloaded_bytes=downloaded,
+                            total_bytes=total,
+                        )
+        if not target_path.is_file() or target_path.stat().st_size <= 0:
+            raise OSError("Downloaded installer file is missing or empty.")
+        return target_path
+
+    def _launch_installer_and_exit(
+        self,
+        installer_path: Path,
+        on_exit: Callable[[], None] | None = None,
+    ) -> None:
+        if sys.platform != "win32":
+            raise RuntimeError("Automatic installer launch is only supported on Windows.")
+
+        args = [
+            str(installer_path),
+            "/VERYSILENT",
+            "/SUPPRESSMSGBOXES",
+            "/NORESTART",
+            "/CLOSEAPPLICATIONS",
+            "/launch=1",
+        ]
+        creationflags = 0
+        for flag_name in ("DETACHED_PROCESS", "CREATE_NEW_PROCESS_GROUP"):
+            creationflags |= int(getattr(subprocess, flag_name, 0))
+
+        subprocess.Popen(
+            args,
+            cwd=str(installer_path.parent),
+            close_fds=True,
+            creationflags=creationflags,
+        )
+
+        # Give the HTTP response a brief moment to flush before closing BonsAI
+        def _delayed_exit() -> None:
+            time.sleep(0.8)
+            if on_exit is not None:
+                on_exit()
+            else:
+                os._exit(0)
+
+        threading.Thread(target=_delayed_exit, name="bonsai-update-exit", daemon=True).start()
+
+    def start_download_and_install(
+        self,
+        download_url: str | None = None,
+        asset_name: str | None = None,
+        *,
+        on_exit: Callable[[], None] | None = None,
+    ) -> dict[str, Any]:
+        with self._lock:
+            if self._state["status"] == "downloading":
+                return {
+                    "ok": True,
+                    "started": False,
+                    "status": "downloading",
+                    "message": "Download already in progress.",
+                    "download_url": self._state["download_url"],
+                    "fallback_required": False,
+                }
+
+        url = (download_url or (self._last_check or {}).get("download_url") or "").strip()
+        name = (asset_name or (self._last_check or {}).get("asset_name") or "").strip()
+
+        if not url:
+            latest = self.check()
+            url = str(latest.get("download_url") or "")
+            name = str(latest.get("asset_name") or "")
+
+        if not url:
+            self._set_state(status="error", error="No download URL available for this release.")
+            return {
+                "ok": False,
+                "started": False,
+                "status": "error",
+                "message": "No download URL available.",
+                "download_url": "",
+                "fallback_required": True,
+            }
+
+        # Non-Windows or non-installer asset: return direct download fallback cleanly
+        if sys.platform != "win32" or not name.lower().endswith(".exe"):
+            self._set_state(
+                status="ready",
+                progress=100,
+                asset_name=name,
+                download_url=url,
+                fallback_required=True,
+                error="",
+            )
+            return {
+                "ok": True,
+                "started": False,
+                "status": "ready",
+                "message": "Direct download link ready.",
+                "download_url": url,
+                "asset_name": name,
+                "fallback_required": True,
+            }
+
+        safe_name = Path(name or INSTALLER_ASSET_WIN).name
+        self._set_state(
+            status="downloading",
+            progress=0,
+            downloaded_bytes=0,
+            total_bytes=0,
+            asset_name=safe_name,
+            download_url=url,
+            error="",
+            fallback_required=False,
+        )
+
+        def _worker() -> None:
+            try:
+                tmp_dir = Path(tempfile.mkdtemp(prefix="bonsai-update-"))
+                installer_path = tmp_dir / safe_name
+                self._download_file(url, installer_path)
+                self._set_state(status="ready", progress=100, error="", fallback_required=False)
+                self._launch_installer_and_exit(installer_path, on_exit=on_exit)
+            except Exception as exc:  # noqa: BLE001 - report clean fallback to UI
+                self._set_state(
+                    status="error",
+                    error=str(exc),
+                    download_url=url,
+                    asset_name=safe_name,
+                    fallback_required=True,
+                )
+
+        self._worker = threading.Thread(target=_worker, name="bonsai-update-dl", daemon=True)
+        self._worker.start()
+        return {
+            "ok": True,
+            "started": True,
+            "status": "downloading",
+            "message": "Downloading update...",
+            "download_url": url,
+            "asset_name": safe_name,
+            "fallback_required": False,
+        }
+
+
+updater = UpdateManager()

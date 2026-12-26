@@ -23,6 +23,7 @@ from bonsai.advisor import recommend_for_task
 from bonsai.catalog import install_catalog_entry, query_catalog, sync_catalog
 from bonsai.hardware import get_hardware_profile, get_status_snapshot
 from bonsai.settings import load_settings, save_settings
+from bonsai.updater import load_version_info, updater
 
 
 def _resolve_base_dir() -> Path:
@@ -80,6 +81,15 @@ class SettingsRequest(BaseModel):
     language: str = "en"
 
 
+class UpdateSkipRequest(BaseModel):
+    version: str
+
+
+class UpdateDownloadRequest(BaseModel):
+    download_url: str | None = None
+    asset_name: str | None = None
+
+
 @app.get("/", include_in_schema=False)
 def read_index() -> FileResponse:
     return FileResponse(str(BASE_DIR / "index.html"))
@@ -87,7 +97,30 @@ def read_index() -> FileResponse:
 
 @app.get("/api/health")
 def health() -> dict[str, str]:
-    return {"status": "ok", "version": __version__}
+    info = load_version_info()
+    return {"status": "ok", "version": info["version"], "channel": info["channel"]}
+
+
+@app.get("/api/update/check")
+def api_update_check() -> JSONResponse:
+    return JSONResponse(updater.check())
+
+
+@app.get("/api/update/status")
+def api_update_status() -> JSONResponse:
+    return JSONResponse(updater.get_status())
+
+
+@app.post("/api/update/skip")
+def api_update_skip(payload: UpdateSkipRequest) -> JSONResponse:
+    return JSONResponse(updater.skip(payload.version))
+
+
+@app.post("/api/update/download-and-install")
+def api_update_download_and_install(payload: UpdateDownloadRequest | None = None) -> JSONResponse:
+    url = payload.download_url if payload else None
+    asset_name = payload.asset_name if payload else None
+    return JSONResponse(updater.start_download_and_install(download_url=url, asset_name=asset_name))
 
 
 @app.get("/api/settings")

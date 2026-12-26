@@ -1218,6 +1218,101 @@ summary:focus-visible {
   margin-top: var(--space-4);
 }
 
+.modal__actions--spread {
+  justify-content: space-between;
+}
+
+/* ---------- Auto-updater UI ---------- */
+
+.btn-update-badge {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px var(--space-3);
+  border: var(--border-thin);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-warm-ochre);
+  color: var(--color-ink-charcoal);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition: transform var(--transition-fast), opacity var(--transition-fast);
+}
+
+.btn-update-badge:hover {
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+
+.update-check-feedback {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-deep-moss);
+  min-height: 1.1em;
+}
+
+.update-version-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  font-weight: var(--weight-semibold);
+}
+
+.update-notes {
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-surface-card);
+  border: var(--border-subtle);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  white-space: pre-line;
+  max-height: 200px;
+  overflow-y: auto;
+  margin-bottom: var(--space-3);
+}
+
+.update-progress {
+  margin-bottom: var(--space-3);
+}
+
+.update-progress__bar {
+  width: 100%;
+  height: 10px;
+  border: var(--border-thin);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface-muted);
+  overflow: hidden;
+}
+
+.update-progress__fill {
+  display: block;
+  height: 100%;
+  background-color: var(--color-aged-sage);
+  transition: width var(--transition-fast);
+}
+
+.update-progress__text {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.update-fallback {
+  padding: var(--space-3);
+  border: var(--border-thin);
+  border-left: 4px solid var(--color-warm-ochre);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-ochre-soft);
+  font-size: var(--text-sm);
+  margin-bottom: var(--space-3);
+}
+
+.update-fallback p {
+  margin: 0 0 var(--space-2);
+}
+
 @media (max-width: 720px) {
   .hero-card {
     padding: var(--space-4);

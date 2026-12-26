@@ -41,9 +41,21 @@ SETTINGS_PATH = _default_settings_path()
 def _resolve_readable_path(path: Path = SETTINGS_PATH) -> Path:
     if path.is_file():
         return path
-    if _FALLBACK_SETTINGS_PATH.is_file():
+    if path == SETTINGS_PATH and _FALLBACK_SETTINGS_PATH.is_file():
         return _FALLBACK_SETTINGS_PATH
     return path
+
+
+def _write_json(payload: dict[str, Any], path: Path = SETTINGS_PATH) -> dict[str, Any]:
+    target = path
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    except OSError:
+        target = _FALLBACK_SETTINGS_PATH
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    return payload
 
 
 def load_settings(path: Path = SETTINGS_PATH) -> dict[str, Any]:
@@ -55,26 +67,47 @@ def load_settings(path: Path = SETTINGS_PATH) -> dict[str, Any]:
     try:
         raw = json.loads(target.read_text(encoding="utf-8"))
         if isinstance(raw, dict):
+            # Preserve any extra keys (e.g. skipped_version)
+            data.update(raw)
             lang = str(raw.get("language") or DEFAULT_LANGUAGE).strip().lower()[:2]
             data["language"] = lang if lang in SUPPORTED_LANGUAGES else DEFAULT_LANGUAGE
+            skipped = raw.get("skipped_version")
+            if skipped is not None:
+                clean_skipped = str(skipped).strip()
+                if clean_skipped:
+                    data["skipped_version"] = clean_skipped
+                else:
+                    data.pop("skipped_version", None)
     except (OSError, ValueError):
         pass
     return data
 
 
-def save_settings(language: str, path: Path = SETTINGS_PATH) -> dict[str, Any]:
-    """Persist selected language to settings.json (with writable fallback)."""
+def save_settings(
+    language: str,
+    path: Path = SETTINGS_PATH,
+    skipped_version: str | None = None,
+) -> dict[str, Any]:
+    """Persist selected language (and preserve other keys) in settings.json."""
     clean = str(language or DEFAULT_LANGUAGE).strip().lower()[:2]
     if clean not in SUPPORTED_LANGUAGES:
         clean = DEFAULT_LANGUAGE
-    payload: dict[str, Any] = {"language": clean}
+    payload = load_settings(path=path)
+    payload["language"] = clean
+    if skipped_version is not None:
+        clean_skipped = skipped_version.strip().lstrip("vV")
+        if clean_skipped:
+            payload["skipped_version"] = clean_skipped
+        else:
+            payload.pop("skipped_version", None)
+    return _write_json(payload, path=path)
 
-    target = path
-    try:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    except OSError:
-        target = _FALLBACK_SETTINGS_PATH
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    return payload
+
+def set_skipped_version(version: str | None, path: Path = SETTINGS_PATH) -> dict[str, Any]:
+    """Save or clear skipped_version in settings.json without losing language."""
+    payload = load_settings(path=path)
+    if version and str(version).strip():
+        payload["skipped_version"] = str(version).strip().lstrip("vV")
+    else:
+        payload.pop("skipped_version", None)
+    return _write_json(payload, path=path)

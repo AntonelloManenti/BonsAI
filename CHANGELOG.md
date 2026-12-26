@@ -2,6 +2,14 @@
 
 Tutte le modifiche rilevanti del progetto sono documentate in questo file.
 
+## [0.2.4] — 2026-12-26 *(Stabile)*
+### Aggiunto
+- **Installer Windows singolo `BonsAI-Setup.exe`** (`installer/bonsai.iss`, Inno Setup 6): installazione per utente (`PrivilegesRequired=lowest`), multilingua con salvataggio lingua BCP-47 in `settings.json`, `CloseApplications=yes` per aggiornamento in-place, scorciatoie Start Menu / Desktop opzionale e riavvio opzionale (incluso `/launch=1` post-update silenzioso).
+- **Sistema di auto-aggiornamento in-app** (`bonsai/updater.py` + endpoint `/api/update/check`, `/api/update/status`, `/api/update/skip`, `/api/update/download-and-install`): lettura da `version.json`, confronto SemVer per canale (`stable` / `beta`), `skipped_version` in `settings.json`, controllo automatico all'avvio + ogni 4 ore, pulsante manuale **"Controlla aggiornamenti"** in *Il mio PC*, badge nella Barra di Stato e modale con barra di avanzamento.
+- **CI/CD GitHub Actions:** compilazione e pubblicazione obbligatoria di `BonsAI-Setup.exe` su `windows-latest` con link diretti in `README.md` e `README_ITA.md`.
+- **Regola permanente e controlli bloccanti pre-rilascio** in `AGENTS.md`, `docs/PRODUCT_SPEC.md`, `.agents/skills/release-protocol/SKILL.md` e `docs/skills/release_protocol.md`.
+- Test unitari `tests/test_updater.py` (**22/22 OK**).
+
 ## [0.2.4-beta.1] — 2026-12-26 *(Beta)*
 ### Modificato
 - Apertura ciclo beta su `dev` allineato alla stabile `v0.2.3`.
