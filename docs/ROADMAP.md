@@ -159,4 +159,5 @@ Workflow Git: sviluppo modulare su branch `dev` prima di ogni merge su `main`.
   - Aggiornato `bonsai.spec` per impacchettare solo l'inglese (`theme/i18n/en.json`) come lingua base e `installer/bonsai.iss` per copiare la lingua extra in `{localappdata}\BonsAI\i18n` **solo** se scelta durante il Setup (`Check: IsSelectedLang(...)`).
   - Creato `bonsai/i18n_manager.py`, aggiunti gli endpoint `/api/i18n/languages`, `/api/i18n/{lang}.json` e `/api/i18n/download` in `bonsai/server.py` e aggiornato `theme/i18n.js` per scaricare su richiesta le lingue non ancora installate (indicate con `↓` nel menu lingua).
   - Aggiunti test unitari `tests/test_i18n_manager.py` (totale: **25/25 OK**).
+  - Ottimizzato `.github/workflows/release.yml` rimuovendo il trigger duplicato su `branches: [main, dev]` (ora gira solo su tag `v*` o `workflow_dispatch`).
 - **Prossimo step:** Pronto per il prossimo `committa` quando vuoi pubblicare.
