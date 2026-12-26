@@ -34,16 +34,22 @@ jobs:
             choco install innosetup --yes --no-progress
           }
           & $iscc "/DMyAppVersion=$version" installer\bonsai.iss
+          Copy-Item dist/installer/BonsAI-Setup.exe BonsAI-Setup.exe -Force
+          Test-Path BonsAI-Setup.exe
       - name: Archive Windows bundle
         shell: pwsh
         run: |
           Compress-Archive -Path dist/BonsAI/* -DestinationPath BonsAI-windows-x64.zip -Force
       - uses: actions/upload-artifact@v4
         with:
+          name: BonsAI-windows-installer
+          path: BonsAI-Setup.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
           name: BonsAI-windows-x64
-          path: |
-            dist/installer/BonsAI-Setup.exe
-            BonsAI-windows-x64.zip
+          path: BonsAI-windows-x64.zip
+          if-no-files-found: error
 
   build-macos:
     runs-on: macos-latest
@@ -103,9 +109,17 @@ jobs:
         with:
           path: artifacts
           merge-multiple: true
+      - name: Verify release assets
+        run: |
+          ls -lh artifacts/
+          test -f artifacts/BonsAI-Setup.exe
       - uses: softprops/action-gh-release@v2
         with:
-          files: artifacts/*
+          files: |
+            artifacts/BonsAI-Setup.exe
+            artifacts/BonsAI-windows-x64.zip
+            artifacts/BonsAI-*.dmg
+            artifacts/BonsAI-linux-x64.tar.gz
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-beta') }}
           make_latest: ${{ contains(github.ref_name, '-beta') && 'false' || 'true' }}

@@ -2,6 +2,16 @@
 
 Tutte le modifiche rilevanti del progetto sono documentate in questo file.
 
+## [0.2.7] — 2026-12-26 *(Stabile)*
+### Risolto
+- **Publish `BonsAI-Setup.exe` nelle GitHub Releases:** corretto bug di annidamento cartelle in `actions/upload-artifact@v4` (`.github/workflows/release.yml`), ora `BonsAI-Setup.exe` viene copiato in root, caricato come artifact dedicato `BonsAI-windows-installer` e verificato con `test -f artifacts/BonsAI-Setup.exe` prima della pubblicazione.
+### Modificato
+- **README puliti e sincronizzati (`README.md` / `README_ITA.md`):** struttura essenziale a 7 sezioni, rimossi `Mestolo 2011` e sezioni ridondanti, link diretti `/releases/latest/download/...` e regole aggiornate in `release-protocol`.
+
+## [0.2.7-beta.1] — 2026-12-26 *(Beta)*
+### Modificato
+- Apertura ciclo beta su `dev` allineato alla stabile `v0.2.6`.
+
 ## [0.2.6] — 2026-12-26 *(Stabile)*
 ### Modificato
 - **Ottimizzazione CI/CD:** rimosso il trigger duplicato su `branches: [main, dev]` da `.github/workflows/release.yml` (il workflow gira ora solo su tag `v*` o `workflow_dispatch`, eliminando build ridondanti).

@@ -160,4 +160,6 @@ Workflow Git: sviluppo modulare su branch `dev` prima di ogni merge su `main`.
   - Creato `bonsai/i18n_manager.py`, aggiunti gli endpoint `/api/i18n/languages`, `/api/i18n/{lang}.json` e `/api/i18n/download` in `bonsai/server.py` e aggiornato `theme/i18n.js` per scaricare su richiesta le lingue non ancora installate (indicate con `↓` nel menu lingua).
   - Aggiunti test unitari `tests/test_i18n_manager.py` (totale: **25/25 OK**).
   - Ottimizzato `.github/workflows/release.yml` rimuovendo il trigger duplicato su `branches: [main, dev]` (ora gira solo su tag `v*` o `workflow_dispatch`).
-- **Prossimo step:** Pronto per il prossimo `committa` quando vuoi pubblicare.
+  - Risolto il **404 di `BonsAI-Setup.exe`** nelle release GitHub: artifact dedicato `BonsAI-windows-installer` in root + controllo bloccante `test -f artifacts/BonsAI-Setup.exe` in `publish-release`.
+  - Riscritti da zero `README.md` e `README_ITA.md` con struttura pulita a 7 sezioni, link diretti `/releases/latest/download/...` e nessun riferimento a `Mestolo 2011`; aggiornata la skill `release-protocol`.
+- **Prossimo step:** Verificare che `BonsAI-Setup.exe` sia presente e scaricabile nella release `v0.2.7`.
