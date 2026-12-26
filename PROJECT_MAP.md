@@ -16,6 +16,7 @@ BonsAI/
 ├── .github/workflows/
 │   └── release.yml           # CI/CD GitHub Actions (Windows, macOS .dmg, Linux)
 ├── AGENTS.md                 # Regole operative vincolanti per le sessioni di sviluppo
+├── CHANGELOG.md              # Registro modifiche e versioni (SemVer)
 ├── PROJECT_MAP.md            # Questa mappa compatta del repository
 ├── README.md                 # Scheda sintetica del progetto e stato attuale
 ├── index.html                # Shell UI vanilla (Barra di Stato + 2 sezioni + Brand Kit Check)

@@ -80,5 +80,6 @@ Estetica editoriale, botanico-svizzera e tattile: *"Coltivato per l'hardware loc
 
 ## Stato Attuale
 
-- **Fasi 0–5 completate:** identità visiva, Design System (`theme/tokens.css`), layer hardware/processi reale (`win32`/`darwin`), app desktop nativa `pywebview`, adapter runtime, sezione `Esplora` con cache SQLite offline, e bundle Windows `dist/BonsAI/BonsAI.exe`.
-- **Prossimi step opzionali:** pubblicazione release su GitHub (per attivare i link stabili/beta definitivi), compilazione installer Windows (`.exe` con Inno Setup) / macOS (`.dmg`) e supporto multilingua.
+- **Versione corrente:** **`0.2.1`** *(Stabile)* — vedi [`CHANGELOG.md`](CHANGELOG.md).
+- **Fasi 0–5 completate:** identità visiva, UI semplice per non addetti ai lavori in **11 lingue** (incluso arabo RTL), app desktop nativa `pywebview`, layer hardware/processi reale (`win32`/`darwin`), adapter runtime, chat locale integrata, sezione `Esplora` con cache SQLite offline, packaging desktop e CI/CD GitHub Actions per **Windows, macOS e Linux**.
+- **Release automatiche:** ogni tag `v*` su GitHub pubblica i pacchetti multipiattaforma in [GitHub Releases](https://github.com/AntonelloManenti/BonsAI/releases).

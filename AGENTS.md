@@ -50,5 +50,23 @@ Mantieni rigorosamente separati:
 - **Parity multipiattaforma (Windows, macOS, Linux):** ad ogni aggiornamento rilevante mantieni sempre allineati codice, packaging e workflow CI/CD (`.github/workflows/release.yml`) per **tutte e 3 le piattaforme** (`win32`, `darwin`, `linux`).
 - Al termine di ogni task completato, aggiorna `docs/ROADMAP.md` (spunte delle fasi e sezione `## Registro stato sessioni`) e `PROJECT_MAP.md` se cambiano file o cartelle.
 
+### Regola operativa per il comando `committa`
+Ogni volta che l'utente scrive **`committa`** (anche seguito da una breve nota), **NON fare subito il commit né il push**: per prima cosa **chiedi sempre** quale destinazione usare proponendo queste 3 opzioni chiare e fermandoti in attesa della risposta:
+1. **Solo Beta (`dev`)** — avanza la versione pre-release (es. `0.2.0-beta.1`), aggiorna la documentazione, committa e fa push su `origin/dev`.
+2. **Solo Stabile (`main`)** — avanza la versione stabile (es. `0.2.0`), aggiorna la documentazione, fa merge `dev → main`, committa e fa push su `origin/main` + tag `vX.Y.Z` per la Release su GitHub.
+3. **Entrambi (`dev` + `main`)** — esegue la versione stabile su `main` con tag `vX.Y.Z`, e mantiene `dev` allineato e pushato su `origin/dev`.
+
+Una volta scelta l'opzione, esegui in ordine tutti questi passaggi:
+1. **Lancia i test / verifiche base** sul codice modificato. Se qualcosa fallisce, fermati e segnalalo senza committare.
+2. **Avanza la versione** (SemVer) aggiornando il file di versione del progetto (`bonsai/__init__.py` / `pyproject.toml` / `VERSION`) in base alla scelta fatta (Beta vs Stabile).
+3. **Aggiorna la documentazione:**
+   - `README.md` (numero di versione, stato attuale del progetto e nuove funzionalità aggiunte);
+   - `CHANGELOG.md` (crealo se non esiste, con data, nuova versione, canale *Beta*/*Stabile* e breve riepilogo delle modifiche);
+   - `docs/ROADMAP.md` (spunte completate e nuova riga nel `Registro stato sessioni`);
+   - `PROJECT_MAP.md` (solo se sono stati aggiunti, spostati o rimossi file/cartelle, mantenendolo ≤ 120 righe).
+4. **Commit e Push su GitHub** in base all'opzione selezionata (`dev`, `main` o entrambi), creando anche il tag `vX.Y.Z` quando viene pubblicata la versione **Stabile** o **Entrambi**.
+
+Alla fine mostra sempre un riepilogo sintetico: canale scelto, nuova versione, commit creato e conferma del push su GitHub.
+
 ## Trigger "Stato progetto / Ripresa"
 Se l'utente chiede a che punto siamo, cosa manca o come riprendere, rispondi in **sola lettura** basandoti su `docs/ROADMAP.md`, `PROJECT_MAP.md` e `git status`, senza modificare alcun file.

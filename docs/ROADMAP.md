@@ -97,3 +97,11 @@ Workflow Git: sviluppo modulare su branch `dev` prima di ogni merge su `main`.
   - Creato workflow GitHub Actions **`.github/workflows/release.yml`** per build & release automatici su Windows (`.zip`), macOS (`.dmg`) e Linux (`.tar.gz`).
   - Ricompilato `dist/BonsAI/BonsAI.exe` con tutte le 11 lingue e la chat integrata.
 - **Prossimo step:** Test utente dell'app (`dist/BonsAI/BonsAI.exe`) e primo tag release `v0.2.0` per pubblicare i binari multipiattaforma su GitHub Releases.
+
+### 2026-12-26 — Sessione 9 (Release stabile `v0.2.1` — canale `dev` + `main`)
+- **Modifiche effettuate:**
+  - Introdotta la regola operativa obbligatoria per il comando `committa` in `AGENTS.md`.
+  - Avanzata la versione a **`0.2.1`** (`bonsai/__init__.py`, `bonsai.spec`, `packaging/windows/bonsai_installer.iss`, `packaging/macos/build_dmg.sh`).
+  - Creato `CHANGELOG.md` e aggiornati `README.md`, `docs/ROADMAP.md` e `PROJECT_MAP.md`.
+  - Eseguiti test unitari (`12/12 OK`), merge `dev → main`, tag **`v0.2.1`** e push su `origin/main` + `origin/dev`.
+- **Prossimo step:** Scaricare e testare i pacchetti pubblicati su GitHub Releases (`v0.2.1`) per Windows, macOS e Linux.
