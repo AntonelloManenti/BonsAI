@@ -47,6 +47,7 @@ Mantieni rigorosamente separati:
 
 ## Workflow Git e aggiornamento documentazione
 - Lavora su branch `dev` prima di ogni merge su `main`.
+- **Parity multipiattaforma (Windows, macOS, Linux):** ad ogni aggiornamento rilevante mantieni sempre allineati codice, packaging e workflow CI/CD (`.github/workflows/release.yml`) per **tutte e 3 le piattaforme** (`win32`, `darwin`, `linux`).
 - Al termine di ogni task completato, aggiorna `docs/ROADMAP.md` (spunte delle fasi e sezione `## Registro stato sessioni`) e `PROJECT_MAP.md` se cambiano file o cartelle.
 
 ## Trigger "Stato progetto / Ripresa"

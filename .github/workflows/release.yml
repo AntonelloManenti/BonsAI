@@ -2,6 +2,9 @@ name: Build & Release BonsAI
 
 on:
   push:
+    branches:
+      - main
+      - dev
     tags:
       - "v*"
   workflow_dispatch:
