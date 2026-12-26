@@ -2,6 +2,10 @@
 
 Tutte le modifiche rilevanti del progetto sono documentate in questo file.
 
+## [0.2.9] — 2026-12-26 *(Stabile)*
+### Risolto
+- **Compatibilità cross-platform test `LM Studio` su Linux/macOS:** normalizzati i separatori `\` → `/` in `bonsai/services/monitor.py` prima di estrarre la cartella padre dell'eseguibile, così `test_lmstudio_rejects_generic_lms_process` passa su Windows, macOS e Linux (`30/30 OK`).
+
 ## [0.2.9-beta.1] — 2026-12-26 *(Beta)*
 ### Modificato
 - Apertura ciclo beta su `dev` allineato alla stabile `v0.2.8`.

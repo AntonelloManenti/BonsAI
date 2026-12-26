@@ -171,4 +171,5 @@ Workflow Git: sviluppo modulare su branch `dev` prima di ogni merge su `main`.
   - **Refresh forzato all'avvio di Ollama:** `OllamaAdapter.start()` fa polling su `http://127.0.0.1:11434/api/tags` ogni `0.5s` (fino a `12s`), quindi la UI aggiorna subito stato e modelli senza ricaricare l'app.
   - **Scanner 5 categorie (`bonsai/scanner.py` + `GET /api/inventory` + `POST /api/inventory/scan` + `POST /api/settings/scan-dirs`):** separa `Modelli di testo e assistenti`, `Altri modelli e strumenti specializzati` (OCR, PII, ONNX, GGUF + cartelle personalizzate), `Motori locali`, `App AI/Harness/Agenti` e `Servizi Cloud / Chiavi API` (sola presenza, mai valori in chiaro).
   - Riorganizzata la UI di `I miei modelli` (`index.html`, `theme/app.css`, `theme/app.js`) e aggiunti test unitari `tests/test_scanner.py`.
-- **Prossimo step:** Pronto per verifica utente e prossimo `committa`.
+  - Corretto parsing cross-platform dei percorsi Windows in `bonsai/services/monitor.py` per far passare `test_lmstudio_rejects_generic_lms_process` anche su Linux e macOS (`30/30 OK`).
+- **Prossimo step:** Verificare CI verde su tutte e 3 le piattaforme per `v0.2.9` e `v0.2.10-beta.1`.
