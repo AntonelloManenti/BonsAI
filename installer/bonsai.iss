@@ -9,7 +9,7 @@
 
 #define MyAppName "BonsAI"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.2.7"
+  #define MyAppVersion "0.2.8"
 #endif
 #define MyAppPublisher "BonsAI Local AI"
 #define MyAppURL "https://github.com/AntonelloManenti/BonsAI"

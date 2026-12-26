@@ -78,8 +78,17 @@ def load_settings(path: Path = SETTINGS_PATH) -> dict[str, Any]:
                     data["skipped_version"] = clean_skipped
                 else:
                     data.pop("skipped_version", None)
+            custom_dirs = raw.get("custom_scan_dirs")
+            if isinstance(custom_dirs, list):
+                data["custom_scan_dirs"] = [
+                    str(d).strip() for d in custom_dirs if isinstance(d, str) and d.strip()
+                ]
+            else:
+                data["custom_scan_dirs"] = []
     except (OSError, ValueError):
         pass
+    if "custom_scan_dirs" not in data:
+        data["custom_scan_dirs"] = []
     return data
 
 
@@ -87,6 +96,7 @@ def save_settings(
     language: str,
     path: Path = SETTINGS_PATH,
     skipped_version: str | None = None,
+    custom_scan_dirs: list[str] | None = None,
 ) -> dict[str, Any]:
     """Persist selected language (and preserve other keys) in settings.json."""
     clean = str(language or DEFAULT_LANGUAGE).strip().lower()[:2]
@@ -100,6 +110,24 @@ def save_settings(
             payload["skipped_version"] = clean_skipped
         else:
             payload.pop("skipped_version", None)
+    if custom_scan_dirs is not None:
+        payload["custom_scan_dirs"] = [
+            str(d).strip() for d in custom_scan_dirs if isinstance(d, str) and d.strip()
+        ]
+    return _write_json(payload, path=path)
+
+
+def set_custom_scan_dirs(dirs: list[str], path: Path = SETTINGS_PATH) -> dict[str, Any]:
+    """Save custom model scan directories without losing other settings."""
+    payload = load_settings(path=path)
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for d in dirs:
+        s = str(d or "").strip()
+        if s and s not in seen:
+            cleaned.append(s)
+            seen.add(s)
+    payload["custom_scan_dirs"] = cleaned
     return _write_json(payload, path=path)
 
 

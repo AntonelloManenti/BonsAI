@@ -29,6 +29,7 @@ hiddenimports = (
         "bonsai.advisor",
         "bonsai.catalog",
         "bonsai.settings",
+        "bonsai.scanner",
         "bonsai.i18n_manager",
         "bonsai.updater",
         "bonsai.hardware",
@@ -98,7 +99,7 @@ if sys.platform == "darwin":
         bundle_identifier="local.bonsai.manager",
         info_plist={
             "CFBundleDisplayName": "BonsAI",
-            "CFBundleShortVersionString": "0.2.7",
+            "CFBundleShortVersionString": "0.2.8",
             "NSHighResolutionCapable": True,
         },
     )

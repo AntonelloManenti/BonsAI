@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import httpx
 import psutil
 
 from bonsai.hardware.common import bytes_to_gb
 from bonsai.hardware.models import LoadedModel, ServiceStatus
 
-# Deterministic process-name signatures (matches executable name, not arbitrary cmdline args)
+# Deterministic process-name signatures (exact executable stem match only)
+# NOTE: Do NOT include generic names like "lms" which collide with Intel LMS.exe on Windows!
 _SERVICE_SIGNATURES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("ollama", "Ollama", ("ollama", "ollama app", "ollama_llama_server")),
-    ("lm-studio", "LM Studio", ("lm studio", "lmstudio", "lms")),
+    ("lm-studio", "LM Studio", ("lm studio", "lmstudio")),
     ("llama-cpp", "llama.cpp", ("llama-server", "llama-cli", "llama.cpp")),
     ("colibri", "colibri", ("colibri",)),
 )
@@ -19,9 +22,18 @@ _SERVICE_SIGNATURES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
 _OLLAMA_PS_URL = "http://127.0.0.1:11434/api/ps"
 
 
-def _matches_process_name(proc_name: str, tokens: tuple[str, ...]) -> bool:
+def _matches_process(proc_name: str, proc_exe: str, service_id: str, tokens: tuple[str, ...]) -> bool:
     stem = proc_name.strip().lower().removesuffix(".exe")
-    return stem in tokens or proc_name.strip().lower() in tokens
+    if stem not in tokens and proc_name.strip().lower() not in tokens:
+        return False
+
+    # Extra guard for LM Studio: confirm the parent install path belongs to LM Studio
+    if service_id == "lm-studio" and proc_exe:
+        parent_lower = str(Path(proc_exe).parent).lower()
+        if not any(marker in parent_lower for marker in ("lm studio", "lm-studio", "lmstudio")):
+            return False
+
+    return True
 
 
 def detect_services() -> list[ServiceStatus]:
@@ -29,15 +41,16 @@ def detect_services() -> list[ServiceStatus]:
     found_pids: dict[str, list[int]] = {sid: [] for sid, _, _ in _SERVICE_SIGNATURES}
 
     try:
-        iterator = psutil.process_iter(attrs=["pid", "name"])
+        iterator = psutil.process_iter(attrs=["pid", "name", "exe"])
         for proc in iterator:
             try:
                 info = proc.info
                 pid = int(info.get("pid") or 0)
                 name = str(info.get("name") or "")
+                exe = str(info.get("exe") or "")
 
                 for sid, _, tokens in _SERVICE_SIGNATURES:
-                    if _matches_process_name(name, tokens):
+                    if _matches_process(name, exe, sid, tokens):
                         found_pids[sid].append(pid)
             except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
                 continue

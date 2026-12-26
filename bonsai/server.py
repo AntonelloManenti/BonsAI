@@ -23,7 +23,8 @@ from bonsai.advisor import recommend_for_task
 from bonsai.catalog import install_catalog_entry, query_catalog, sync_catalog
 from bonsai.hardware import get_hardware_profile, get_status_snapshot
 from bonsai.i18n_manager import download_language, list_languages, load_language_dict
-from bonsai.settings import load_settings, save_settings
+from bonsai.scanner import get_full_inventory
+from bonsai.settings import load_settings, save_settings, set_custom_scan_dirs
 from bonsai.updater import load_version_info, updater
 
 
@@ -82,6 +83,10 @@ class SettingsRequest(BaseModel):
     language: str = "en"
 
 
+class ScanDirsRequest(BaseModel):
+    dirs: list[str] = []
+
+
 class LanguageDownloadRequest(BaseModel):
     lang: str
 
@@ -136,6 +141,21 @@ def api_get_settings() -> JSONResponse:
 @app.post("/api/settings")
 def api_save_settings(payload: SettingsRequest) -> JSONResponse:
     return JSONResponse(save_settings(payload.language))
+
+
+@app.post("/api/settings/scan-dirs")
+def api_save_scan_dirs(payload: ScanDirsRequest) -> JSONResponse:
+    return JSONResponse(set_custom_scan_dirs(payload.dirs))
+
+
+@app.get("/api/inventory")
+def api_inventory() -> JSONResponse:
+    return JSONResponse(get_full_inventory(force_scan=False))
+
+
+@app.post("/api/inventory/scan")
+def api_inventory_scan() -> JSONResponse:
+    return JSONResponse(get_full_inventory(force_scan=True))
 
 
 @app.get("/api/i18n/languages")

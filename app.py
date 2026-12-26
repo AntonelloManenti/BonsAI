@@ -85,6 +85,8 @@ def _run_desktop(port: int | None = None) -> int:
             width=1180,
             height=780,
             min_size=(860, 600),
+            maximized=True,
+            fullscreen=False,
             background_color="#F4F0E6",
         )
 

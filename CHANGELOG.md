@@ -2,6 +2,20 @@
 
 Tutte le modifiche rilevanti del progetto sono documentate in questo file.
 
+## [0.2.8] — 2026-12-26 *(Stabile)*
+### Aggiunto
+- **Nuova icona bonsai stilizzata trasparente** (`assets/brand/bonsai-icon-512.png`, `assets/brand/bonsai.ico` 16–256 px, zero riquadro o alone bianco su taskbar scura).
+- **Finestra massimizzata all'avvio** (`maximized=True`, `fullscreen=False` in `app.py`): a tutta pagina rispettando sempre la barra delle applicazioni.
+- **Riorganizzazione `I miei modelli` a 5 categorie** (`bonsai/scanner.py` + `GET /api/inventory` + `POST /api/inventory/scan` + `POST /api/settings/scan-dirs`): Modelli di testo, Altri modelli specializzati (OCR/PII/ONNX/GGUF + cartelle personalizzate), Motori locali, App AI/Agenti e Servizi Cloud / Chiavi API (sola presenza, mai valori in chiaro).
+### Risolto
+- **Falso positivo `LM Studio`:** rimosso il token generico `"lms"` (collisione con `Intel LMS.exe`) e aggiunta verifica cartella padre in `monitor.py` / `lmstudio.py`.
+- **Modelli Ollama sempre visibili anche da spento:** lettura diretta manifesti da disco (`OLLAMA_MODELS` / `~/.ollama/models/manifests`) + cache SQLite + polling `/api/tags` all'avvio.
+- Test unitari `tests/test_scanner.py` (**30/30 OK**).
+
+## [0.2.8-beta.1] — 2026-12-26 *(Beta)*
+### Modificato
+- Apertura ciclo beta su `dev` allineato alla stabile `v0.2.7`.
+
 ## [0.2.7] — 2026-12-26 *(Stabile)*
 ### Risolto
 - **Publish `BonsAI-Setup.exe` nelle GitHub Releases:** corretto bug di annidamento cartelle in `actions/upload-artifact@v4` (`.github/workflows/release.yml`), ora `BonsAI-Setup.exe` viene copiato in root, caricato come artifact dedicato `BonsAI-windows-installer` e verificato con `test -f artifacts/BonsAI-Setup.exe` prima della pubblicazione.
