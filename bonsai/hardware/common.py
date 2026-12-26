@@ -1,4 +1,4 @@
-"""Rilevamento cross-platform (RAM, disco, core CPU) basato su stdlib e psutil."""
+"""Cross-platform memory, disk, and CPU core detection using stdlib and psutil."""
 
 from __future__ import annotations
 

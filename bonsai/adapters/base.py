@@ -1,4 +1,4 @@
-"""Interfaccia comune e dataclass per gli adapter runtime di BonsAI."""
+"""Shared interface and dataclasses for BonsAI runtime adapters."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import Any
 
 @dataclass(frozen=True)
 class InstalledItem:
-    """Modello o runtime effettivamente presente sul PC."""
+    """A model or runtime detected locally on the user's computer."""
 
     id: str
     name: str
@@ -31,7 +31,7 @@ class InstalledItem:
 
 @dataclass(frozen=True)
 class ActionResult:
-    """Risultato uniforme e leggibile di ogni operazione runtime."""
+    """Uniform, human-readable result for every runtime operation."""
 
     ok: bool
     message: str
@@ -44,7 +44,7 @@ class ActionResult:
 
 @dataclass(frozen=True)
 class UninstallImpact:
-    """Analisi delle dipendenze a cascata prima della rimozione."""
+    """Cascade dependency analysis computed before uninstalling an item."""
 
     item_id: str
     name: str
@@ -60,35 +60,35 @@ class UninstallImpact:
 
 
 class BaseRuntimeAdapter(ABC):
-    """Contratto isolato per ogni motore di inferenza locale."""
+    """Isolated contract for each local inference engine."""
 
     service_id: str
     display_name: str
 
     @abstractmethod
     def is_installed(self) -> bool:
-        """Indica se il runtime o suoi modelli sono presenti sul PC."""
+        """Return True if the runtime or its local models are present."""
 
     @abstractmethod
     def is_running(self) -> bool:
-        """Indica se il processo del runtime è attualmente attivo."""
+        """Return True if the runtime process is currently active."""
 
     @abstractmethod
     def list_items(self) -> list[InstalledItem]:
-        """Elenca i modelli (ed eventualmente il runtime) rilevati in locale."""
+        """List locally detected models (and optionally the runtime itself)."""
 
     @abstractmethod
     def start(self) -> ActionResult:
-        """Avvia il servizio in modo idempotente."""
+        """Start the runtime service idempotently."""
 
     @abstractmethod
     def stop(self) -> ActionResult:
-        """Ferma il servizio in modo idempotente."""
+        """Stop the runtime service idempotently."""
 
     @abstractmethod
     def unload_model(self, model_name: str) -> ActionResult:
-        """Scarica un modello dalla RAM in modo idempotente."""
+        """Unload a model from RAM idempotently."""
 
     @abstractmethod
     def uninstall_item(self, item: InstalledItem) -> ActionResult:
-        """Rimuove in sicurezza il modello o il runtime selezionato."""
+        """Safely remove the selected model or runtime."""

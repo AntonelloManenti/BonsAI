@@ -2,6 +2,15 @@
 
 Tutte le modifiche rilevanti del progetto sono documentate in questo file.
 
+## [0.2.3] — 2026-12-26 *(Stabile)*
+### Aggiunto
+- **Preview Board dell'app** (`docs/reference/preview-board.png`) integrata nei due README (`README.md` e `README_ITA.md`).
+- **Doppio README sincronizzato (EN/IT)** con link di switch reciproco in cima.
+- **Setup -> App language handoff** via `settings.json` (`bonsai/settings.py`, `GET/POST /api/settings`, fallback `"en"`) e installer Windows multilingua (`packaging/windows/bonsai_installer.iss`).
+- **Separazione Stabile vs Beta** in `.github/workflows/release.yml` (`prerelease: true`, `make_latest: false` per tag `-beta`) e nelle tabelle Download di entrambi i README (`BonsAI-windows-x64.zip` contiene `BonsAI.exe`).
+### Modificato
+- Tradotti in inglese commenti, docstring e testi tecnici dei 24 file sorgente secondo la regola vincolante in `AGENTS.md`.
+
 ## [0.2.3-beta.1] — 2026-12-26 *(Beta)*
 ### Modificato
 - Apertura ciclo beta su `dev` allineato alla stabile `v0.2.2`.

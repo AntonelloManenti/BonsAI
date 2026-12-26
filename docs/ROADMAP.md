@@ -113,3 +113,34 @@ Workflow Git: sviluppo modulare su branch `dev` prima di ogni merge su `main`.
   - Alleggerito `AGENTS.md` e aggiornato `PROJECT_MAP.md` (`76` righe).
   - Rilasciata versione stabile **`v0.2.2`** su `main` e aperta beta **`v0.2.3-beta.1`** su `dev`.
 - **Prossimo step:** Scaricare e provare i pacchetti multipiattaforma da GitHub Releases (`v0.2.2` / `v0.2.3-beta.1`).
+
+### 2026-12-26 — Sessione 11 (Regola lingua inglese + `README.md` in inglese + handoff lingua Setup → App)
+- **Modifiche effettuate:**
+  - Formalizzata la regola vincolante su **codice/commenti/commit/`README.md` in inglese**, **installer multilingua (`en` fallback)** e **handoff Setup → App (`settings.json`)** in `AGENTS.md`, `docs/PRODUCT_SPEC.md`, `.agents/skills/release-protocol/SKILL.md` e `docs/skills/release_protocol.md`.
+  - Tradotto integralmente `README.md` in inglese.
+  - Aggiunto `bonsai/settings.py` (`GET/POST /api/settings`), aggiornato `theme/i18n.js` e reso multilingua `packaging/windows/bonsai_installer.iss`.
+  - Tradotti in inglese commenti, docstring e testi tecnici dei 24 file sorgente (`app.py`, `packaging/build.py`, `bonsai/*`, `theme/*`, `tests/*`).
+  - Verificati **15/15 test unitari OK**.
+- **Prossimo step:** Pronto per **`committa`** quando vuoi pubblicare le modifiche.
+
+### 2026-12-26 — Sessione 12 (Doppio README sincronizzato EN/IT)
+- **Modifiche effettuate:**
+  - Aggiunti link di switch reciproco in cima a `README.md` (`🇬🇧 English | [🇮🇹 Italiano](README_ITA.md)`) e creato `README_ITA.md` come traduzione fedele in italiano.
+  - Aggiornati `AGENTS.md`, `docs/PRODUCT_SPEC.md`, `.agents/skills/release-protocol/SKILL.md` e `docs/skills/release_protocol.md` con il vincolo di aggiornare sempre entrambi i README ad ogni `committa`/`rilascia`.
+  - Aggiornato `PROJECT_MAP.md` aggiungendo `README_ITA.md`.
+- **Prossimo step:** Pronto per **`committa`** (senza commit/push automatici).
+
+### 2026-12-26 — Sessione 13 (Preview Board dell'app al posto della Brand Board nei README)
+- **Modifiche effettuate:**
+  - Generata l'immagine **Preview Board** dell'app (`docs/reference/preview-board.png`) con Barra di Stato Persistente, `I miei modelli` e `Esplora`.
+  - Aggiornati `README.md` e `README_ITA.md` con la sezione **Preview Board** / **Preview Board / Anteprima App** puntata a `docs/reference/preview-board.png`.
+  - Aggiornate le regole in `AGENTS.md`, `docs/PRODUCT_SPEC.md`, `.agents/skills/release-protocol/SKILL.md`, `docs/skills/release_protocol.md` e `PROJECT_MAP.md`.
+- **Prossimo step:** Pronto per **`committa`** (senza commit/push automatici).
+
+### 2026-12-26 — Sessione 14 (Separazione Stabile vs Beta + rilascio `v0.2.3` / `v0.2.4-beta.1`)
+- **Modifiche effettuate:**
+  - Aggiornato `.github/workflows/release.yml` affinché i tag `-beta` siano sempre pubblicati con `prerelease: true` e `make_latest: false` (e i tag stabili `vX.Y.Z` con `prerelease: false` e `make_latest: true`).
+  - Separati chiaramente i blocchi **Stabile (`Latest`)** e **Beta (`Pre-release`)** nella sezione Download di `README.md` e `README_ITA.md`, specificando `BonsAI-windows-x64.zip` (contiene `BonsAI.exe`).
+  - Resa permanente e vincolante la regola in `AGENTS.md`, `.agents/skills/release-protocol/SKILL.md` e `docs/skills/release_protocol.md`.
+  - Rilasciata versione stabile **`v0.2.3`** su `main` e aperta beta **`v0.2.4-beta.1`** su `dev`.
+- **Prossimo step:** Verificare la pubblicazione separata `Latest` (`v0.2.3`) e `Pre-release` (`v0.2.4-beta.1`) su GitHub Releases.

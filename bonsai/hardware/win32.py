@@ -1,4 +1,4 @@
-"""Helper isolati per Windows (win32): CPU, istruzioni AVX2/NEON e GPU/VRAM."""
+"""Isolated Windows (win32) helpers: CPU, AVX2/NEON flags, and GPU/VRAM."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import subprocess
 from bonsai.hardware.common import bytes_to_gb, get_cpu_counts
 from bonsai.hardware.models import CpuInfo, GpuInfo
 
-# Costanti Win32 IsProcessorFeaturePresent
+# Win32 IsProcessorFeaturePresent feature IDs
 _PF_XMMI64_INSTRUCTIONS_AVAILABLE = 10   # SSE2
 _PF_SSE3_INSTRUCTIONS_AVAILABLE = 13     # SSE3
 _PF_ARM_NEON_INSTRUCTIONS_AVAILABLE = 19 # ARM NEON
@@ -46,7 +46,7 @@ def _cpu_name_from_registry() -> str:
                 return name
     except OSError:
         pass
-    return platform.processor() or "CPU sconosciuta"
+    return platform.processor() or "Unknown CPU"
 
 
 def _has_feature(feature_id: int) -> bool:
@@ -89,10 +89,10 @@ def detect_cpu() -> CpuInfo:
     )
 
 
-def _fallback_cpu_only(note: str = "Sola CPU (nessuna GPU dedicata rilevata)") -> GpuInfo:
+def _fallback_cpu_only(note: str = "CPU only (no dedicated GPU detected)") -> GpuInfo:
     return GpuInfo(
         detected=False,
-        name="Sola CPU",
+        name="CPU only",
         vram_gb=None,
         dedicated=False,
         note=note,
@@ -100,7 +100,7 @@ def _fallback_cpu_only(note: str = "Sola CPU (nessuna GPU dedicata rilevata)") -
 
 
 def _query_video_controllers() -> list[dict]:
-    """Interroga Win32_VideoController in sola lettura con timeout breve."""
+    """Read-only Win32_VideoController query with a short timeout."""
     cmd = [
         "powershell",
         "-NoProfile",
@@ -132,7 +132,7 @@ def detect_gpu() -> GpuInfo:
     try:
         controllers = _query_video_controllers()
     except (OSError, subprocess.SubprocessError, json.JSONDecodeError, ValueError):
-        return _fallback_cpu_only("Sola CPU (fallback: diagnostica GPU non disponibile)")
+        return _fallback_cpu_only("CPU only (fallback: GPU diagnostics unavailable)")
 
     if not controllers:
         return _fallback_cpu_only()
@@ -151,9 +151,9 @@ def detect_gpu() -> GpuInfo:
         is_integrated = any(k in low for k in _INTEGRATED_KEYWORDS)
         dedicated = not is_integrated and (vram_gb is None or vram_gb >= 1.5)
         note = (
-            "GPU dedicata rilevata"
+            "Dedicated GPU detected"
             if dedicated
-            else "Grafica integrata (inferenza consigliata su CPU)"
+            else "Integrated graphics (CPU inference recommended)"
         )
         candidates.append(
             GpuInfo(
@@ -168,6 +168,6 @@ def detect_gpu() -> GpuInfo:
     if not candidates:
         return _fallback_cpu_only()
 
-    # Privilegia eventuale GPU dedicata con VRAM maggiore
+    # Prefer a dedicated GPU with the largest VRAM
     candidates.sort(key=lambda g: (g.dedicated, g.vram_gb or 0.0), reverse=True)
     return candidates[0]

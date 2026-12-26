@@ -1,4 +1,4 @@
-"""Script cross-platform per generare il pacchetto desktop BonsAI con PyInstaller."""
+"""Cross-platform build script to package BonsAI with PyInstaller."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ SPEC_FILE = ROOT / "bonsai.spec"
 
 def main() -> int:
     if not SPEC_FILE.is_file():
-        print(f"Errore: file spec non trovato: {SPEC_FILE}", file=sys.stderr)
+        print(f"Error: spec file not found: {SPEC_FILE}", file=sys.stderr)
         return 1
 
     cmd = [
@@ -23,20 +23,20 @@ def main() -> int:
         "--clean",
         str(SPEC_FILE),
     ]
-    print("Avvio build:", " ".join(cmd), flush=True)
+    print("Starting build:", " ".join(cmd), flush=True)
     result = subprocess.run(cmd, cwd=str(ROOT), check=False)
     if result.returncode != 0:
-        print("Build fallita.", file=sys.stderr)
+        print("Build failed.", file=sys.stderr)
         return result.returncode
 
     if sys.platform == "win32":
         exe = ROOT / "dist" / "BonsAI" / "BonsAI.exe"
-        print(f"Build completata: {exe}")
+        print(f"Build completed: {exe}")
     elif sys.platform == "darwin":
         app_bundle = ROOT / "dist" / "BonsAI.app"
-        print(f"Build completata: {app_bundle}")
+        print(f"Build completed: {app_bundle}")
     else:
-        print(f"Build completata in: {ROOT / 'dist' / 'BonsAI'}")
+        print(f"Build completed in: {ROOT / 'dist' / 'BonsAI'}")
     return 0
 
 

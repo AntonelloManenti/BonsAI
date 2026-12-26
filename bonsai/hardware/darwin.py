@@ -1,4 +1,4 @@
-"""Helper isolati per macOS (darwin): CPU, istruzioni AVX2/NEON e GPU/VRAM."""
+"""Isolated macOS (darwin) helpers: CPU, AVX2/NEON flags, and GPU/VRAM."""
 
 from __future__ import annotations
 
@@ -61,10 +61,10 @@ def detect_gpu() -> GpuInfo:
     if arch in {"arm64", "aarch64"}:
         return GpuInfo(
             detected=True,
-            name="Apple Silicon (GPU integrata)",
+            name="Apple Silicon (integrated GPU)",
             vram_gb=None,
             dedicated=False,
-            note="Memoria unificata condivisa con la CPU",
+            note="Unified memory shared with CPU",
         )
 
     try:
@@ -82,7 +82,7 @@ def detect_gpu() -> GpuInfo:
                 first = displays[0]
                 name = str(first.get("sppci_model") or "GPU macOS").strip()
                 vram_raw = str(first.get("spdisplays_vram") or "").strip()
-                note = f"VRAM riportata: {vram_raw}" if vram_raw else "Grafica rilevata su macOS"
+                note = f"Reported VRAM: {vram_raw}" if vram_raw else "Graphics adapter detected on macOS"
                 return GpuInfo(
                     detected=True,
                     name=name,
@@ -95,8 +95,8 @@ def detect_gpu() -> GpuInfo:
 
     return GpuInfo(
         detected=False,
-        name="Sola CPU",
+        name="CPU only",
         vram_gb=None,
         dedicated=False,
-        note="Sola CPU (nessuna GPU dedicata rilevata)",
+        note="CPU only (no dedicated GPU detected)",
     )

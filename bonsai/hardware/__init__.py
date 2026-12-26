@@ -1,4 +1,4 @@
-"""Facade cross-platform per profilo hardware e snapshot barra di stato."""
+"""Cross-platform facade for hardware profile and status bar snapshots."""
 
 from __future__ import annotations
 
@@ -8,13 +8,13 @@ from pathlib import Path
 
 from bonsai.hardware.common import get_cpu_counts, get_disk_info, get_memory_info
 from bonsai.hardware.models import CpuInfo, GpuInfo, HardwareProfile, StatusSnapshot
-from bonsai.services.monitor import get_loaded_models_readonly, detect_services
+from bonsai.services.monitor import detect_services, get_loaded_models_readonly
 
 
 def _fallback_cpu() -> CpuInfo:
     physical, logical = get_cpu_counts()
     return CpuInfo(
-        name=platform.processor() or "CPU generica",
+        name=platform.processor() or "Generic CPU",
         architecture=platform.machine() or "unknown",
         physical_cores=physical,
         logical_threads=logical,
@@ -27,10 +27,10 @@ def _fallback_cpu() -> CpuInfo:
 def _fallback_gpu() -> GpuInfo:
     return GpuInfo(
         detected=False,
-        name="Sola CPU",
+        name="CPU only",
         vram_gb=None,
         dedicated=False,
-        note="Sola CPU (fallback piattaforma)",
+        note="CPU only (platform fallback)",
     )
 
 

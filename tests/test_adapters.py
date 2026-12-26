@@ -1,4 +1,4 @@
-"""Test unitari per adapter runtime, alert a cascata e advisor deterministico (Fase 3)."""
+"""Unit tests for runtime adapters, cascade alerts, and deterministic advisor (Phase 3)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ def _make_profile(available_gb: float = 3.0, total_gb: float = 8.0) -> HardwareP
         os_platform="win32",
         os_label="Windows 11 (win32)",
         cpu=CpuInfo("Test CPU", "AMD64", 4, 8, ["AVX2"], avx2=True, neon=False),
-        gpu=GpuInfo(False, "Sola CPU", None, False, "Sola CPU"),
+        gpu=GpuInfo(False, "CPU only", None, False, "CPU only"),
         memory=MemoryInfo(total_gb, total_gb - available_gb, available_gb, 62.5),
         disk=DiskInfo("C:\\", 256.0, 200.0, 56.0, 78.1),
     )
@@ -48,7 +48,7 @@ class AdapterAndAdvisorTests(unittest.TestCase):
         impact = compute_uninstall_impact(rt, all_items=[rt, m1])
         self.assertTrue(impact.shared_runtime)
         self.assertEqual(impact.dependents, ["phi3:mini"])
-        self.assertTrue(any("impedirà" in w for w in impact.warnings))
+        self.assertTrue(any("prevent" in w for w in impact.warnings))
 
     def test_advisor_selects_coder_for_python(self) -> None:
         profile = _make_profile(available_gb=3.2, total_gb=8.0)

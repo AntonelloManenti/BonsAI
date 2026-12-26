@@ -1,4 +1,4 @@
-"""Adapter isolato per LM Studio (processi + modelli GGUF locali)."""
+"""Isolated LM Studio adapter (processes + local GGUF models)."""
 
 from __future__ import annotations
 

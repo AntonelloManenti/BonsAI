@@ -5,23 +5,36 @@
    ========================================================================== */
 
 (function () {
-  const SUPPORTED = ['it', 'en', 'es', 'fr', 'de', 'pt', 'ar', 'zh', 'ja', 'ko', 'hi'];
+  const SUPPORTED = ['en', 'it', 'es', 'fr', 'de', 'pt', 'ar', 'zh', 'ja', 'ko', 'hi'];
   const RTL_LANGS = new Set(['ar']);
   const STORAGE_KEY = 'bonsai.lang';
 
-  let currentLang = 'it';
+  let currentLang = 'en';
   let dict = {};
   const listeners = new Set();
 
-  function detectInitialLang() {
+  async function detectInitialLang() {
+    // 1. Prefer user choice saved in localStorage
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved && SUPPORTED.includes(saved)) return saved;
     } catch (_) {
       // ignore storage errors
     }
-    const nav = (navigator.language || 'it').slice(0, 2).toLowerCase();
-    return SUPPORTED.includes(nav) ? nav : 'it';
+    // 2. Setup -> App handoff via settings.json
+    try {
+      const resp = await fetch('/api/settings', { cache: 'no-store' });
+      if (resp.ok) {
+        const cfg = await resp.json();
+        const lang = String(cfg.language || '').slice(0, 2).toLowerCase();
+        if (SUPPORTED.includes(lang)) return lang;
+      }
+    } catch (_) {
+      // ignore when backend is not available
+    }
+    // 3. Browser/OS language with safe fallback to English ('en')
+    const nav = (navigator.language || 'en').slice(0, 2).toLowerCase();
+    return SUPPORTED.includes(nav) ? nav : 'en';
   }
 
   function t(key, fallback) {
@@ -62,6 +75,12 @@
       } catch (_) {
         // ignore
       }
+      // Persist language change to settings.json (best-effort)
+      fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ language: safeLang })
+      }).catch(() => {});
       applyDomTranslations();
       listeners.forEach((fn) => {
         try {
@@ -90,7 +109,8 @@
         switcher.addEventListener('change', (e) => loadLanguage(e.target.value));
       }
       if (window.location.protocol.startsWith('http')) {
-        await loadLanguage(detectInitialLang());
+        const initial = await detectInitialLang();
+        await loadLanguage(initial);
       }
     }
   };

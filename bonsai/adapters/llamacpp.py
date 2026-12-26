@@ -1,4 +1,4 @@
-"""Adapter isolato per llama.cpp (eseguibili standalone e file GGUF locali)."""
+"""Isolated llama.cpp adapter (standalone binaries + local GGUF files)."""
 
 from __future__ import annotations
 

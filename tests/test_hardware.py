@@ -1,4 +1,4 @@
-"""Test unitari leggeri per il layer hardware e monitor processi (Fase 2)."""
+"""Unit tests for the hardware and process monitoring layer (Phase 2)."""
 
 from __future__ import annotations
 
@@ -42,14 +42,14 @@ class HardwareLayerTests(unittest.TestCase):
             gpu = win32_hw.detect_gpu()
         self.assertFalse(gpu.detected)
         self.assertFalse(gpu.dedicated)
-        self.assertEqual(gpu.name, "Sola CPU")
+        self.assertEqual(gpu.name, "CPU only")
         self.assertIn("fallback", gpu.note.lower())
 
     def test_win32_gpu_fallback_when_empty(self) -> None:
         with patch.object(win32_hw, "_query_video_controllers", return_value=[]):
             gpu = win32_hw.detect_gpu()
         self.assertFalse(gpu.detected)
-        self.assertEqual(gpu.name, "Sola CPU")
+        self.assertEqual(gpu.name, "CPU only")
 
 
 if __name__ == "__main__":

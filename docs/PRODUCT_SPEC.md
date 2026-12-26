@@ -8,6 +8,7 @@
 **Filosofia progettuale:** Deterministica prima che "AI", zero fronzoli, controllo totale sulle risorse locali, compatibilità cross-platform (`win32` / `darwin`).
 **Mission & Target (vincolo non negoziabile):** BonsAI è progettata per **NON addetti ai lavori** con l'obiettivo di diffondere l'uso dell'AI locale. L'interfaccia deve essere **semplicissima, accogliente, intuitiva e a prova di principiante** (zero estetica da terminale, zero gergo tecnico esposto in primo piano, font sans-serif leggibile per tutta la UI, monospace vietato nella vista generale, loghi e icone ben visibili).
 **Titolo e Sottotitolo esatti:** `BonsAI` — `Small Models, Local Power: Your AI Manager` (mai modificare o parafrasare).
+**Lingua del codice, doppio README e i18n (vincolo non negoziabile):** codice, commenti, docstring, nomi di simboli, log tecnici e commit sono esclusivamente in **inglese**. Il progetto mantiene due README sincronizzati con switch reciproco in cima: **`README.md`** (sempre in **inglese**, con sezione **Preview Board** -> `docs/reference/preview-board.png`) e **`README_ITA.md`** (traduzione fedele in **italiano**, con sezione **Preview Board / Anteprima App** -> `docs/reference/preview-board.png`). L'installer/setup e l'app supportano l'inglese (default/fallback `"en"`) e tutte le lingue dell'app; la lingua selezionata nel setup viene salvata in `settings.json` e adottata al primo avvio, restando sempre modificabile dall'utente in app.
 
 ---
 

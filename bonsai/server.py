@@ -1,4 +1,4 @@
-"""Backend FastAPI locale leggero per BonsAI (servito solo su 127.0.0.1)."""
+"""Lightweight local FastAPI backend for BonsAI (served only on 127.0.0.1)."""
 
 from __future__ import annotations
 
@@ -22,10 +22,11 @@ from bonsai.adapters import (
 from bonsai.advisor import recommend_for_task
 from bonsai.catalog import install_catalog_entry, query_catalog, sync_catalog
 from bonsai.hardware import get_hardware_profile, get_status_snapshot
+from bonsai.settings import load_settings, save_settings
 
 
 def _resolve_base_dir() -> Path:
-    """Restituisce la root delle risorse sia in dev che in bundle PyInstaller."""
+    """Return resource root directory both in dev mode and inside a PyInstaller bundle."""
     if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
         return Path(sys._MEIPASS).resolve()  # type: ignore[attr-defined]
     return Path(__file__).resolve().parent.parent
@@ -41,7 +42,7 @@ app = FastAPI(
     openapi_url=None,
 )
 
-# Mount risorse statiche (UI vanilla + Design System + SVG)
+# Mount static frontend assets (vanilla UI + Design System + SVGs)
 _THEME_DIR = BASE_DIR / "theme"
 _ASSETS_DIR = BASE_DIR / "assets"
 if _THEME_DIR.is_dir():
@@ -75,6 +76,10 @@ class ChatRequest(BaseModel):
     messages: list[ChatMessage]
 
 
+class SettingsRequest(BaseModel):
+    language: str = "en"
+
+
 @app.get("/", include_in_schema=False)
 def read_index() -> FileResponse:
     return FileResponse(str(BASE_DIR / "index.html"))
@@ -83,6 +88,16 @@ def read_index() -> FileResponse:
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "version": __version__}
+
+
+@app.get("/api/settings")
+def api_get_settings() -> JSONResponse:
+    return JSONResponse(load_settings())
+
+
+@app.post("/api/settings")
+def api_save_settings(payload: SettingsRequest) -> JSONResponse:
+    return JSONResponse(save_settings(payload.language))
 
 
 @app.get("/api/profile")
@@ -168,7 +183,7 @@ def api_model_uninstall(payload: UninstallRequest) -> JSONResponse:
     if adapter is None:
         raise HTTPException(status_code=404, detail=f"Runtime sconosciuto: {target.runtime}")
 
-    # Se il modello è in RAM, proviamo prima a scaricarlo in modo idempotente
+    # If loaded in RAM, attempt an idempotent unload before removal
     if target.kind == "model" and target.loaded_in_ram:
         adapter.unload_model(target.name)
 
@@ -251,7 +266,7 @@ def api_chat(payload: ChatRequest) -> JSONResponse:
         return JSONResponse({"ok": False, "reply": "Scrivi un messaggio prima di inviare."})
 
     try:
-        # trust_env=False evita che proxy aziendali intercettino il loopback locale
+        # trust_env=False prevents corporate proxies from intercepting loopback traffic
         with httpx.Client(timeout=120.0, trust_env=False) as client:
             resp = client.post(
                 "http://127.0.0.1:11434/api/chat",

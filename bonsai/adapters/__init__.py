@@ -1,4 +1,4 @@
-"""Registry centralizzato degli adapter runtime locali."""
+"""Centralized registry of local runtime adapters."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ def compute_uninstall_impact(
     item: InstalledItem,
     all_items: list[InstalledItem] | None = None,
 ) -> UninstallImpact:
-    """Calcola gli effetti collaterali a cascata prima della rimozione."""
+    """Compute cascading side effects before removing a model or runtime."""
     items = all_items if all_items is not None else list_installed_items()
     dependents: list[str] = []
     warnings: list[str] = []
@@ -59,21 +59,21 @@ def compute_uninstall_impact(
         if dependents:
             shared_runtime = True
             warnings.append(
-                f"La rimozione/arresto di {item.runtime_label} impedirà l'avvio di "
-                f"{len(dependents)} modell{'o' if len(dependents) == 1 else 'i'} collegat{'o' if len(dependents) == 1 else 'i'}."
+                f"Removing/stopping {item.runtime_label} will prevent "
+                f"{len(dependents)} linked model{'s' if len(dependents) != 1 else ''} from starting."
             )
         else:
             warnings.append(
-                f"Il servizio {item.runtime_label} verrà arrestato. Le integrazioni esterne "
-                "che puntano a questo motore dovranno essere riconfigurate."
+                f"The {item.runtime_label} service will be stopped. External integrations "
+                "using this engine will need to be reconfigured."
             )
     else:
         if item.loaded_in_ram:
             warnings.append(
-                f"{item.name} è attualmente caricato in RAM: verrà scaricato prima della rimozione."
+                f"{item.name} is currently loaded in RAM and will be unloaded before removal."
             )
         warnings.append(
-            f"Rimuove il modello locale (~{item.disk_gb:.1f} GB). Il runtime {item.runtime_label} resterà installato."
+            f"Removes the local model (~{item.disk_gb:.1f} GB). The {item.runtime_label} runtime will stay installed."
         )
 
     return UninstallImpact(

@@ -1,4 +1,4 @@
-"""Catalogo open-source locale con cache SQLite offline e check compatibilità."""
+"""Local open-source catalog with offline SQLite cache and hardware compatibility checks."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ _COMPAT_ORDER = {
     "unsuitable": 2,
 }
 
-# Indice curato iniziale (100% open-weight / open-source locale, zero API cloud)
+# Curated seed index (100% local open-weight / open-source, zero cloud APIs)
 _SEED_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "id": "phi3-mini",
@@ -315,7 +315,7 @@ def _load_cached_raw(db_path: Path = _DEFAULT_DB_PATH) -> tuple[list[dict[str, A
 
 
 def compute_compatibility(item: dict[str, Any], profile: HardwareProfile) -> tuple[str, str]:
-    """Calcola in modo deterministico se il modello gira sul PC reale."""
+    """Deterministically evaluate whether an entry fits the detected PC hardware."""
     req_ram = float(item.get("ram_gb") or 0.5)
     req_disk = float(item.get("disk_gb") or 0.5)
     total_ram = profile.memory.total_gb
@@ -328,7 +328,7 @@ def compute_compatibility(item: dict[str, Any], profile: HardwareProfile) -> tup
     if req_ram > total_ram * 0.85:
         return "unsuitable", f"Richiede ~{req_ram:.1f} GB di memoria, oltre la capacità del tuo PC ({total_ram:.1f} GB)."
 
-    # Se gira comodamente nella RAM totale lasciando margine al sistema operativo
+    # Fits comfortably inside available RAM or leaves healthy OS headroom
     if req_ram <= max(free_ram, total_ram * 0.55):
         return "recommended", f"Va benissimo sul tuo PC (~{req_ram:.1f} GB stimati)."
 
@@ -421,7 +421,7 @@ def query_catalog(
 
 
 def sync_catalog(db_path: Path = _DEFAULT_DB_PATH) -> ActionResult:
-    """Aggiorna la cache SQLite in modo leggero; se offline mantiene i dati locali."""
+    """Lightly refresh the SQLite cache; when offline keep local cached entries."""
     target = _ensure_db(db_path)
     now = datetime.now(timezone.utc).isoformat()
     online_note = "Catalogo locale verificato."
@@ -455,7 +455,7 @@ def install_catalog_entry(
     profile: HardwareProfile,
     db_path: Path = _DEFAULT_DB_PATH,
 ) -> ActionResult:
-    """Installa un modello compatibile previa verifica spazio disco e RAM."""
+    """Install a compatible model after checking free disk space and RAM."""
     raw_items, _ = _load_cached_raw(db_path)
     entry = next((r for r in raw_items if r.get("id") == entry_id), None)
     if entry is None:

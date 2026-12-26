@@ -1,4 +1,4 @@
-"""Adapter isolato per Ollama (loopback localhost:11434 + processi + CLI)."""
+"""Isolated Ollama adapter (localhost:11434 loopback + processes + CLI)."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ def _terminate_matching_processes(tokens: tuple[str, ...]) -> tuple[int, list[st
         except psutil.NoSuchProcess:
             continue
         except psutil.AccessDenied:
-            errors.append(f"Permessi insufficienti per arrestare PID {proc.pid}")
+            errors.append(f"Insufficient permissions to stop PID {proc.pid}")
         except OSError as exc:
             errors.append(str(exc))
     return stopped, errors
@@ -111,7 +111,7 @@ class OllamaAdapter(BaseRuntimeAdapter):
                 size_gb = bytes_to_gb(entry.get("size") or 0)
                 is_loaded = name in loaded_map
                 tags = [t for t in (family.lower(), "ollama", "chat") if t]
-                desc = f"Modello Ollama ({param_size})" if param_size else "Modello locale gestito da Ollama"
+                desc = f"Ollama model ({param_size})" if param_size else "Local model managed by Ollama"
                 items.append(
                     InstalledItem(
                         id=f"ollama:{name}",
@@ -134,7 +134,7 @@ class OllamaAdapter(BaseRuntimeAdapter):
             items.append(
                 InstalledItem(
                     id="runtime:ollama",
-                    name="Ollama • Runtime locale",
+                    name="Ollama • Local runtime",
                     runtime="ollama",
                     runtime_label="Ollama",
                     kind="runtime",
@@ -142,7 +142,7 @@ class OllamaAdapter(BaseRuntimeAdapter):
                     quantization="Runtime",
                     loaded_in_ram=running,
                     standalone=True,
-                    description="Servizio locale loopback localhost:11434 per modelli Ollama.",
+                    description="Local loopback service (localhost:11434) for Ollama models.",
                     path=str(self._binary_path() or self._models_dir()),
                     tags=["runtime", "ollama"],
                 )
@@ -151,14 +151,14 @@ class OllamaAdapter(BaseRuntimeAdapter):
 
     def start(self) -> ActionResult:
         if self.is_running():
-            return ActionResult(ok=True, changed=False, message="Ollama è già attivo.")
+            return ActionResult(ok=True, changed=False, message="Ollama is already running.")
 
         binary = self._binary_path()
         if binary is None:
             return ActionResult(
                 ok=False,
                 changed=False,
-                message="Ollama non risulta installato su questo PC.",
+                message="Ollama is not installed on this PC.",
             )
 
         creationflags = 0
@@ -229,7 +229,7 @@ class OllamaAdapter(BaseRuntimeAdapter):
 
     def uninstall_item(self, item: InstalledItem) -> ActionResult:
         if item.kind == "runtime":
-            # Prima fermiamo il servizio in modo sicuro, ma non cancelliamo file di sistema senza installer OS
+        # Stop the service safely; do not delete system binaries without the OS uninstaller
             stop_res = self.stop()
             return ActionResult(
                 ok=stop_res.ok,

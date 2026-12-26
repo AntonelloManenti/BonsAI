@@ -1,4 +1,4 @@
-"""Dataclass tipizzate per il layer di rilevamento hardware e processi."""
+"""Typed dataclasses for hardware and process monitoring."""
 
 from __future__ import annotations
 

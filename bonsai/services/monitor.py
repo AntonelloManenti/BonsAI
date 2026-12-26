@@ -1,4 +1,4 @@
-"""Rilevamento reale dei processi runtime locali (Ollama, LM Studio, llama.cpp, colibri)."""
+"""Real-time detection of local runtime processes (Ollama, LM Studio, llama.cpp, colibri)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import psutil
 from bonsai.hardware.common import bytes_to_gb
 from bonsai.hardware.models import LoadedModel, ServiceStatus
 
-# Mappatura deterministica dei servizi monitorati (match sul nome processo, non su cmdline)
+# Deterministic process-name signatures (matches executable name, not arbitrary cmdline args)
 _SERVICE_SIGNATURES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("ollama", "Ollama", ("ollama", "ollama app", "ollama_llama_server")),
     ("lm-studio", "LM Studio", ("lm studio", "lmstudio", "lms")),
@@ -25,7 +25,7 @@ def _matches_process_name(proc_name: str, tokens: tuple[str, ...]) -> bool:
 
 
 def detect_services() -> list[ServiceStatus]:
-    """Scansiona i processi attivi in modo sicuro (gestendo permessi e processi chiusi)."""
+    """Safely scan active processes (handling access errors and exited processes)."""
     found_pids: dict[str, list[int]] = {sid: [] for sid, _, _ in _SERVICE_SIGNATURES}
 
     try:
@@ -48,7 +48,7 @@ def detect_services() -> list[ServiceStatus]:
     for sid, display_name, _ in _SERVICE_SIGNATURES:
         pids = sorted(set(found_pids[sid]))
         running = len(pids) > 0
-        note = f"PID attivi: {len(pids)}" if running else "Non attivo"
+        note = f"Active PIDs: {len(pids)}" if running else "Not running"
         results.append(
             ServiceStatus(
                 id=sid,
@@ -62,12 +62,12 @@ def detect_services() -> list[ServiceStatus]:
 
 
 def get_loaded_models_readonly(ollama_running: bool = False) -> list[LoadedModel]:
-    """Legge i modelli caricati in memoria da Ollama (loopback read-only, timeout breve)."""
+    """Read models currently loaded in memory by Ollama (read-only loopback)."""
     if not ollama_running:
         return []
 
     try:
-        # trust_env=False garantisce che il loopback locale non passi da proxy di sistema
+        # trust_env=False guarantees loopback requests bypass system proxies
         with httpx.Client(timeout=0.35, trust_env=False) as client:
             resp = client.get(_OLLAMA_PS_URL)
             if resp.status_code != 200:

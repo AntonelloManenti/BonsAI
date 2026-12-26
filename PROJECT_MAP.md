@@ -22,13 +22,15 @@ BonsAI/
 ├── AGENTS.md                 # Regole operative vincolanti per le sessioni di sviluppo
 ├── CHANGELOG.md              # Registro modifiche e versioni (SemVer)
 ├── PROJECT_MAP.md            # Questa mappa compatta del repository
-├── README.md                 # Scheda sintetica del progetto e stato attuale
+├── README.md                 # Scheda sintetica del progetto (Inglese, default GitHub)
+├── README_ITA.md             # Traduzione fedele sincronizzata in Italiano
 ├── index.html                # Shell UI vanilla (Barra di Stato + 2 sezioni + Brand Kit Check)
 ├── bonsai/
 │   ├── __init__.py           # Versione pacchetto
 │   ├── server.py             # Backend FastAPI (statici + API hardware, modelli, advisor, catalogo)
 │   ├── advisor.py            # Logica deterministica task × quantizzazione × RAM × motore
 │   ├── catalog.py            # Catalogo open-source, cache SQLite offline, sync e compatibilità
+│   ├── settings.py           # Persistenza settings.json (handoff lingua Setup -> App, fallback en)
 │   ├── adapters/             # Connettori isolati per Ollama, LM Studio, llama.cpp, colibri
 │   │   ├── __init__.py       # Registry adapter + compute_uninstall_impact (alert a cascata)
 │   │   ├── base.py           # Interfaccia BaseRuntimeAdapter, InstalledItem, ActionResult
@@ -49,6 +51,7 @@ BonsAI/
 │   ├── test_hardware.py      # Test unitari layer hardware e fallback GPU
 │   ├── test_adapters.py      # Test unitari adapter, alert a cascata e advisor
 │   └── test_catalog.py       # Test unitari catalogo SQLite e compatibilità
+│   └── test_settings.py      # Test unitari settings.json e fallback lingua en
 ├── docs/
 │   ├── PRODUCT_SPEC.md       # Unica fonte di verità: specifiche di prodotto e architettura
 │   ├── DESIGN.md             # Design System BAI Proposal v2, token, contrasti e regole loghi
@@ -56,7 +59,8 @@ BonsAI/
 │   ├── skills/
 │   │   └── release_protocol.md  # Documento canonico completo release-protocol
 │   └── reference/
-│       └── brand-board-v2.jpeg  # Tavola di riferimento visiva BAI Proposal v2
+│       ├── preview-board.png     # Preview Board dell'app mostrata nei due README
+│       └── brand-board-v2.jpeg   # Tavola storica di riferimento visivo BAI Proposal v2
 ├── theme/
 │   ├── tokens.css            # Variabili CSS centralizzate (colori, font, spazi, bordi, raggi)
 │   ├── app.css               # Stili editoriali UI (usa solo tokens.css)

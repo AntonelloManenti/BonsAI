@@ -1,4 +1,4 @@
-"""Test unitari per catalogo open-source, cache SQLite e compatibilità (Fase 4)."""
+"""Unit tests for open-source catalog, SQLite cache, and compatibility (Phase 4)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ def _profile(total_ram: float, free_ram: float, free_disk: float = 50.0) -> Hard
         os_platform="win32",
         os_label="Windows 11 (win32)",
         cpu=CpuInfo("Test CPU", "AMD64", 4, 8, ["AVX2"], avx2=True, neon=False),
-        gpu=GpuInfo(False, "Sola CPU", None, False, "Sola CPU"),
+        gpu=GpuInfo(False, "CPU only", None, False, "CPU only"),
         memory=MemoryInfo(total_ram, total_ram - free_ram, free_ram, 50.0),
         disk=DiskInfo("C:\\", 256.0, 256.0 - free_disk, free_disk, 80.0),
     )
@@ -31,7 +31,7 @@ class CatalogTests(unittest.TestCase):
             self.assertTrue(db.is_file())
             self.assertTrue(res["offline_ready"])
             self.assertGreaterEqual(res["count"], 10)
-            # Il primo elemento deve essere consigliato
+            # The first entry must be recommended
             self.assertEqual(res["items"][0]["compatibility"], "recommended")
 
     def test_70b_is_unsuitable_on_8gb(self) -> None:

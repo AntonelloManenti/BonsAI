@@ -19,5 +19,6 @@ Leggi e segui integralmente: [`docs/skills/release_protocol.md`](../../../docs/s
    - Attendi la scelta esplicita dell'utente prima di toccare Git.
 2. **Fonte di verità della versione:** **`version.json`** nella root (confrontato con i tag remoti su GitHub `git ls-remote --tags origin` e `CHANGELOG.md`).
 3. **Pre-rilascio:** esegui i test (`unittest`), verifica `git status` pulito (niente cache SQLite/JSON, modelli, build o `.env`), **mai `--force`**.
-4. **Documentazione obbligatoria:** aggiorna sempre `README.md`, `CHANGELOG.md`, `docs/ROADMAP.md` e (se cambiano file/cartelle) `PROJECT_MAP.md` (≤ 120 righe).
-5. **Post-rilascio:** nessun polling infinito su GitHub Actions; mostra riepilogo sintetico + link cliccabile a [GitHub Actions](https://github.com/AntonelloManenti/BonsAI/actions).
+4. **Documentazione obbligatoria:** aggiorna sempre **entrambi** `README.md` (**inglese**, sezione **Preview Board**) e `README_ITA.md` (**italiano**, sezione **Preview Board / Anteprima App** -> `docs/reference/preview-board.png`, sincronizzati con switch reciproco, stessa versione da `version.json` e link **Stabile `Latest` / Beta `Pre-release`** aggiornati), `CHANGELOG.md`, `docs/ROADMAP.md` e (se cambiano file/cartelle) `PROJECT_MAP.md` (≤ 120 righe).
+5. **Lingua e i18n:** messaggi di commit, codice e commenti sempre in **inglese**; installer e app allineati sulle stesse lingue (`en` fallback) con handoff via `settings.json`.
+6. **Post-rilascio:** nessun polling infinito su GitHub Actions; mostra riepilogo sintetico + link cliccabile a [GitHub Actions](https://github.com/AntonelloManenti/BonsAI/actions).

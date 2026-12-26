@@ -1,4 +1,4 @@
-"""BonsAI — Entrypoint desktop nativo (pywebview + FastAPI/uvicorn su 127.0.0.1)."""
+"""BonsAI — Native desktop entrypoint (pywebview + FastAPI/uvicorn on 127.0.0.1)."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def _wait_for_server(url: str, timeout_s: float = 6.0) -> bool:
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
         try:
-            # trust_env=False evita che proxy di sistema intercettino 127.0.0.1
+            # trust_env=False prevents system proxies from intercepting 127.0.0.1
             with httpx.Client(timeout=0.3, trust_env=False) as client:
                 resp = client.get(f"{url}/api/health")
                 if resp.status_code == 200:
@@ -35,7 +35,7 @@ def _wait_for_server(url: str, timeout_s: float = 6.0) -> bool:
 
 
 class LocalBackend:
-    """Gestisce il ciclo di vita di uvicorn in un thread dedicato."""
+    """Manages the uvicorn lifecycle in a dedicated background thread."""
 
     def __init__(self, host: str = "127.0.0.1", port: int | None = None) -> None:
         self.host = host
@@ -63,7 +63,7 @@ class LocalBackend:
         self._thread.start()
         if not _wait_for_server(self.url):
             self.stop()
-            raise RuntimeError(f"Il backend locale non risponde su {self.url}")
+            raise RuntimeError(f"Local backend did not respond at {self.url}")
 
     def stop(self) -> None:
         if self._server is not None:
@@ -88,10 +88,10 @@ def _run_desktop(port: int | None = None) -> int:
             background_color="#F4F0E6",
         )
 
-        # Arresto pulito del server locale alla chiusura della finestra
+        # Cleanly stop the local server when the native window closes
         window.events.closed += backend.stop
 
-        # Forza WebView2 su Windows e WKWebView su macOS quando disponibili
+        # Prefer WebView2 on Windows and WKWebView on macOS when available
         gui = "edgechromium" if sys.platform == "win32" else ("cocoa" if sys.platform == "darwin" else None)
         webview.start(gui=gui, debug=False)
     finally:
@@ -102,7 +102,7 @@ def _run_desktop(port: int | None = None) -> int:
 def _run_headless(port: int | None = None) -> int:
     backend = LocalBackend(port=port)
     backend.start()
-    print(f"BonsAI server attivo su {backend.url} (Ctrl+C per uscire)", flush=True)
+    print(f"BonsAI server running at {backend.url} (Ctrl+C to exit)", flush=True)
     try:
         while True:
             time.sleep(0.5)
@@ -118,17 +118,17 @@ def main() -> int:
     parser.add_argument(
         "--serve-only",
         action="store_true",
-        help="Avvia solo il backend locale su 127.0.0.1 senza aprire la finestra pywebview",
+        help="Start only the local 127.0.0.1 backend without opening the pywebview window",
     )
     parser.add_argument(
         "--port",
         type=int,
         default=None,
-        help="Porta locale opzionale (default: scelta automatica libera)",
+        help="Optional local port (default: auto-selected free port)",
     )
     args = parser.parse_args()
 
-    # Assicura cwd coerente anche se avviata via doppio clic/bundle
+    # Ensure consistent import path when launched via double-click or bundle
     if not getattr(sys, "frozen", False):
         root = Path(__file__).resolve().parent
         if str(root) not in sys.path:

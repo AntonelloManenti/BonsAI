@@ -1,4 +1,4 @@
-"""Adapter isolato per colibri (rilevamento processo e controllo idempotente)."""
+"""Isolated colibri adapter (process detection and idempotent control)."""
 
 from __future__ import annotations
 

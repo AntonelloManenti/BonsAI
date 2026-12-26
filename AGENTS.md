@@ -26,6 +26,15 @@ Prima di intervenire sul codice o sulla documentazione, leggi sempre:
 - **Elementi grafici e icone obbligatori:** usa attivamente e in modo ben visibile i loghi in `assets/brand/` (`bonsai-mark.svg`, `bai-monogram.svg`, `bonsai-seal.svg`) e le icone SVG in `assets/icons/` (forbici, chip/memoria, lucchetto offline, cubo modello, download, cestino) in tutta la UI, soprattutto in header, bottoni principali e card.
 - **Linguaggio semplice in home:** nascondi i tecnicismi (`Q4_K_M`, `AVX2`, `tok/s`, porte) dietro stati intuitivi come **"Pronto all'uso"**, **"Acceso / Spento"**, **"Adatto al tuo PC"**, **"Leggero"**; i dettagli tecnici restano solo in un pannello opzionale *"Dettagli tecnici"* o *"Profilo PC"*.
 
+## Lingua del codice, README e Installer/App (i18n — vincolante)
+- **Codice, commenti, docstring, nomi tecnici, log e commit:** esclusivamente in **inglese**.
+- **`README.md` (default GitHub):** sempre e solo in **inglese** (con link switch in cima `🇬🇧 English | [🇮🇹 Italiano](README_ITA.md)` e sezione **`## Preview Board`** che mostra `docs/reference/preview-board.png`).
+- **`README_ITA.md`:** traduzione fedele e sempre sincronizzata in **italiano** del `README.md` (con link switch inverso `[🇬🇧 English](README.md) | 🇮🇹 Italiano` e sezione **`## Preview Board / Anteprima App`** che mostra `docs/reference/preview-board.png`).
+- Titolo `BonsAI` e sottotitolo `Small Models, Local Power: Your AI Manager` restano invariati in entrambi i README.
+- **Conversazione, `docs/ROADMAP.md` e spiegazioni in chat:** possono restare in italiano salvo diversa indicazione.
+- **Installer/Setup multilingua:** disponibile in **inglese** (`en`, default/fallback) e in tutte le **11 lingue** supportate dall'app (`en`, `it`, `es`, `fr`, `de`, `pt`, `ar`, `zh`, `ja`, `ko`, `hi`).
+- **Collegamento Setup → App:** al primo avvio l'app legge la lingua scelta nel setup da `settings.json` (fallback `"en"`); l'utente può comunque cambiarla in qualsiasi momento dalla UI senza reinstallare.
+
 ## Separazione architetturale
 Mantieni rigorosamente separati:
 - **UI e Design System:** `theme/`, `assets/`, shell e viste frontend.
@@ -48,6 +57,7 @@ Mantieni rigorosamente separati:
 ## Workflow Git e aggiornamento documentazione
 - Lavora su branch `dev` prima di ogni merge su `main`.
 - **Parity multipiattaforma (Windows, macOS, Linux):** ad ogni aggiornamento rilevante mantieni sempre allineati codice, packaging e workflow CI/CD (`.github/workflows/release.yml`) per **tutte e 3 le piattaforme** (`win32`, `darwin`, `linux`).
+- **Separazione Stabile vs Beta (vincolante):** in `.github/workflows/release.yml`, ogni tag `-beta` deve essere pubblicato con `prerelease: true` e `make_latest: false` (mai badge `Latest`); i tag stabili `vX.Y.Z` su `main` usano `prerelease: false` e `make_latest: true`. Per Windows x64 distribuire `BonsAI-windows-x64.zip` (specificando che contiene `BonsAI.exe`) oppure l'installer `.exe` singolo. Nei due README (`README.md` e `README_ITA.md`), la sezione Download mantiene sempre due blocchi distinti: **Ultima Versione Stabile (`Latest`)** e **Ultima Versione Beta (`Pre-release`)**.
 - Al termine di ogni task completato, aggiorna `docs/ROADMAP.md` (spunte delle fasi e sezione `## Registro stato sessioni`) e `PROJECT_MAP.md` se cambiano file o cartelle.
 - **Commit, push, versionamento e rilascio (vincolante):** per qualsiasi richiesta di `"committa"`, `"commit"`, `"rilascia"`, `"aggiorna"`, `"aggiorna github"`, bump versione o allineamento `dev`/`main`, attiva obbligatoriamente la skill **`release-protocol`** ([`.agents/skills/release-protocol/SKILL.md`](.agents/skills/release-protocol/SKILL.md) e [`docs/skills/release_protocol.md`](docs/skills/release_protocol.md)) **prima** di eseguire qualsiasi comando Git. La versione canonica risiede in `version.json`.
 

@@ -20,8 +20,8 @@ Ogni volta che l'utente scrive **`"committa"`**, **`"commit"`**, **`"rilascia"`*
 ## 2. Mappa canali e versionamento (`version.json`)
 
 - **Unica fonte di verità della versione:** **`version.json`** nella root del progetto (`version`, `channel`, `min_required_version`, `schema_version`, `updated_at`).
-- **Canale `beta`:** branch **`dev`** (`origin/dev`) → tag **`vX.Y.Z-beta.N`** (`"channel": "beta"`).
-- **Canale `stable`:** branch **`main`** (`origin/main`) → tag **`vX.Y.Z`** (mai `-beta`, `"channel": "stable"`).
+- **Canale `beta`:** branch **`dev`** (`origin/dev`) → tag **`vX.Y.Z-beta.N`** (`"channel": "beta"`, pubblicato su GitHub con `prerelease: true` e `make_latest: false`).
+- **Canale `stable`:** branch **`main`** (`origin/main`) → tag **`vX.Y.Z`** (mai `-beta`, `"channel": "stable"`, pubblicato con `prerelease: false` e `make_latest: true`).
 - **Allineamento obbligatorio:** prima di ogni bump verifica i tag remoti (`git fetch --tags` oppure `git ls-remote --tags origin`) e `CHANGELOG.md`; aggiorna **`version.json`** e mantieni coerente la versione nei file di build (`bonsai/__init__.py`, `bonsai.spec`, `packaging/windows/bonsai_installer.iss`, `packaging/macos/build_dmg.sh`).
 
 ---
@@ -37,10 +37,11 @@ Ogni volta che l'utente scrive **`"committa"`**, **`"commit"`**, **`"rilascia"`*
 ## 4. Aggiornamento obbligatorio della documentazione
 
 Ad ogni salvataggio o rilascio aggiorna sempre:
-- **`README.md`:** versione corrente, stato attuale del progetto, nuove funzionalità e link/tabella download coerenti con il canale rilasciato.
+- **`README.md` (inglese) + `README_ITA.md` (italiano) — SEMPRE entrambi in parallelo:** per tutte e 3 le opzioni (*Solo Beta*, *Solo Stabile*, *Beta + Stabile*) aggiorna versione corrente da `version.json`, stato attuale del progetto, nuove funzionalità, i link/tag distinti **Stabile (`Latest`, `vX.Y.Z`)** e **Beta (`Pre-release`, `vX.Y.Z-beta.N`)** nella sezione Download e la sezione **Preview Board** (`docs/reference/preview-board.png`), mantenendo i link di switch reciproco in cima.
 - **`CHANGELOG.md`:** nuova intestazione `## [<versione>]` con data (`YYYY-MM-DD`), canale (`Beta` / `Stabile`) e riepilogo sintetico delle modifiche (compatibile con l'estrazione automatica delle release notes CI).
 - **`docs/ROADMAP.md`:** spunte `[x]` effettivamente completate, stato delle fasi aggiornato e nuova voce in `## Registro stato sessioni` (data, modifiche, eventuali problemi aperti, prossimo step).
 - **`PROJECT_MAP.md`:** aggiorna se sono stati aggiunti, spostati o rimossi file/cartelle, mantenendolo **≤ 120 righe**.
+- **Lingua & i18n:** codice, commenti, docstring, log tecnici e messaggi di commit sempre in **inglese**; installer/setup e app condividono gli stessi codici lingua BCP-47 (`en` default/fallback) e il passaggio lingua Setup → App tramite `settings.json`.
 
 ---
 

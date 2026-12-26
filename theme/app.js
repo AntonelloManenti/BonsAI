@@ -1,7 +1,7 @@
 /* ==========================================================================
-   BonsAI — UI Logic (Vanilla JS, linguaggio semplice per tutti)
-   Collega Barra di Stato, "Il mio PC", "I miei modelli", "Cosa vuoi fare oggi?"
-   e "Esplora" (catalogo locale SQLite offline + badge compatibilità reali).
+   BonsAI — UI Logic (Vanilla JS, plain language for everyday users)
+   Connects Status Bar, "My PC", "My models", task advisor, "Explore"
+   (offline SQLite catalog + live compatibility badges), and local chat.
    ========================================================================== */
 
 (function () {
@@ -72,7 +72,7 @@
   const catalogStatusEl = document.getElementById('catalog-status');
   const advisorResultEl = document.getElementById('advisor-result').firstElementChild;
 
-  // ---------- Barra di Stato ----------
+  // ---------- Status Bar ----------
   function renderStatusSnapshot(data) {
     if (!data || !data.memory || !data.disk) return;
 
@@ -107,7 +107,7 @@
     });
   }
 
-  // ---------- Profilo PC ("Il mio PC") ----------
+  // ---------- PC Profile ("My PC") ----------
   function renderProfile(profile) {
     if (!profile || !profileBody) return;
     const cpu = profile.cpu || {};
@@ -166,7 +166,7 @@
     }
   }
 
-  // ---------- Sezione 1: I miei modelli ----------
+  // ---------- Tab 1: My models ----------
   function buildInstalledCard(item) {
     const article = document.createElement('article');
     article.className = 'model-card' + (item.loaded_in_ram ? ' is-loaded' : '');
@@ -291,7 +291,7 @@
     items.forEach((item) => installedGrid.appendChild(buildInstalledCard(item)));
   }
 
-  // ---------- Sezione 2: Esplora (Fase 4 reale) ----------
+  // ---------- Tab 2: Explore (offline catalog) ----------
   function buildExploreCard(entry) {
     const article = document.createElement('article');
     article.className = 'model-card';
@@ -427,7 +427,7 @@
       backendConnected = true;
       renderStatusSnapshot(data);
     } catch (_) {
-      // Fallback silenzioso
+      // Silent fallback when backend is offline
     }
   }
 
@@ -557,7 +557,7 @@
     }
   }
 
-  // ---------- Eventi UI ----------
+  // ---------- UI Events ----------
   document.querySelectorAll('.service-pill').forEach((pill) => {
     pill.addEventListener('click', () => {
       if (!backendConnected) return;
@@ -600,7 +600,7 @@
   function openModal(id) { document.getElementById(id).classList.add('is-open'); }
   function closeModal(id) { document.getElementById(id).classList.remove('is-open'); }
 
-  // ---------- Chat semplice locale ----------
+  // ---------- Simple local chat ----------
   const chatLog = document.getElementById('chat-log');
   const chatForm = document.getElementById('chat-form');
   const chatInput = document.getElementById('chat-input');
@@ -670,7 +670,7 @@
       const resp = await fetch('/api/profile', { cache: 'no-store' });
       if (resp.ok) renderProfile(await resp.json());
     } catch (_) {
-      // Mantiene messaggio base
+      // Keep default message
     }
     openModal('modal-profile');
   });

@@ -2,84 +2,100 @@
 
 **Small Models, Local Power: Your AI Manager**
 
-Un gestore desktop/web locale, elegante ed essenziale, dedicato esclusivamente a modelli e strumenti AI **open-weight / open-source** eseguibili in locale — senza dipendenze cloud proprietarie.
+🇬🇧 English | [🇮🇹 Italiano](README_ITA.md)
 
-> Scorporo ed evoluzione specialistica della componente di gestione AI locale nata in *Mestolo 2011*.
+A clean, lightweight, fully local desktop manager built for **everyday, non-technical users** to manage, understand, and run small open-weight / open-source AI models directly on their own hardware — with zero paid cloud dependencies.
+
+> Evolved from the local AI management component originally born in *Mestolo 2011*.
 
 ---
 
-## Obiettivo
+## Goal
 
-Permettere di:
-1. **Tenere sotto controllo RAM, modelli in memoria e servizi** (`Ollama`, `LM Studio`, `llama.cpp`, `colibri`) da una barra di stato persistente.
-2. **Gestire e usare i modelli già installati** da un'unica sezione, con scarico immediato dalla RAM, disinstallazione sicura con alert a cascata e raccomandazione deterministica per obiettivo.
-3. **Esplorare il catalogo globale open-source** (modelli, reasoning, router/classificatori, harness/agent framework, runtime, modelli specializzati), verificare subito la compatibilità col proprio PC e installarli direttamente.
+Make local AI approachable for everyone by letting users:
+1. **Monitor memory, free disk space, and local engines** (`Ollama`, `LM Studio`, `llama.cpp`, `colibri`) from a clear top status bar.
+2. **Manage and chat with installed models** from one simple screen, with safe removal alerts and a guided *"What do you want to do today?"* assistant.
+3. **Explore a free open-source catalog** (chat assistants, reasoning models, fast routers, PDF search, engines, agent tools), immediately see what fits their PC, and install directly.
 
-## Architettura UI (Barra di Stato + 2 Sezioni)
+## Interface Architecture (Status Bar + 2 Tabs)
 
-- **Barra di Stato Persistente (fissa in alto):** RAM attuale/totale, spazio disco libero, chip dei modelli caricati in RAM con pulsante `Scarica`, stato servizi (`Ollama`, `LM Studio`, `llama.cpp`, `colibri`) con toggle `Avvia / Ferma` e pulsante `Profilo PC` (riepilogo diagnostico hardware).
-- **Sezione 1 — `I miei modelli`:** unisce *Gestione* e *Usa* per i modelli già installati, con widget deterministico *"Cosa vuoi fare?"* e disinstallazione sicura con alert a cascata.
-- **Sezione 2 — `Esplora`:** catalogo open-source con filtri (task, tipologia, compatibilità, runtime, licenza), ordinamento, badge compatibilità (`Consigliato`, `Al limite`, `Non adatto`), cache locale offline e installazione diretta.
+- **Persistent Status Bar:** memory usage, free disk space, currently loaded model with one-click pause/unload, local engine switches (**On / Off**), **language selector (11 languages)**, and **My PC** hardware summary (technical details tucked in an optional expandable section).
+- **Tab 1 — `My models`:** installed models and local engines, integrated simple local chat on **Use**, safe removal with cascade dependency warnings, and deterministic task-based recommendations.
+- **Tab 2 — `Explore`:** open-source catalog with offline SQLite cache, real-time compatibility badges computed against actual PC specs, search/filters/sorting, official links, and direct download.
+
+## Supported Languages (11 Languages)
+
+`English (en, default)` · `Italiano (it)` · `Español (es)` · `Français (fr)` · `Deutsch (de)` · `Português (pt)` · `العربية (ar, RTL)` · `中文 (zh)` · `日本語 (ja)` · `한국어 (ko)` · `हिन्दी (hi)`
+
+- First launch reads the language selected during setup from `settings.json` (falling back to `"en"`).
+- Users can switch languages anytime right from the top bar without reinstalling.
 
 ## Design System — BAI Proposal v2
 
-Estetica editoriale, botanico-svizzera e tattile: *"Coltivato per l'hardware locale. Potato per la massima efficienza."*
+Warm, editorial, Swiss-botanical aesthetic — no startup neon, no terminal/developer clutter:
 
-| Token | Hex | Ruolo |
+| Token | Hex | Role |
 | :--- | :--- | :--- |
-| **Deep Moss** | `#142E1F` | Primario, brand mark, header, card attive |
-| **Terracotta Clay** | `#D64033` | Accento, call-to-action, bottoni primari, alert |
-| **Raw Parchment** | `#F4F0E6` | Sfondo principale (chiaro, carta calda) |
-| **Aged Sage** | `#93A689` | Secondario, superfici di supporto, badge |
-| **Ink Charcoal** | `#181918` | Testo principale, bordi netti, icone |
-| **Warm Ochre** | `#D99838` | Accento secondario, warning *"Al limite"*, metriche |
+| **Deep Moss** | `#142E1F` | Primary brand mark, header, active states |
+| **Terracotta Clay** | `#D64033` | Accent, call-to-action buttons, destructive alerts |
+| **Raw Parchment** | `#F4F0E6` | Main warm-paper background |
+| **Aged Sage** | `#93A689` | Secondary surfaces, recommended badges |
+| **Ink Charcoal** | `#181918` | Body ink, crisp borders, icons |
+| **Warm Ochre** | `#D99838` | Borderline warnings, memory metrics |
 
-- **Tipografia:** Serif geometrico umanista (*Newsreader* / fallback Georgia) per wordmark `BonsAI` e monogramma `BAI`; Monospace tecnico (*IBM Plex Mono* / *JetBrains Mono* / fallback monospace) per interfaccia, parametri e metriche.
-- **Loghi (`assets/brand/`):** `bai-monogram.svg`, `bonsai-mark.svg`, `bonsai-seal.svg`.
-- **Riferimento visivo:** [`docs/reference/brand-board-v2.jpeg`](docs/reference/brand-board-v2.jpeg).
+## Preview Board
 
-## Target Hardware e Principi
+![BonsAI Preview Board](docs/reference/preview-board.png)
 
-- **Cross-platform:** Windows (`win32`) e macOS (`darwin`), percorsi gestiti con `pathlib.Path`.
-- **Risorse limitate:** progettato anche per PC con **8 GB RAM DDR4, sola CPU e nessuna GPU dedicata**.
-- **Filosofia:** deterministica prima che "AI", leggera, idempotente, local-first.
+- **Typography:** Serif (*Newsreader* / *Fraunces* / Georgia) for `BonsAI` wordmark and `BAI` monogram; clean humanist sans-serif (`system-ui, -apple-system, sans-serif`) for the entire UI. Monospace is banned from the general UI and allowed only inside optional *Technical details*.
+- **Brand marks (`assets/brand/`):** `bai-monogram.svg`, `bonsai-mark.svg`, `bonsai-seal.svg`, plus native app icons `bonsai.ico` and `bonsai-icon-512.png`.
 
-## Download e Requisiti di Sistema
+## Downloads & System Requirements
 
-> **Nota:** i link alle release puntano al repository ufficiale [`AntonelloManenti/BonsAI`](https://github.com/AntonelloManenti/BonsAI/releases). Finché non vengono pubblicati gli asset binari, l'eseguibile Windows è disponibile anche in locale dopo il build (`dist/BonsAI/BonsAI.exe`).
+Official releases are published at [`AntonelloManenti/BonsAI`](https://github.com/AntonelloManenti/BonsAI/releases).
 
-### Ultime Versioni Stabili
+### Latest Stable Release (`Latest` — `v0.2.3`)
 
-| Sistema operativo | Architettura | Pacchetto / Link | Requisiti minimi compatibili |
+Recommended for everyday use: [Open Latest Stable Release](https://github.com/AntonelloManenti/BonsAI/releases/latest)
+
+| Operating System | Architecture | Package / File | Minimum Compatible Requirements |
 | :--- | :--- | :--- | :--- |
-| **Windows 10 / 11** | `x86_64` (64-bit) | [Ultima stabile Windows x64](https://github.com/AntonelloManenti/BonsAI/releases/latest) *(in pubblicazione)* | Windows 10 21H2+ / 11, **8 GB RAM**, 2 GB liberi (esclusi i modelli), Microsoft WebView2 Runtime (già incluso in Win 11), sola CPU (`AVX2` consigliato) |
-| **Windows 11** | `ARM64` | [Ultima stabile Windows ARM64](https://github.com/AntonelloManenti/BonsAI/releases/latest) *(da compilare su ARM64)* | Windows 11 ARM64, **8 GB RAM**, WebView2 Runtime, sola CPU (`NEON`) |
-| **macOS** | `Apple Silicon (M1–M4)` | [Ultima stabile macOS ARM64 (.dmg)](https://github.com/AntonelloManenti/BonsAI/releases/latest) *(da compilare su macOS)* | macOS 12 Monterey+, **8 GB memoria unificata**, WKWebView di sistema (integrato), 2 GB liberi |
-| **macOS** | `Intel (x86_64)` | [Ultima stabile macOS Intel (.dmg)](https://github.com/AntonelloManenti/BonsAI/releases/latest) *(da compilare su macOS)* | macOS 12 Monterey+, **8 GB RAM**, WKWebView di sistema, CPU `AVX2` consigliata |
-| **Linux** | `x86_64` | *Da sorgente* (`python app.py`) | Python 3.11+, GTK/WebKit2GTK per `pywebview`, **8 GB RAM**, 2 GB liberi |
+| **Windows 10 / 11** | `x86_64` (64-bit) | **`BonsAI-windows-x64.zip`** *(contains `BonsAI.exe`)* — [Download Latest](https://github.com/AntonelloManenti/BonsAI/releases/latest) | Windows 10 21H2+ / 11, **8 GB RAM**, 2 GB free disk (excluding models), Microsoft WebView2 Runtime (built into Win 11), CPU-only (`AVX2` recommended) |
+| **Windows 11** | `ARM64` | *From source / ARM64 build* — [Latest Release](https://github.com/AntonelloManenti/BonsAI/releases/latest) | Windows 11 ARM64, **8 GB RAM**, WebView2 Runtime, CPU-only (`NEON`) |
+| **macOS** | `Apple Silicon / Intel` | **`BonsAI-macos.dmg`** — [Download Latest](https://github.com/AntonelloManenti/BonsAI/releases/latest) | macOS 12 Monterey+, **8 GB RAM / unified memory**, built-in WKWebView, 2 GB free disk |
+| **Linux** | `x86_64` | **`BonsAI-linux-x64.tar.gz`** — [Download Latest](https://github.com/AntonelloManenti/BonsAI/releases/latest) | Ubuntu 22.04/24.04 LTS (or Linux Mint, Pop!_OS, Debian 12, Fedora 40+), **8 GB RAM**, WebKit2GTK |
 
-### Ultime Versioni Beta / Pre-release
+### Latest Beta Release (`Pre-release` — `v0.2.3-beta.1`)
 
-| Versione | Sistema operativo | Stato / Link | Requisiti compatibili |
+Preview development build for testing new features early (never replaces the `Latest` stable badge): [Browse Pre-releases on GitHub](https://github.com/AntonelloManenti/BonsAI/releases) · [Tag `v0.2.3-beta.1`](https://github.com/AntonelloManenti/BonsAI/releases/tag/v0.2.3-beta.1)
+
+| Version | Operating System | Package / Status | Compatible Requirements |
 | :--- | :--- | :--- | :--- |
-| **`0.2.0-beta`** | **Windows 10 / 11 (`x86_64`)** | Build locale pronta: [`dist/BonsAI/BonsAI.exe`](dist/BonsAI/BonsAI.exe) (7.8 MB exe / 32.9 MB bundle) • [Tutte le beta su GitHub](https://github.com/AntonelloManenti/BonsAI/releases) | Windows 10/11 64-bit, **8 GB RAM**, WebView2, sola CPU o GPU opzionale |
-| **`0.2.0-beta`** | **Windows Setup (`.exe`)** | Script pronto: [`packaging/windows/bonsai_installer.iss`](packaging/windows/bonsai_installer.iss) (compilabile con `iscc`) | Windows 10/11 64-bit, **8 GB RAM**, installazione senza permessi amministratore |
-| **`0.2.0-beta`** | **macOS (`.dmg` / `.app`)** | Script pronti: [`packaging/build.py`](packaging/build.py) + [`packaging/macos/build_dmg.sh`](packaging/macos/build_dmg.sh) | macOS 12+, Apple Silicon (`M1–M4`) o Intel `x86_64`, **8 GB RAM** |
+| **`0.2.3-beta.1`** | **Windows 10 / 11 (`x86_64`)** | **`BonsAI-windows-x64.zip`** *(contains `BonsAI.exe`)* • Installer script: [`packaging/windows/bonsai_installer.iss`](packaging/windows/bonsai_installer.iss) | Windows 10/11 64-bit, **8 GB RAM**, WebView2, CPU-only or optional GPU |
+| **`0.2.3-beta.1`** | **macOS (`.dmg` / `.app`)** | **`BonsAI-macos.dmg`** • Scripts: [`packaging/build.py`](packaging/build.py), [`packaging/macos/build_dmg.sh`](packaging/macos/build_dmg.sh) | macOS 12+, Apple Silicon (`M1–M4`) or Intel `x86_64`, **8 GB RAM** |
+| **`0.2.3-beta.1`** | **Linux (`x86_64`)** | **`BonsAI-linux-x64.tar.gz`** • Built via [GitHub Actions](https://github.com/AntonelloManenti/BonsAI/actions) | Ubuntu 22.04/24.04 LTS, Debian 12, Fedora 40+, **8 GB RAM** |
 
-> **Consiglio memoria per i modelli:** su PC con **8 GB di RAM**, usa preferibilmente modelli segnati in app come **Consigliato per te / Leggero** (es. *Phi-3-mini*, *Qwen2.5-Coder 1.5B*, *SmolLM2 1.7B*, *Gemma 2 2B*).
+> **Memory tip:** On **8 GB RAM** machines, stick to models marked **Recommended for you / Light** (e.g., *Phi-3-mini*, *Qwen2.5-Coder 1.5B*, *SmolLM2 1.7B*, *Gemma 2 2B*).
 
----
+## Running From Source
 
-## Documentazione
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\python.exe app.py
+# macOS / Linux: .venv/bin/python app.py
+```
 
-- Specifiche di prodotto: [`docs/PRODUCT_SPEC.md`](docs/PRODUCT_SPEC.md)
-- Design System e token: [`docs/DESIGN.md`](docs/DESIGN.md)
-- Roadmap e stato sessioni: [`docs/ROADMAP.md`](docs/ROADMAP.md)
-- Mappa del progetto: [`PROJECT_MAP.md`](PROJECT_MAP.md)
-- Regole operative per agenti: [`AGENTS.md`](AGENTS.md)
+## Documentation
 
-## Stato Attuale
+- Product specifications: [`docs/PRODUCT_SPEC.md`](docs/PRODUCT_SPEC.md)
+- Design system & tokens: [`docs/DESIGN.md`](docs/DESIGN.md)
+- Roadmap & session log: [`docs/ROADMAP.md`](docs/ROADMAP.md)
+- Project map: [`PROJECT_MAP.md`](PROJECT_MAP.md)
+- Release protocol: [`docs/skills/release_protocol.md`](docs/skills/release_protocol.md)
+- Changelog: [`CHANGELOG.md`](CHANGELOG.md)
+- Operational rules: [`AGENTS.md`](AGENTS.md)
 
-- **Versione corrente:** **`0.2.3-beta.1`** *(Beta su `dev`)* • Ultima stabile: **`0.2.2`** *(su `main`)* — fonte unica: [`version.json`](version.json) e [`CHANGELOG.md`](CHANGELOG.md).
-- **Fasi 0–5 completate:** identità visiva, UI semplice per non addetti ai lavori in **11 lingue** (incluso arabo RTL), app desktop nativa `pywebview`, layer hardware/processi reale (`win32`/`darwin`), adapter runtime, chat locale integrata, sezione `Esplora` con cache SQLite offline, packaging desktop e CI/CD GitHub Actions per **Windows, macOS e Linux**.
-- **Release automatiche:** ogni tag `v*` su GitHub pubblica i pacchetti multipiattaforma in [GitHub Releases](https://github.com/AntonelloManenti/BonsAI/releases).
+## Current Status
+
+- **Current version:** **`0.2.3`** *(Stable on `main`)* — canonical source: [`version.json`](version.json).
+- **Completed:** Phases 0–5, 11-language i18n (including Arabic RTL), native `pywebview` desktop shell, real hardware/process detection (`win32`/`darwin`), runtime adapters, local chat modal, offline SQLite catalog, PyInstaller packaging, and multi-platform GitHub Actions CI/CD (**Windows, macOS, Linux**).

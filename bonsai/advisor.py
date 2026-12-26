@@ -1,4 +1,4 @@
-"""Motore deterministico di raccomandazione: task × quantizzazione × RAM × motore."""
+"""Deterministic recommendation engine: task x quantization x RAM x runtime."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Any
 from bonsai.adapters.base import InstalledItem
 from bonsai.hardware.models import HardwareProfile
 
-# Matrice trasparente di preferenze per ciascun task
+# Transparent preference matrix for each task
 _TASK_MATRIX: dict[str, dict[str, Any]] = {
     "email": {
         "label": "Scrivere email",
@@ -78,7 +78,7 @@ def _score_model(
     if item.quantization in rule["preferred_quant"]:
         score += 4.0
 
-    # Margine prudenziale RAM: ~1.25x del peso su disco
+    # Conservative RAM headroom: ~1.25x the on-disk size
     estimated_ram = max(0.4, item.disk_gb * 1.25)
     if estimated_ram <= available_ram_gb:
         score += 6.0
@@ -87,7 +87,7 @@ def _score_model(
     else:
         score -= 5.0
 
-    # Bonus per motori leggeri / modelli già in RAM
+    # Small bonus for standalone engines or models already loaded in RAM
     if item.standalone:
         score += 1.5
     if item.loaded_in_ram:
