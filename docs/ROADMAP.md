@@ -105,3 +105,11 @@ Workflow Git: sviluppo modulare su branch `dev` prima di ogni merge su `main`.
   - Creato `CHANGELOG.md` e aggiornati `README.md`, `docs/ROADMAP.md` e `PROJECT_MAP.md`.
   - Eseguiti test unitari (`12/12 OK`), merge `dev → main`, tag **`v0.2.1`** e push su `origin/main` + `origin/dev`.
 - **Prossimo step:** Scaricare e testare i pacchetti pubblicati su GitHub Releases (`v0.2.1`) per Windows, macOS e Linux.
+
+### 2026-12-26 — Sessione 10 (Skill `release-protocol` + `version.json` + rilascio `v0.2.2` / `v0.2.3-beta.1`)
+- **Modifiche effettuate:**
+  - Creata la skill dedicata `.agents/skills/release-protocol/SKILL.md` e il riferimento canonico `docs/skills/release_protocol.md`.
+  - Creato `version.json` come unica fonte di verità per versione e canale SemVer.
+  - Alleggerito `AGENTS.md` e aggiornato `PROJECT_MAP.md` (`76` righe).
+  - Rilasciata versione stabile **`v0.2.2`** su `main` e aperta beta **`v0.2.3-beta.1`** su `dev`.
+- **Prossimo step:** Scaricare e provare i pacchetti multipiattaforma da GitHub Releases (`v0.2.2` / `v0.2.3-beta.1`).

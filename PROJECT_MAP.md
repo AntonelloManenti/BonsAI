@@ -6,6 +6,7 @@ Mappa essenziale di file, cartelle e responsabilità (mantenere ≤ 120 righe).
 BonsAI/
 ├── app.py                    # Entrypoint desktop nativo (pywebview + uvicorn su 127.0.0.1)
 ├── bonsai.spec               # Spec PyInstaller cross-platform (.exe Windows / .app macOS)
+├── version.json              # Unica fonte di verità per versione e canale (SemVer)
 ├── requirements.txt          # Dipendenze leggere (fastapi, uvicorn, psutil, httpx, pywebview)
 ├── packaging/
 │   ├── build.py              # Script build cross-platform con PyInstaller
@@ -15,6 +16,9 @@ BonsAI/
 │       └── build_dmg.sh      # Script creazione .dmg per macOS
 ├── .github/workflows/
 │   └── release.yml           # CI/CD GitHub Actions (Windows, macOS .dmg, Linux)
+├── .agents/skills/
+│   └── release-protocol/
+│       └── SKILL.md          # Skill operativa per commit, versionamento e rilascio
 ├── AGENTS.md                 # Regole operative vincolanti per le sessioni di sviluppo
 ├── CHANGELOG.md              # Registro modifiche e versioni (SemVer)
 ├── PROJECT_MAP.md            # Questa mappa compatta del repository
@@ -49,6 +53,8 @@ BonsAI/
 │   ├── PRODUCT_SPEC.md       # Unica fonte di verità: specifiche di prodotto e architettura
 │   ├── DESIGN.md             # Design System BAI Proposal v2, token, contrasti e regole loghi
 │   ├── ROADMAP.md            # Roadmap modulare (Fasi 0–5) e Registro stato sessioni
+│   ├── skills/
+│   │   └── release_protocol.md  # Documento canonico completo release-protocol
 │   └── reference/
 │       └── brand-board-v2.jpeg  # Tavola di riferimento visiva BAI Proposal v2
 ├── theme/

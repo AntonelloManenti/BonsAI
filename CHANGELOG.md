@@ -2,6 +2,12 @@
 
 Tutte le modifiche rilevanti del progetto sono documentate in questo file.
 
+## [0.2.2] — 2026-12-26 *(Stabile)*
+### Aggiunto
+- Introdotta la skill dedicata **`release-protocol`** ([`.agents/skills/release-protocol/SKILL.md`](.agents/skills/release-protocol/SKILL.md) e [`docs/skills/release_protocol.md`](docs/skills/release_protocol.md)) con menu interattivo a 3 opzioni su `"committa"` / `"commit"` / `"aggiorna"` / `"aggiorna github"`.
+- Aggiunto **`version.json`** nella root come unica fonte di verità per versione e canale SemVer.
+- Alleggerito `AGENTS.md` lasciando un rimando vincolante alla skill `release-protocol`.
+
 ## [0.2.1] — 2026-12-26 *(Stabile)*
 ### Aggiunto
 - **Regola operativa `committa`** in `AGENTS.md`: richiesta obbligatoria del canale (*Solo Beta `dev`*, *Solo Stabile `main`*, *Entrambi `dev` + `main`*), esecuzione test, bump SemVer, aggiornamento docs e `CHANGELOG.md`, commit/push e tag `vX.Y.Z`.
