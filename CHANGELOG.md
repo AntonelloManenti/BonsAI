@@ -2,6 +2,14 @@
 
 Tutte le modifiche rilevanti del progetto sono documentate in questo file.
 
+## [0.2.6] — 2026-12-26 *(Stabile)*
+### Modificato
+- **Ottimizzazione CI/CD:** rimosso il trigger duplicato su `branches: [main, dev]` da `.github/workflows/release.yml` (il workflow gira ora solo su tag `v*` o `workflow_dispatch`, eliminando build ridondanti).
+
+## [0.2.6-beta.1] — 2026-12-26 *(Beta)*
+### Modificato
+- Apertura ciclo beta su `dev` allineato alla stabile `v0.2.5`.
+
 ## [0.2.5] — 2026-12-26 *(Stabile)*
 ### Aggiunto
 - **11/11 lingue nello wizard Inno Setup:** aggiunti `installer/languages/ChineseSimplified.isl` (`zh`) e `installer/languages/Hindi.isl` (`hi`).
