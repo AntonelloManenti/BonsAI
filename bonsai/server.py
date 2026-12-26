@@ -22,6 +22,7 @@ from bonsai.adapters import (
 from bonsai.advisor import recommend_for_task
 from bonsai.catalog import install_catalog_entry, query_catalog, sync_catalog
 from bonsai.hardware import get_hardware_profile, get_status_snapshot
+from bonsai.i18n_manager import download_language, list_languages, load_language_dict
 from bonsai.settings import load_settings, save_settings
 from bonsai.updater import load_version_info, updater
 
@@ -81,6 +82,10 @@ class SettingsRequest(BaseModel):
     language: str = "en"
 
 
+class LanguageDownloadRequest(BaseModel):
+    lang: str
+
+
 class UpdateSkipRequest(BaseModel):
     version: str
 
@@ -131,6 +136,22 @@ def api_get_settings() -> JSONResponse:
 @app.post("/api/settings")
 def api_save_settings(payload: SettingsRequest) -> JSONResponse:
     return JSONResponse(save_settings(payload.language))
+
+
+@app.get("/api/i18n/languages")
+def api_i18n_languages() -> JSONResponse:
+    return JSONResponse({"languages": list_languages()})
+
+
+@app.get("/api/i18n/{lang}.json")
+def api_i18n_dict(lang: str) -> JSONResponse:
+    resolved, data, found = load_language_dict(lang)
+    return JSONResponse(data, headers={"X-BonsAI-Lang": resolved, "X-BonsAI-Found": "1" if found else "0"})
+
+
+@app.post("/api/i18n/download")
+def api_i18n_download(payload: LanguageDownloadRequest) -> JSONResponse:
+    return JSONResponse(download_language(payload.lang))
 
 
 @app.get("/api/profile")

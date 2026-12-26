@@ -9,7 +9,8 @@ BonsAI/
 ├── version.json              # Unica fonte di verità per versione e canale (SemVer)
 ├── requirements.txt          # Dipendenze leggere (fastapi, uvicorn, psutil, httpx, pywebview)
 ├── installer/
-│   └── bonsai.iss            # Script Inno Setup 6 -> BonsAI-Setup.exe (per-user, multilingua)
+│   ├── bonsai.iss            # Script Inno Setup 6 -> BonsAI-Setup.exe (per-user, 11 lingue)
+│   └── languages/            # Traduzioni .isl aggiuntive (ChineseSimplified.isl, Hindi.isl)
 ├── packaging/
 │   ├── build.py              # Script build cross-platform con PyInstaller
 │   ├── windows/
@@ -33,6 +34,7 @@ BonsAI/
 │   ├── advisor.py            # Logica deterministica task × quantizzazione × RAM × motore
 │   ├── catalog.py            # Catalogo open-source, cache SQLite offline, sync e compatibilità
 │   ├── settings.py           # Persistenza settings.json (lingua Setup -> App + skipped_version)
+│   ├── i18n_manager.py       # Lingue opzionali (en default, download on-demand da GitHub)
 │   ├── updater.py            # Controllo/download aggiornamenti GitHub Releases + SemVer
 │   ├── adapters/             # Connettori isolati per Ollama, LM Studio, llama.cpp, colibri
 │   │   ├── __init__.py       # Registry adapter + compute_uninstall_impact (alert a cascata)
@@ -55,6 +57,7 @@ BonsAI/
 │   ├── test_adapters.py      # Test unitari adapter, alert a cascata e advisor
 │   ├── test_catalog.py       # Test unitari catalogo SQLite e compatibilità
 │   ├── test_settings.py      # Test unitari settings.json e fallback lingua en
+│   ├── test_i18n_manager.py  # Test unitari lingue opzionali e download/fallback en
 │   └── test_updater.py       # Test unitari SemVer, canali, skip e endpoint updater
 ├── docs/
 │   ├── PRODUCT_SPEC.md       # Unica fonte di verità: specifiche di prodotto e architettura

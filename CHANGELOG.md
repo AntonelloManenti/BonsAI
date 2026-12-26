@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti del progetto sono documentate in questo file.
 
+## [0.2.5] — 2026-12-26 *(Stabile)*
+### Aggiunto
+- **11/11 lingue nello wizard Inno Setup:** aggiunti `installer/languages/ChineseSimplified.isl` (`zh`) e `installer/languages/Hindi.isl` (`hi`).
+- **Lingue opzionali / on-demand (`bonsai/i18n_manager.py`):** l'app include di default solo **Inglese (`en.json`)**; il Setup installa in `{localappdata}\BonsAI\i18n` l'eventuale lingua extra scelta dall'utente (`Check: IsSelectedLang(...)`), e le altre lingue possono essere scaricate in seguito direttamente dall'app (`/api/i18n/languages`, `/api/i18n/{lang}.json`, `/api/i18n/download`).
+- Aggiornato `theme/i18n.js` con indicatore `↓` e download automatico su selezione.
+- Aggiunti test unitari `tests/test_i18n_manager.py` (**25/25 OK**).
+
 ## [0.2.5-beta.1] — 2026-12-26 *(Beta)*
 ### Modificato
 - Apertura ciclo beta su `dev` allineato alla stabile `v0.2.4`.

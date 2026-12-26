@@ -153,4 +153,10 @@ Workflow Git: sviluppo modulare su branch `dev` prima di ogni merge su `main`.
   - Integrata UI auto-updater (`index.html`, `theme/app.css`, `theme/app.js`, `theme/i18n/it.json`, `theme/i18n/en.json`): controllo automatico non bloccante all'avvio + periodico ogni 4 ore, pulsante manuale *"Controlla aggiornamenti"* in *Il mio PC*, badge discreto nella Barra di Stato e modale amichevole con barra di avanzamento.
   - Aggiunti test unitari in `tests/test_updater.py`.
   - Formalizzata la **regola permanente e vincolante** su `BonsAI-Setup.exe` + auto-updater + controlli bloccanti pre-rilascio in `AGENTS.md`, `docs/PRODUCT_SPEC.md`, `.agents/skills/release-protocol/SKILL.md` e `docs/skills/release_protocol.md`.
-- **Prossimo step:** Verifica finale con l'utente prima del prossimo `committa` (eventuale aggiunta `.isl` comunitari per `zh` e `hi` in Inno Setup).
+### 2026-12-26 — Sessione 16 (Installer 11 lingue con `.isl` `zh`/`hi` + lingue opzionali on-demand)
+- **Modifiche effettuate:**
+  - Aggiunti `installer/languages/ChineseSimplified.isl` (`zh`) e `installer/languages/Hindi.isl` (`hi`) e registrate tutte e **11 le lingue** in `installer/bonsai.iss`.
+  - Aggiornato `bonsai.spec` per impacchettare solo l'inglese (`theme/i18n/en.json`) come lingua base e `installer/bonsai.iss` per copiare la lingua extra in `{localappdata}\BonsAI\i18n` **solo** se scelta durante il Setup (`Check: IsSelectedLang(...)`).
+  - Creato `bonsai/i18n_manager.py`, aggiunti gli endpoint `/api/i18n/languages`, `/api/i18n/{lang}.json` e `/api/i18n/download` in `bonsai/server.py` e aggiornato `theme/i18n.js` per scaricare su richiesta le lingue non ancora installate (indicate con `↓` nel menu lingua).
+  - Aggiunti test unitari `tests/test_i18n_manager.py` (totale: **25/25 OK**).
+- **Prossimo step:** Pronto per il prossimo `committa` quando vuoi pubblicare.
