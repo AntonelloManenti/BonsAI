@@ -31,6 +31,7 @@ BonsAI/
 ├── bonsai/
 │   ├── __init__.py           # Package version
 │   ├── server.py             # FastAPI backend (static files + hardware, models, advisor, catalog APIs)
+│   ├── identity.py           # Side-by-side Stable/Beta identity & isolated data dir helper
 │   ├── advisor.py            # Deterministic task × quantization × RAM × engine logic
 │   ├── catalog.py            # Open-source catalog, offline SQLite cache, sync, and compatibility
 │   ├── settings.py           # settings.json persistence (language, skipped_version, scan dirs)
@@ -86,8 +87,9 @@ BonsAI/
     │   ├── bonsai-icon-1024.png # Official app icon (transparent 1024×1024 PNG)
     │   ├── bonsai-icon-512.png  # Official app icon (transparent 512×512 PNG, Linux/favicon)
     │   ├── bonsai-icon.ico      # Official Windows multi-size icon (16–256 px)
-    │   └── bonsai-icon.icns     # Official macOS app/DMG icon
-    └── icons/                   # 10 currentColor line-art SVGs + sprite.svg + icons.js registry
+    │   ├── bonsai-icon.icns     # Official macOS app/DMG icon
+    │   └── bonsai-icon-beta.*   # Terracotta Clay beta icon variants (1024/512/.ico/.icns)
+    └── icons/                   # 11 currentColor line-art SVGs + sprite.svg + icons.js registry
 ```
 
 ## Build Output (not versioned)

@@ -28,27 +28,30 @@ jobs:
       - name: Build Windows installer (Inno Setup)
         shell: pwsh
         run: |
-          $version = (Get-Content version.json -Raw | ConvertFrom-Json).version
+          $meta = Get-Content version.json -Raw | ConvertFrom-Json
+          $version = $meta.version
+          $isBeta = ($meta.channel -eq "beta") -or ($version -like "*-beta*")
+          $channel = if ($isBeta) { "beta" } else { "stable" }
+          $setupName = if ($isBeta) { "BonsAI-Beta-Setup.exe" } else { "BonsAI-Setup.exe" }
+          $zipName = if ($isBeta) { "BonsAI-Beta-windows-x64.zip" } else { "BonsAI-windows-x64.zip" }
+          $distDir = if ($isBeta) { "dist/BonsAI Beta" } else { "dist/BonsAI" }
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) {
             choco install innosetup --yes --no-progress
           }
-          & $iscc "/DMyAppVersion=$version" installer\bonsai.iss
-          Copy-Item dist/installer/BonsAI-Setup.exe BonsAI-Setup.exe -Force
-          Test-Path BonsAI-Setup.exe
-      - name: Archive Windows bundle
-        shell: pwsh
-        run: |
-          Compress-Archive -Path dist/BonsAI/* -DestinationPath BonsAI-windows-x64.zip -Force
+          & $iscc "/DMyAppVersion=$version" "/DMyAppChannel=$channel" installer\bonsai.iss
+          Copy-Item "dist/installer/$setupName" "$setupName" -Force
+          Test-Path "$setupName"
+          Compress-Archive -Path "$distDir/*" -DestinationPath "$zipName" -Force
       - uses: actions/upload-artifact@v4
         with:
           name: BonsAI-windows-installer
-          path: BonsAI-Setup.exe
+          path: "BonsAI*-Setup.exe"
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: BonsAI-windows-x64
-          path: BonsAI-windows-x64.zip
+          path: "BonsAI*-windows-x64.zip"
           if-no-files-found: error
 
   build-macos:
@@ -94,22 +97,36 @@ jobs:
       - name: Build Linux bundle
         run: |
           python packaging/build.py
-          cp assets/brand/bonsai-icon-512.png dist/BonsAI/bonsai-icon.png
-          cat > dist/BonsAI/BonsAI.desktop <<'EOF'
+          APP_CHANNEL="$(python -c 'import json; d=json.load(open("version.json")); print("beta" if d.get("channel")=="beta" or "-beta" in d.get("version","") else "stable")')"
+          if [ "$APP_CHANNEL" = "beta" ]; then
+            APP_NAME="BonsAI Beta"
+            ICON_SRC="assets/brand/bonsai-icon-beta-512.png"
+            ICON_NAME="bonsai-icon-beta"
+            DESKTOP_FILE="BonsAI-Beta.desktop"
+            TAR_NAME="BonsAI-Beta-linux-x64.tar.gz"
+          else
+            APP_NAME="BonsAI"
+            ICON_SRC="assets/brand/bonsai-icon-512.png"
+            ICON_NAME="bonsai-icon"
+            DESKTOP_FILE="BonsAI.desktop"
+            TAR_NAME="BonsAI-linux-x64.tar.gz"
+          fi
+          cp "$ICON_SRC" "dist/${APP_NAME}/${ICON_NAME}.png"
+          cat > "dist/${APP_NAME}/${DESKTOP_FILE}" <<EOF
           [Desktop Entry]
           Type=Application
-          Name=BonsAI
+          Name=${APP_NAME}
           Comment=Small Models, Local Power: Your AI Manager
-          Exec=BonsAI
-          Icon=bonsai-icon
+          Exec=${APP_NAME}
+          Icon=${ICON_NAME}
           Categories=Utility;Development;
           Terminal=false
           EOF
-          tar -czf BonsAI-linux-x64.tar.gz -C dist BonsAI
+          tar -czf "$TAR_NAME" -C dist "$APP_NAME"
       - uses: actions/upload-artifact@v4
         with:
           name: BonsAI-linux-x64
-          path: BonsAI-linux-x64.tar.gz
+          path: "BonsAI*-linux-x64.tar.gz"
 
   publish-release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -123,14 +140,14 @@ jobs:
       - name: Verify release assets
         run: |
           ls -lh artifacts/
-          test -f artifacts/BonsAI-Setup.exe
+          ls artifacts/BonsAI*-Setup.exe
       - uses: softprops/action-gh-release@v2
         with:
           files: |
-            artifacts/BonsAI-Setup.exe
-            artifacts/BonsAI-windows-x64.zip
-            artifacts/BonsAI-*.dmg
-            artifacts/BonsAI-linux-x64.tar.gz
+            artifacts/BonsAI*-Setup.exe
+            artifacts/BonsAI*-windows-x64.zip
+            artifacts/BonsAI*.dmg
+            artifacts/BonsAI*-linux-x64.tar.gz
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-beta') }}
           make_latest: ${{ contains(github.ref_name, '-beta') && 'false' || 'true' }}

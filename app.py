@@ -73,15 +73,18 @@ class LocalBackend:
 
 
 def _resolve_app_icon() -> str | None:
-    """Resolve the official platform app icon for pywebview window and taskbar."""
+    """Resolve the official platform app icon for the active channel (stable or beta)."""
+    from bonsai.identity import load_app_identity
+
+    stem = load_app_identity()["icon_stem"]
     base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
     brand = base / "assets" / "brand"
     if sys.platform == "win32":
-        candidates = (brand / "bonsai-icon.ico", brand / "bonsai-icon-512.png")
+        candidates = (brand / f"{stem}.ico", brand / f"{stem}-512.png")
     elif sys.platform == "darwin":
-        candidates = (brand / "bonsai-icon.icns", brand / "bonsai-icon-512.png")
+        candidates = (brand / f"{stem}.icns", brand / f"{stem}-512.png")
     else:
-        candidates = (brand / "bonsai-icon-512.png", brand / "bonsai-icon-1024.png")
+        candidates = (brand / f"{stem}-512.png", brand / f"{stem}-1024.png")
     for candidate in candidates:
         if candidate.is_file():
             return str(candidate)
@@ -90,13 +93,15 @@ def _resolve_app_icon() -> str | None:
 
 def _run_desktop(port: int | None = None) -> int:
     import webview
+    from bonsai.identity import load_app_identity
 
+    ident = load_app_identity()
     backend = LocalBackend(port=port)
     backend.start()
 
     try:
         window = webview.create_window(
-            title="BonsAI — Small Models, Local Power",
+            title=ident["window_title"],
             url=backend.url,
             width=1180,
             height=780,

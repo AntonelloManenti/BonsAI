@@ -198,3 +198,12 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Updated `docs/DESIGN.md` (token reference, quick restyle guide, brand protection rules), `PROJECT_MAP.md`, and `docs/ROADMAP.md`.
 - **Open item:** User did not attach `design-board-v1.jpg` in this turn — awaiting file attachment to save at `docs/reference/design-board-v1.jpg`.
 - **Next step:** Review changes and confirm local commit on `dev` (`Sì` / `No` / `Altro`).
+
+### 2026-12-27 — Session 21 (Side-by-Side Stable/Beta Builds, Terracotta Beta Icons & Settings Panel)
+- **Changes made:**
+  - Generated **Terracotta Clay (`#D64033`)** beta icon variants in `assets/brand/` (`bonsai-icon-beta-1024.png`, `bonsai-icon-beta-512.png`, `bonsai-icon-beta.ico`, `bonsai-icon-beta.icns`) preserving exact shape, parchment center, and transparent outer alpha without touching any of the 3 protected official brand images.
+  - Added `bonsai/identity.py` reading `version.json` to isolate Stable (`BonsAI`) vs Beta (`BonsAI Beta`) app names, window titles, bundle IDs, icon stems, and user data directories across `settings.py`, `catalog.py`, `i18n_manager.py`, and `scanner.py`.
+  - Updated `app.py`, `bonsai.spec`, `installer/bonsai.iss` (`AppId`, `BonsAI-Beta-Setup.exe`, `BonsAI Beta` shortcuts, `{localappdata}\BonsAI-Beta`), `packaging/macos/build_dmg.sh` (`BonsAI Beta.app` / `.dmg`), and `.github/workflows/release.yml` (Windows/macOS/Linux beta assets & `.desktop` entry).
+  - Exposed `GET /api/app-info` and `auto_check_updates` persistence in `bonsai/server.py`; added dynamic favicon, header **`BETA • vX.Y.Z-beta.N`** badge pill, `settings.svg` icon, and **`Impostazioni`** modal (version/channel, auto-update toggle, manual check, update/skip actions, GitHub repo/releases links).
+  - Updated `PROJECT_MAP.md` and `docs/ROADMAP.md`.
+- **Next step:** Review changes and confirm local commit on `dev` (`Sì` / `No` / `Altro`).

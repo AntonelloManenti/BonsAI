@@ -19,6 +19,7 @@
     leaf: "assets/icons/leaf.svg",
     database: "assets/icons/database.svg",
     monitor: "assets/icons/monitor.svg",
+    settings: "assets/icons/settings.svg",
   };
 
   function iconMarkup(name, className) {

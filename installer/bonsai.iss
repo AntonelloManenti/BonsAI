@@ -7,16 +7,32 @@
 ; Writes the selected BCP-47 language to {localappdata}\BonsAI\settings.json
 ; so BonsAI adopts that language automatically on first launch.
 
-#define MyAppName "BonsAI"
 #ifndef MyAppVersion
   #define MyAppVersion "0.2.10-beta.1"
 #endif
+#ifndef MyAppChannel
+  #define MyAppChannel "stable"
+#endif
+#if MyAppChannel == "beta"
+  #define MyAppName "BonsAI Beta"
+  #define MyAppId "{{C4E8B912-6A1D-4E5B-8F33-9A2D4C7E5B22}"
+  #define MyAppExeName "BonsAI Beta.exe"
+  #define MyDataDir "BonsAI-Beta"
+  #define MyOutputBase "BonsAI-Beta-Setup"
+  #define MySetupIcon "..\assets\brand\bonsai-icon-beta.ico"
+#else
+  #define MyAppName "BonsAI"
+  #define MyAppId "{{B9D3A240-7E3F-4F2B-9A21-6E0C5B9E4A11}"
+  #define MyAppExeName "BonsAI.exe"
+  #define MyDataDir "BonsAI"
+  #define MyOutputBase "BonsAI-Setup"
+  #define MySetupIcon "..\assets\brand\bonsai-icon.ico"
+#endif
 #define MyAppPublisher "BonsAI Local AI"
 #define MyAppURL "https://github.com/AntonelloManenti/BonsAI"
-#define MyAppExeName "BonsAI.exe"
 
 [Setup]
-AppId={{B9D3A240-7E3F-4F2B-9A21-6E0C5B9E4A11}
+AppId={#MyAppId}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
@@ -30,8 +46,8 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=..\dist\installer
-OutputBaseFilename=BonsAI-Setup
-SetupIconFile=..\assets\brand\bonsai-icon.ico
+OutputBaseFilename={#MyOutputBase}
+SetupIconFile={#MySetupIcon}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -60,19 +76,19 @@ Name: "hindi"; MessagesFile: "languages\Hindi.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "..\dist\BonsAI\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\dist\{#MyAppName}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; English (en.json) is always bundled inside the app.
 ; Install an additional language pack ONLY if the user chose that language in Setup.
-Source: "..\theme\i18n\it.json"; DestDir: "{localappdata}\BonsAI\i18n"; Flags: ignoreversion; Check: IsSelectedLang('it')
-Source: "..\theme\i18n\es.json"; DestDir: "{localappdata}\BonsAI\i18n"; Flags: ignoreversion; Check: IsSelectedLang('es')
-Source: "..\theme\i18n\fr.json"; DestDir: "{localappdata}\BonsAI\i18n"; Flags: ignoreversion; Check: IsSelectedLang('fr')
-Source: "..\theme\i18n\de.json"; DestDir: "{localappdata}\BonsAI\i18n"; Flags: ignoreversion; Check: IsSelectedLang('de')
-Source: "..\theme\i18n\pt.json"; DestDir: "{localappdata}\BonsAI\i18n"; Flags: ignoreversion; Check: IsSelectedLang('pt')
-Source: "..\theme\i18n\ar.json"; DestDir: "{localappdata}\BonsAI\i18n"; Flags: ignoreversion; Check: IsSelectedLang('ar')
-Source: "..\theme\i18n\zh.json"; DestDir: "{localappdata}\BonsAI\i18n"; Flags: ignoreversion; Check: IsSelectedLang('zh')
-Source: "..\theme\i18n\ja.json"; DestDir: "{localappdata}\BonsAI\i18n"; Flags: ignoreversion; Check: IsSelectedLang('ja')
-Source: "..\theme\i18n\ko.json"; DestDir: "{localappdata}\BonsAI\i18n"; Flags: ignoreversion; Check: IsSelectedLang('ko')
-Source: "..\theme\i18n\hi.json"; DestDir: "{localappdata}\BonsAI\i18n"; Flags: ignoreversion; Check: IsSelectedLang('hi')
+Source: "..\theme\i18n\it.json"; DestDir: "{localappdata}\{#MyDataDir}\i18n"; Flags: ignoreversion; Check: IsSelectedLang('it')
+Source: "..\theme\i18n\es.json"; DestDir: "{localappdata}\{#MyDataDir}\i18n"; Flags: ignoreversion; Check: IsSelectedLang('es')
+Source: "..\theme\i18n\fr.json"; DestDir: "{localappdata}\{#MyDataDir}\i18n"; Flags: ignoreversion; Check: IsSelectedLang('fr')
+Source: "..\theme\i18n\de.json"; DestDir: "{localappdata}\{#MyDataDir}\i18n"; Flags: ignoreversion; Check: IsSelectedLang('de')
+Source: "..\theme\i18n\pt.json"; DestDir: "{localappdata}\{#MyDataDir}\i18n"; Flags: ignoreversion; Check: IsSelectedLang('pt')
+Source: "..\theme\i18n\ar.json"; DestDir: "{localappdata}\{#MyDataDir}\i18n"; Flags: ignoreversion; Check: IsSelectedLang('ar')
+Source: "..\theme\i18n\zh.json"; DestDir: "{localappdata}\{#MyDataDir}\i18n"; Flags: ignoreversion; Check: IsSelectedLang('zh')
+Source: "..\theme\i18n\ja.json"; DestDir: "{localappdata}\{#MyDataDir}\i18n"; Flags: ignoreversion; Check: IsSelectedLang('ja')
+Source: "..\theme\i18n\ko.json"; DestDir: "{localappdata}\{#MyDataDir}\i18n"; Flags: ignoreversion; Check: IsSelectedLang('ko')
+Source: "..\theme\i18n\hi.json"; DestDir: "{localappdata}\{#MyDataDir}\i18n"; Flags: ignoreversion; Check: IsSelectedLang('hi')
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"
@@ -162,7 +178,7 @@ var
 begin
   if CurStep = ssPostInstall then
   begin
-    CfgDir := ExpandConstant('{localappdata}\BonsAI');
+    CfgDir := ExpandConstant('{localappdata}\{#MyDataDir}');
     ForceDirectories(CfgDir);
     CfgFile := CfgDir + '\settings.json';
     LangCode := MapLangToBcp47(ActiveLanguage);
