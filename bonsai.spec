@@ -50,8 +50,17 @@ hiddenimports = (
     ]
 )
 
-icon_win = ROOT / "assets" / "brand" / "bonsai.ico"
-icon_path = str(icon_win) if sys.platform == "win32" and icon_win.is_file() else None
+icon_win = ROOT / "assets" / "brand" / "bonsai-icon.ico"
+icon_mac = ROOT / "assets" / "brand" / "bonsai-icon.icns"
+icon_linux = ROOT / "assets" / "brand" / "bonsai-icon-512.png"
+if sys.platform == "win32" and icon_win.is_file():
+    icon_path = str(icon_win)
+elif sys.platform == "darwin" and icon_mac.is_file():
+    icon_path = str(icon_mac)
+elif icon_linux.is_file():
+    icon_path = str(icon_linux)
+else:
+    icon_path = None
 
 a = Analysis(
     [str(ROOT / "app.py")],
@@ -95,7 +104,7 @@ if sys.platform == "darwin":
     app = BUNDLE(
         coll,
         name="BonsAI.app",
-        icon=None,
+        icon=str(icon_mac) if icon_mac.is_file() else None,
         bundle_identifier="local.bonsai.manager",
         info_plist={
             "CFBundleDisplayName": "BonsAI",

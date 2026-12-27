@@ -94,6 +94,17 @@ jobs:
       - name: Build Linux bundle
         run: |
           python packaging/build.py
+          cp assets/brand/bonsai-icon-512.png dist/BonsAI/bonsai-icon.png
+          cat > dist/BonsAI/BonsAI.desktop <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=BonsAI
+          Comment=Small Models, Local Power: Your AI Manager
+          Exec=BonsAI
+          Icon=bonsai-icon
+          Categories=Utility;Development;
+          Terminal=false
+          EOF
           tar -czf BonsAI-linux-x64.tar.gz -C dist BonsAI
       - uses: actions/upload-artifact@v4
         with:

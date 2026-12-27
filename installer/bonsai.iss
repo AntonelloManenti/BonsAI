@@ -31,11 +31,11 @@ PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=..\dist\installer
 OutputBaseFilename=BonsAI-Setup
-SetupIconFile=..\assets\brand\bonsai.ico
+SetupIconFile=..\assets\brand\bonsai-icon.ico
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-UninstallDisplayIcon={app}\{#MyAppExeName}
+UninstallDisplayIcon={app}\{#MyAppExeName},0
 ShowLanguageDialog=yes
 ; Smooth in-place upgrade: automatically close running BonsAI.exe instances
 CloseApplications=yes
@@ -75,8 +75,8 @@ Source: "..\theme\i18n\ko.json"; DestDir: "{localappdata}\BonsAI\i18n"; Flags: i
 Source: "..\theme\i18n\hi.json"; DestDir: "{localappdata}\BonsAI\i18n"; Flags: ignoreversion; Check: IsSelectedLang('hi')
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
 ; Interactive finish-page option to launch BonsAI immediately

@@ -72,6 +72,22 @@ class LocalBackend:
             self._thread.join(timeout=3.0)
 
 
+def _resolve_app_icon() -> str | None:
+    """Resolve the official platform app icon for pywebview window and taskbar."""
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    brand = base / "assets" / "brand"
+    if sys.platform == "win32":
+        candidates = (brand / "bonsai-icon.ico", brand / "bonsai-icon-512.png")
+    elif sys.platform == "darwin":
+        candidates = (brand / "bonsai-icon.icns", brand / "bonsai-icon-512.png")
+    else:
+        candidates = (brand / "bonsai-icon-512.png", brand / "bonsai-icon-1024.png")
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
 def _run_desktop(port: int | None = None) -> int:
     import webview
 
@@ -95,7 +111,7 @@ def _run_desktop(port: int | None = None) -> int:
 
         # Prefer WebView2 on Windows and WKWebView on macOS when available
         gui = "edgechromium" if sys.platform == "win32" else ("cocoa" if sys.platform == "darwin" else None)
-        webview.start(gui=gui, debug=False)
+        webview.start(gui=gui, debug=False, icon=_resolve_app_icon())
     finally:
         backend.stop()
     return 0
