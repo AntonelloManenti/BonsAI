@@ -61,10 +61,16 @@ Mantieni rigorosamente separati:
 - **Installer Windows `.exe` e Auto-Updater obbligatori ad ogni rilascio (vincolante):**
   - Ogni rilascio stabile o beta su GitHub Actions deve **sempre** compilare via Inno Setup e allegare come asset principale l'installer singolo **`BonsAI-Setup.exe`** (`installer/bonsai.iss`), non limitandosi mai al solo `.zip`.
   - `README.md` e `README_ITA.md` devono **sempre** puntare al download diretto dell'installer (`/releases/latest/download/BonsAI-Setup.exe`), mai alla semplice pagina delle release.
+  - I blocchi **Ultima Versione Stabile (`Latest`)** / **Ultima Versione Beta (`Pre-release`)** e i link diretti nei due README vanno aggiornati **in occasione dei rilasci** (beta o stabili), non ad ogni singolo commit locale su `dev`.
   - L'installer resta multilingua (Inglese + lingue dell'app supportate da Inno Setup) e salva la lingua scelta in `settings.json` per il primo avvio.
   - Il modulo `bonsai/updater.py` deve rimanere parte integrante dell'app, leggere sempre versione e canale da `version.json` (zero versioni hardcodate), controllare automaticamente **sia all'avvio sia ogni 4 ore** mentre l'app è aperta, e mantenere il pulsante manuale **"Controlla aggiornamenti"**, il disclaimer nuova versione, la barra di avanzamento e i pulsanti **`Aggiorna ora` / `Ricordamelo dopo` / `Salta questa versione`**.
 - Al termine di ogni task completato, aggiorna `docs/ROADMAP.md` (spunte delle fasi e sezione `## Registro stato sessioni`) e `PROJECT_MAP.md` se cambiano file o cartelle.
 - **Commit, push, versionamento e rilascio (vincolante):** per qualsiasi operazione Git, commit, push, beta pre-release, rilascio stabile, hotfix o allineamento `dev`/`main`, attiva e segui esclusivamente la skill **`git-release-workflow`** ([`.agents/skills/git-release-workflow/SKILL.md`](.agents/skills/git-release-workflow/SKILL.md)) come unica fonte di verità. Per i controlli qualità specifici di BonsAI prima di un rilascio (test, `version.json`, `BonsAI-Setup.exe`, `updater.py`, docs), consulta [`docs/skills/release_protocol.md`](docs/skills/release_protocol.md).
+
+## Efficienza e risparmio token
+- **Lettura mirata:** leggi solo file e sezioni strettamente necessari partendo da `PROJECT_MAP.md` (≤ 120 righe).
+- **Modifiche chirurgiche:** usa patch/diff mirati evitando di riscrivere file interi se bastano poche righe.
+- **Output sintetico:** riporta solo il riepilogo essenziale (file modificati, cosa è cambiato, eventuali errori), senza stampare interi file o log verbosi se non richiesti.
 
 ## Trigger "Stato progetto / Ripresa"
 Se l'utente chiede a che punto siamo, cosa manca o come riprendere, rispondi in **sola lettura** basandoti su `docs/ROADMAP.md`, `PROJECT_MAP.md` e `git status`, senza modificare alcun file.
