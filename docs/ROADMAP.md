@@ -207,3 +207,9 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Exposed `GET /api/app-info` and `auto_check_updates` persistence in `bonsai/server.py`; added dynamic favicon, header **`BETA • vX.Y.Z-beta.N`** badge pill, `settings.svg` icon, and **`Impostazioni`** modal (version/channel, auto-update toggle, manual check, update/skip actions, GitHub repo/releases links).
   - Updated `PROJECT_MAP.md` and `docs/ROADMAP.md`.
 - **Next step:** Review changes and confirm local commit on `dev` (`Sì` / `No` / `Altro`).
+
+### 2026-12-27 — Session 22 (Canonical 7-Section README Rules & EN/IT Sync)
+- **Changes made:**
+  - Unified the canonical 7-section README composition rules in `AGENTS.md` and `docs/skills/release_protocol.md` (no changes to `git-release-workflow` triggers).
+  - Aligned `README.md` (English) and `README_ITA.md` (Italian) strictly to the 7 sections, including protected hero/preview images, split Stable/Beta download blocks (side-by-side install notes), zero `Mestolo` mentions, and updated `Current Status`.
+- **Next step:** Review changes and confirm local commit on `dev` (`Sì` / `No` / `Altro`).

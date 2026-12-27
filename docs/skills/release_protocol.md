@@ -35,11 +35,19 @@ Repository ufficiale: [AntonelloManenti/BonsAI](https://github.com/AntonelloMane
 ## 3. Documentazione da aggiornare al rilascio
 
 In occasione di ogni **beta pre-release** o **release stabile** (non obbligatorio per ogni singolo commit locale di lavoro su `dev`):
-- **`README.md` (inglese) + `README_ITA.md` (italiano) — SEMPRE entrambi in parallelo:** aggiorna **solo** versione, badge, link diretti `/releases/latest/download/...` (Windows `BonsAI-Setup.exe`, macOS `BonsAI-<versione_stabile>.dmg`, Linux `BonsAI-linux-x64.tar.gz`, **mai** la pagina generica `/releases/latest`), link separato Beta (`Pre-release`) e sezione **`Current Status`**. **Non reintrodurre mai** riferimenti a `Mestolo 2011` né sezioni `Goal`, `Interface Architecture`, `Supported Languages`, `Design System` o `Running From Source`. Mantieni esatte le 7 sezioni e la sezione **Preview Board** (`docs/reference/preview-board.png`).
+- **`README.md` (inglese) + `README_ITA.md` (italiano) — SEMPRE entrambi sincronizzati con struttura fissa a 7 sezioni:**
+  1. Titolo `BonsAI` + sottotitolo `Small Models, Local Power: Your AI Manager` + switch lingua reciproco (`🇬🇧 English | [🇮🇹 Italiano](README_ITA.md)` / inverso).
+  2. Badge (versione da `version.json`, stato, piattaforme) + `assets/brand/bonsai-readme-hero.png` centrato (`width="320"`, **asset protetto: mai modificarlo**).
+  3. Introduzione breve per utenti non tecnici (**vietato** menzionare `Mestolo` o `Mestolo 2011`).
+  4. `Preview Board` con `docs/reference/preview-board.png` (**asset protetto: mai modificarlo**).
+  5. `Downloads` diviso in due sotto-blocchi (senza creare sezioni extra): **Stable Release (`Latest`)** (icona standard `Deep Moss`, pannello Impostazioni, link diretti `/releases/latest/download/...` per `BonsAI-Setup.exe` + nota `.zip`, `BonsAI-macos.dmg` e `BonsAI-linux-x64.tar.gz`) e **Beta Release (`Pre-release`)** (installazione affiancata alla Stabile, cartella dati/`AppId` separati, icona dedicata, badge `BETA`, Impostazioni sul canale beta, link diretto all'ultimo tag `-beta` es. `/releases/download/vX.Y.Z-beta.N/BonsAI-Beta-Setup.exe` oppure `/releases` se l'asset non è ancora pubblicato, `make_latest: false`).
+  6. `Documentation` (solo link rapidi a `docs/PRODUCT_SPEC.md`, `docs/DESIGN.md`, `docs/ROADMAP.md`, `CHANGELOG.md`, `PROJECT_MAP.md`).
+  7. `Current Status` (sintesi da `docs/ROADMAP.md`, inclusa nota su aggiornamenti automatici e uso affiancato Stabile/Beta).
+  - **Sezioni vietate:** `Goal`, `Interface Architecture`, `Supported Languages`, `Design System — BAI Proposal v2`, tabella colori Hex.
 - **`CHANGELOG.md`:** nuova intestazione `## [<versione>]` con data (`YYYY-MM-DD`), canale (`Beta` / `Stable`) e riepilogo sintetico in **inglese** (compatibile con l'estrazione automatica delle release notes CI).
-- **`docs/ROADMAP.md`:** spunte `[x]` effettivamente completate, stato delle fasi aggiornato e nuova voce in `## Registro stato sessioni` (data, modifiche, eventuali problemi aperti, prossimo step).
+- **`docs/ROADMAP.md`:** spunte `[x]` effettivamente completate, stato delle fasi aggiornato e nuova voce in `## Session Status Log` (data, modifiche, eventuali problemi aperti, prossimo step).
 - **`PROJECT_MAP.md`:** aggiorna se sono stati aggiunti, spostati o rimossi file/cartelle, mantenendolo **≤ 120 righe**.
-- **Lingua & i18n:** codice, commenti, docstring, log tecnici, commit e changelog sempre in **inglese**; installer/setup e app condividono gli stessi codici lingua BCP-47 (`en` default/fallback) e il passaggio lingua Setup → App tramite `settings.json`.
+- **Lingua & i18n:** codice, commenti, docstring, log tecnici, commit, changelog e documentazione interna sempre in **inglese**; installer/setup e app condividono gli stessi codici lingua BCP-47 (`en` default/fallback) e il passaggio lingua Setup → App tramite `settings.json`.
 
 ---
 
