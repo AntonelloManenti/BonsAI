@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.11-beta.1] — 2026-12-27 *(Beta)*
+### Changed
+- Opened beta cycle on `dev` aligned with stable `v0.2.10` (builds side-by-side `BonsAI Beta` with `BonsAI-Beta-Setup.exe` and Terracotta Clay icon).
+
 ## [0.2.10] — 2026-12-27 *(Stable)*
 ### Added
 - **Side-by-side Stable/Beta isolation (`bonsai/identity.py`):** separate app name (`BonsAI Beta`), window title, bundle ID, `AppId`, `BonsAI-Beta-Setup.exe` installer, and user data folders (`BonsAI` vs `BonsAI-Beta` / `.bonsai-beta`) across Windows, macOS, and Linux.
