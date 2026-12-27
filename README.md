@@ -4,7 +4,7 @@
 
 🇬🇧 English | [🇮🇹 Italiano](README_ITA.md)
 
-![Version](https://img.shields.io/badge/version-0.2.11-142E1F)
+![Version](https://img.shields.io/badge/version-0.2.12--beta.1-142E1F)
 ![Status](https://img.shields.io/badge/status-active-93A689)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-D64033)
 
@@ -46,6 +46,6 @@ Can be **installed side-by-side with the Stable version** — separate data dire
 
 ## Current Status
 
-- **Current version (`version.json`):** `0.2.11` (`stable` on `main`)
-- **Latest beta pre-release:** `0.2.12-beta.1` (on `dev`)
+- **Current version (`version.json`):** `0.2.12-beta.1` (`beta` on `dev`)
+- **Latest stable release:** `0.2.11` (on `main`)
 - **Highlights:** Phases 0–5 completed — native `pywebview` desktop app, real hardware/runtime detection, local chat, offline SQLite catalog, Option 1 Swiss-Botanical tokens and `currentColor` icon system, **automatic and manual in-app updates** (startup + every 4 hours), **side-by-side Stable and Beta installations** with isolated data/icons, and tag-only multi-platform CI/CD (`Windows`, `macOS`, `Linux`).

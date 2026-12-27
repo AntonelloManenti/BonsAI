@@ -1,6 +1,6 @@
 {
-  "version": "0.2.11",
-  "channel": "stable",
+  "version": "0.2.12-beta.1",
+  "channel": "beta",
   "min_required_version": "0.2.0",
   "schema_version": 1,
   "updated_at": "2026-12-27"

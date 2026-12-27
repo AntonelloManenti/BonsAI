@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.12-beta.1] — 2026-12-27 *(Beta)*
+### Changed
+- Opened beta cycle on `dev` aligned with stable `v0.2.11` (includes channel-aware auto-updater and one-click OS updates).
+
 ## [0.2.11] — 2026-12-27 *(Stable)*
 ### Fixed
 - **Channel-aware auto-updater (`bonsai/updater.py`):** `_select_asset()` now matches both Stable and Beta release assets across Windows (`BonsAI-Setup.exe` / `BonsAI-Beta-Setup.exe`), macOS (`.dmg`), and Linux (`.tar.gz`).
