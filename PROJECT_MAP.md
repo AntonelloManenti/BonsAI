@@ -1,89 +1,95 @@
 # BonsAI — Project Map
 
-Mappa essenziale di file, cartelle e responsabilità (mantenere ≤ 120 righe).
+Essential map of files, folders, and responsibilities (keep ≤ 120 lines).
 
 ```text
 BonsAI/
-├── app.py                    # Entrypoint desktop nativo (pywebview + uvicorn su 127.0.0.1)
-├── bonsai.spec               # Spec PyInstaller cross-platform (.exe Windows / .app macOS)
-├── version.json              # Unica fonte di verità per versione e canale (SemVer)
-├── requirements.txt          # Dipendenze leggere (fastapi, uvicorn, psutil, httpx, pywebview)
+├── app.py                    # Native desktop entrypoint (pywebview + uvicorn on 127.0.0.1)
+├── bonsai.spec               # Cross-platform PyInstaller spec (Windows .exe / macOS .app)
+├── version.json              # Single source of truth for version and channel (SemVer)
+├── requirements.txt          # Lightweight dependencies (fastapi, uvicorn, psutil, httpx, pywebview)
 ├── installer/
-│   ├── bonsai.iss            # Script Inno Setup 6 -> BonsAI-Setup.exe (per-user, 11 lingue)
-│   └── languages/            # Traduzioni .isl aggiuntive (ChineseSimplified.isl, Hindi.isl)
+│   ├── bonsai.iss            # Inno Setup 6 script -> BonsAI-Setup.exe (per-user, 11 languages)
+│   └── languages/            # Extra .isl translations (ChineseSimplified.isl, Hindi.isl)
 ├── packaging/
-│   ├── build.py              # Script build cross-platform con PyInstaller
+│   ├── build.py              # Cross-platform build script using PyInstaller
 │   ├── windows/
-│   │   └── bonsai_installer.iss  # Script installer legacy (sostituito da installer/bonsai.iss)
+│   │   └── bonsai_installer.iss  # Legacy installer script (replaced by installer/bonsai.iss)
 │   └── macos/
-│       └── build_dmg.sh      # Script creazione .dmg per macOS
+│       └── build_dmg.sh      # macOS .dmg packaging script
 ├── .github/workflows/
-│   └── release.yml           # CI/CD GitHub Actions (Windows, macOS .dmg, Linux)
+│   └── release.yml           # GitHub Actions CI/CD (Windows, macOS .dmg, Linux)
 ├── .agents/skills/
 │   └── git-release-workflow/
-│       └── SKILL.md          # Skill unica per workflow Git, commit, push e rilascio
-├── AGENTS.md                 # Regole operative vincolanti per le sessioni di sviluppo
-├── CHANGELOG.md              # Registro modifiche e versioni (SemVer)
-├── PROJECT_MAP.md            # Questa mappa compatta del repository
-├── README.md                 # Scheda sintetica del progetto (Inglese, default GitHub)
-├── README_ITA.md             # Traduzione fedele sincronizzata in Italiano
-├── index.html                # Shell UI vanilla (Barra di Stato + 2 sezioni + Brand Kit Check)
+│       └── SKILL.md          # Single skill for Git workflow, commits, pushes, and releases
+├── AGENTS.md                 # Binding operational rules for development sessions
+├── CHANGELOG.md              # Change and version log (SemVer)
+├── PROJECT_MAP.md            # This compact repository map
+├── README.md                 # Concise project overview (English, GitHub default)
+├── README_ITA.md             # Synchronized faithful Italian translation
+├── index.html                # Vanilla UI shell (Status Bar + 2 sections + Brand Kit Check)
 ├── bonsai/
-│   ├── __init__.py           # Versione pacchetto
-│   ├── server.py             # Backend FastAPI (statici + API hardware, modelli, advisor, catalogo)
-│   ├── advisor.py            # Logica deterministica task × quantizzazione × RAM × motore
-│   ├── catalog.py            # Catalogo open-source, cache SQLite offline, sync e compatibilità
-│   ├── settings.py           # Persistenza settings.json (lingua, skip, cartelle scansione)
-│   ├── scanner.py            # Scanner 5 categorie + cache SQLite offline + key check safe
-│   ├── i18n_manager.py       # Lingue opzionali (en default, download on-demand da GitHub)
-│   ├── updater.py            # Controllo/download aggiornamenti GitHub Releases + SemVer
-│   ├── adapters/             # Connettori isolati per Ollama, LM Studio, llama.cpp, colibri
-│   │   ├── __init__.py       # Registry adapter + compute_uninstall_impact (alert a cascata)
-│   │   ├── base.py           # Interfaccia BaseRuntimeAdapter, InstalledItem, ActionResult
-│   │   ├── ollama.py         # Adapter Ollama (/api/tags, /api/generate keep_alive=0, ollama rm)
-│   │   ├── lmstudio.py       # Adapter LM Studio (processi + modelli GGUF locali)
-│   │   ├── llamacpp.py       # Adapter llama.cpp (eseguibili standalone + GGUF locali)
-│   │   └── colibri.py        # Adapter colibri (rilevamento processo e arresto idempotente)
+│   ├── __init__.py           # Package version
+│   ├── server.py             # FastAPI backend (static files + hardware, models, advisor, catalog APIs)
+│   ├── advisor.py            # Deterministic task × quantization × RAM × engine logic
+│   ├── catalog.py            # Open-source catalog, offline SQLite cache, sync, and compatibility
+│   ├── settings.py           # settings.json persistence (language, skipped_version, scan dirs)
+│   ├── scanner.py            # 5-category scanner + offline SQLite cache + safe key check
+│   ├── i18n_manager.py       # Optional languages (en default, on-demand download from GitHub)
+│   ├── updater.py            # GitHub Releases update check/download + SemVer
+│   ├── adapters/             # Isolated connectors for Ollama, LM Studio, llama.cpp, colibri
+│   │   ├── __init__.py       # Adapter registry + compute_uninstall_impact (cascading alerts)
+│   │   ├── base.py           # BaseRuntimeAdapter interface, InstalledItem, ActionResult
+│   │   ├── ollama.py         # Ollama adapter (/api/tags, /api/generate keep_alive=0, ollama rm)
+│   │   ├── lmstudio.py       # LM Studio adapter (processes + local GGUF models)
+│   │   ├── llamacpp.py       # llama.cpp adapter (standalone binaries + local GGUFs)
+│   │   └── colibri.py        # colibri adapter (process detection and idempotent stop)
 │   ├── hardware/
-│   │   ├── __init__.py       # Facade cross-platform (get_hardware_profile, get_status_snapshot)
-│   │   ├── models.py         # Dataclass tipizzate hardware/stato/servizi
-│   │   ├── common.py         # Helper psutil (RAM, disco, conteggio core)
-│   │   ├── win32.py          # Helper Windows (CPU winreg, AVX2/NEON ctypes, GPU CIM + fallback)
-│   │   └── darwin.py         # Helper macOS (sysctl CPU/AVX2/NEON, system_profiler GPU + fallback)
+│   │   ├── __init__.py       # Cross-platform facade (get_hardware_profile, get_status_snapshot)
+│   │   ├── models.py         # Typed dataclasses for hardware/status/services
+│   │   ├── common.py         # psutil helpers (RAM, disk, core count)
+│   │   ├── win32.py          # Windows helpers (winreg CPU, ctypes AVX2/NEON, CIM GPU + fallback)
+│   │   └── darwin.py         # macOS helpers (sysctl CPU/AVX2/NEON, system_profiler GPU + fallback)
 │   └── services/
 │       ├── __init__.py
-│       └── monitor.py        # Monitor processi (match sicuro su nome) + Ollama /api/ps
+│       └── monitor.py        # Process monitor (safe name match) + Ollama /api/ps
 ├── tests/
-│   ├── test_hardware.py      # Test unitari layer hardware e fallback GPU
-│   ├── test_adapters.py      # Test unitari adapter, alert a cascata e advisor
-│   ├── test_catalog.py       # Test unitari catalogo SQLite e compatibilità
-│   ├── test_settings.py      # Test unitari settings.json e fallback lingua en
-│   ├── test_i18n_manager.py  # Test unitari lingue opzionali e download/fallback en
-│   ├── test_scanner.py       # Test unitari scanner 5 categorie, LM Studio e Ollama offline
-│   └── test_updater.py       # Test unitari SemVer, canali, skip e endpoint updater
+│   ├── test_hardware.py      # Unit tests for hardware layer and GPU fallback
+│   ├── test_adapters.py      # Unit tests for adapters, cascading alerts, and advisor
+│   ├── test_catalog.py       # Unit tests for SQLite catalog and compatibility
+│   ├── test_settings.py      # Unit tests for settings.json and en language fallback
+│   ├── test_i18n_manager.py  # Unit tests for optional languages and on-demand download
+│   ├── test_scanner.py       # Unit tests for 5-category scanner, LM Studio, and offline Ollama
+│   └── test_updater.py       # Unit tests for SemVer, channels, skip, and updater endpoints
 ├── docs/
-│   ├── PRODUCT_SPEC.md       # Unica fonte di verità: specifiche di prodotto e architettura
-│   ├── DESIGN.md             # Design System BAI Proposal v2, token, contrasti e regole loghi
-│   ├── ROADMAP.md            # Roadmap modulare (Fasi 0–5) e Registro stato sessioni
+│   ├── PRODUCT_SPEC.md       # Single source of truth: product specification and architecture
+│   ├── DESIGN.md             # BAI Proposal v2 Design System, tokens, contrast, and logo rules
+│   ├── ROADMAP.md            # Modular roadmap (Phases 0–5) and Session Status Log
 │   ├── skills/
-│   │   └── release_protocol.md  # Checklist pre-rilascio specifica di BonsAI (senza trigger Git)
+│   │   └── release_protocol.md  # BonsAI-specific pre-release checklist (no Git triggers)
 │   └── reference/
-│       ├── preview-board.png     # Preview Board dell'app mostrata nei due README
-│       └── brand-board-v2.jpeg   # Tavola storica di riferimento visivo BAI Proposal v2
+│       ├── preview-board.png     # App Preview Board displayed in both READMEs
+│       └── brand-board-v2.jpeg   # Historical visual reference board BAI Proposal v2
 ├── theme/
-│   ├── tokens.css            # Variabili CSS centralizzate (colori, font, spazi, bordi, raggi)
-│   ├── app.css               # Stili editoriali UI (usa solo tokens.css)
-│   ├── app.js                # Logica UI vanilla collegata alle API reali (+ fallback statico)
-│   ├── i18n.js               # Gestore multilingua leggero (11 lingue + RTL arabo)
-│   └── i18n/                 # Dizionari JSON: it, en, es, fr, de, pt, ar, zh, ja, ko, hi
+│   ├── tokens.css            # Centralized CSS variables (colors, fonts, spacing, borders, radii)
+│   ├── app.css               # Editorial UI styles (uses tokens.css only)
+│   ├── app.js                # Vanilla UI logic wired to live APIs (+ static fallback)
+│   ├── i18n.js               # Lightweight multilingual manager (11 languages + Arabic RTL)
+│   └── i18n/                 # JSON dictionaries: it, en, es, fr, de, pt, ar, zh, ja, ko, hi
 └── assets/
     ├── brand/
-    │   ├── bai-monogram.svg  # Monogramma tipografico puro BAI (#142E1F)
-    │   ├── bonsai-mark.svg   # Silhouette bonsai con chiome nervate e vaso (#142E1F)
-    │   └── bonsai-seal.svg   # Sigillo circolare BAI • LOCAL AI • SMALL MODELS
-    └── icons/                # 7 icone SVG line-art (scissors, chip-ram, lock-offline, ...)
+    │   ├── bai-monogram.svg     # Pure typographic BAI monogram (#142E1F)
+    │   ├── bonsai-mark.svg      # Bonsai silhouette with veined foliage and pot (#142E1F)
+    │   ├── bonsai-seal.svg      # Circular seal BAI • LOCAL AI • SMALL MODELS (legacy)
+    │   ├── bonsai-readme-hero.png # Protected README hero illustration (full color)
+    │   ├── bonsai-site-logo.png   # Protected monochrome site/app logo (CSS-mask adaptive)
+    │   ├── bonsai-icon-1024.png # Official app icon (transparent 1024×1024 PNG)
+    │   ├── bonsai-icon-512.png  # Official app icon (transparent 512×512 PNG, Linux/favicon)
+    │   ├── bonsai-icon.ico      # Official Windows multi-size icon (16–256 px)
+    │   └── bonsai-icon.icns     # Official macOS app/DMG icon
+    └── icons/                  # 7 line-art SVG icons (scissors, chip-ram, lock-offline, ...)
 ```
 
-## Output build (non versionato)
+## Build Output (not versioned)
 
-- `dist/BonsAI/BonsAI.exe` — Applicazione desktop nativa Windows generata da `PyInstaller` (`32.9 MB` totali).
+- `dist/BonsAI/BonsAI.exe` — Native Windows desktop app generated by `PyInstaller` (`32.9 MB` total).
