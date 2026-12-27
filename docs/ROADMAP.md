@@ -213,3 +213,10 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Unified the canonical 7-section README composition rules in `AGENTS.md` and `docs/skills/release_protocol.md` (no changes to `git-release-workflow` triggers).
   - Aligned `README.md` (English) and `README_ITA.md` (Italian) strictly to the 7 sections, including protected hero/preview images, split Stable/Beta download blocks (side-by-side install notes), zero `Mestolo` mentions, and updated `Current Status`.
 - **Next step:** Review changes and confirm local commit on `dev` (`Sì` / `No` / `Altro`).
+
+### 2026-12-27 — Session 23 (Channel-Aware Auto-Updater & One-Click OS Updates)
+- **Changes made:**
+  - Fixed root cause in `bonsai/updater.py`: `_select_asset()` now accepts `channel` and matches beta assets (`BonsAI-Beta-Setup.exe`, `BonsAI-Beta-*.dmg`, `BonsAI-Beta-*.tar.gz`) with clean fallbacks instead of only looking for stable names.
+  - Upgraded `start_download_and_install()` to stream-download with real progress on **all 3 OS**: Windows launches detached Inno Setup (`/SILENT /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS`) and exits cleanly; macOS saves to `~/Downloads` and opens the `.dmg` (`open`); Linux saves to `~/Downloads` and opens the folder (`xdg-open`).
+  - Updated `theme/app.js` to show real progress (`Scaricamento aggiornamento… X%`) and OS-specific completion messages, hiding the yellow manual download fallback unless an actual network/permission error occurs.
+- **Next step:** Commit and release `v0.2.11-beta.2` (and/or `v0.2.11`) after user confirmation.

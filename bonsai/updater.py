@@ -28,9 +28,12 @@ GITHUB_RELEASES_API = f"https://api.github.com/repos/{GITHUB_REPO}/releases"
 CHECK_TIMEOUT_S = 8.0
 DOWNLOAD_TIMEOUT_S = 180.0
 INSTALLER_ASSET_WIN = "BonsAI-Setup.exe"
+INSTALLER_ASSET_WIN_BETA = "BonsAI-Beta-Setup.exe"
 LEGACY_ASSET_WIN = "BonsAI-windows-x64.zip"
 ASSET_MACOS = "BonsAI-macos.dmg"
+ASSET_MACOS_BETA = "BonsAI-Beta-macos.dmg"
 ASSET_LINUX = "BonsAI-linux-x64.tar.gz"
+ASSET_LINUX_BETA = "BonsAI-Beta-linux-x64.tar.gz"
 
 _SEMVER_RE = re.compile(
     r"^[vV]?(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)"
@@ -141,8 +144,13 @@ def load_version_info(path: Path | None = None) -> dict[str, str]:
     return info
 
 
-def _select_asset(assets: list[dict[str, Any]], platform: str = sys.platform) -> tuple[str, str]:
-    """Pick the best downloadable release asset for the current operating system."""
+def _select_asset(
+    assets: list[dict[str, Any]],
+    platform: str = sys.platform,
+    channel: str = "stable",
+) -> tuple[str, str]:
+    """Pick the best downloadable release asset for the current OS and channel."""
+    is_beta = str(channel).strip().lower() == "beta"
     by_name: dict[str, str] = {}
     for asset in assets:
         if not isinstance(asset, dict):
@@ -152,17 +160,69 @@ def _select_asset(assets: list[dict[str, Any]], platform: str = sys.platform) ->
         if name and url:
             by_name[name] = url
 
+    def _first_match(predicate: Callable[[str], bool]) -> tuple[str, str]:
+        for name, url in by_name.items():
+            if predicate(name.lower()):
+                return name, url
+        return "", ""
+
     if platform == "win32":
-        if INSTALLER_ASSET_WIN in by_name:
-            return INSTALLER_ASSET_WIN, by_name[INSTALLER_ASSET_WIN]
-        if LEGACY_ASSET_WIN in by_name:
-            return LEGACY_ASSET_WIN, by_name[LEGACY_ASSET_WIN]
+        if is_beta:
+            for exact in (INSTALLER_ASSET_WIN_BETA, INSTALLER_ASSET_WIN):
+                if exact in by_name:
+                    return exact, by_name[exact]
+            hit = _first_match(lambda n: n.endswith(".exe") and "beta" in n)
+            if hit[0]:
+                return hit
+            hit = _first_match(lambda n: n.endswith("setup.exe"))
+            if hit[0]:
+                return hit
+        else:
+            if INSTALLER_ASSET_WIN in by_name:
+                return INSTALLER_ASSET_WIN, by_name[INSTALLER_ASSET_WIN]
+            hit = _first_match(lambda n: n.endswith("setup.exe") and "beta" not in n)
+            if hit[0]:
+                return hit
+            if LEGACY_ASSET_WIN in by_name:
+                return LEGACY_ASSET_WIN, by_name[LEGACY_ASSET_WIN]
     elif platform == "darwin":
-        if ASSET_MACOS in by_name:
-            return ASSET_MACOS, by_name[ASSET_MACOS]
+        if is_beta:
+            if ASSET_MACOS_BETA in by_name:
+                return ASSET_MACOS_BETA, by_name[ASSET_MACOS_BETA]
+            hit = _first_match(lambda n: n.endswith(".dmg") and "beta" in n)
+            if hit[0]:
+                return hit
+            hit = _first_match(lambda n: n.endswith(".dmg"))
+            if hit[0]:
+                return hit
+        else:
+            if ASSET_MACOS in by_name:
+                return ASSET_MACOS, by_name[ASSET_MACOS]
+            hit = _first_match(lambda n: n.endswith(".dmg") and "beta" not in n)
+            if hit[0]:
+                return hit
+            hit = _first_match(lambda n: n.endswith(".dmg"))
+            if hit[0]:
+                return hit
     else:
-        if ASSET_LINUX in by_name:
-            return ASSET_LINUX, by_name[ASSET_LINUX]
+        if is_beta:
+            if ASSET_LINUX_BETA in by_name:
+                return ASSET_LINUX_BETA, by_name[ASSET_LINUX_BETA]
+            hit = _first_match(lambda n: n.endswith(".tar.gz") and "beta" in n)
+            if hit[0]:
+                return hit
+            hit = _first_match(lambda n: n.endswith(".tar.gz"))
+            if hit[0]:
+                return hit
+        else:
+            if ASSET_LINUX in by_name:
+                return ASSET_LINUX, by_name[ASSET_LINUX]
+            hit = _first_match(lambda n: n.endswith(".tar.gz") and "beta" not in n)
+            if hit[0]:
+                return hit
+            hit = _first_match(lambda n: n.endswith(".tar.gz"))
+            if hit[0]:
+                return hit
 
     return "", ""
 
@@ -241,7 +301,7 @@ def select_latest_release(
     is_skipped = bool(clean_skipped) and best_version == clean_skipped
 
     assets = best_release.get("assets") if isinstance(best_release.get("assets"), list) else []
-    asset_name, download_url = _select_asset(assets, platform=platform)
+    asset_name, download_url = _select_asset(assets, platform=platform, channel=normalized_channel)
     if not download_url:
         download_url = str(best_release.get("html_url") or "")
 
@@ -271,6 +331,7 @@ class UpdateManager:
             "latest_version": "",
             "asset_name": "",
             "download_url": "",
+            "message": "",
             "error": "",
             "fallback_required": False,
         }
@@ -395,11 +456,9 @@ class UpdateManager:
 
         args = [
             str(installer_path),
-            "/VERYSILENT",
-            "/SUPPRESSMSGBOXES",
-            "/NORESTART",
+            "/SILENT",
             "/CLOSEAPPLICATIONS",
-            "/launch=1",
+            "/RESTARTAPPLICATIONS",
         ]
         creationflags = 0
         for flag_name in ("DETACHED_PROCESS", "CREATE_NEW_PROCESS_GROUP"):
@@ -422,6 +481,21 @@ class UpdateManager:
 
         threading.Thread(target=_delayed_exit, name="bonsai-update-exit", daemon=True).start()
 
+    def _open_downloaded_asset(self, target_path: Path) -> str:
+        """Open the downloaded .dmg on macOS or containing Downloads folder on Linux."""
+        if sys.platform == "darwin":
+            try:
+                subprocess.Popen(["open", str(target_path)])
+            except OSError:
+                pass
+            return "Aggiornamento scaricato e aperto: trascina BonsAI nella cartella Applicazioni per completare."
+        # Linux: open the Downloads folder safely if xdg-open is available
+        try:
+            subprocess.Popen(["xdg-open", str(target_path.parent)])
+        except OSError:
+            pass
+        return "Pacchetto scaricato in Download. Estrai l'archivio per aggiornare BonsAI."
+
     def start_download_and_install(
         self,
         download_url: str | None = None,
@@ -443,43 +517,24 @@ class UpdateManager:
         url = (download_url or (self._last_check or {}).get("download_url") or "").strip()
         name = (asset_name or (self._last_check or {}).get("asset_name") or "").strip()
 
-        if not url:
+        if not url or not name:
             latest = self.check()
-            url = str(latest.get("download_url") or "")
-            name = str(latest.get("asset_name") or "")
+            url = str(latest.get("download_url") or url)
+            name = str(latest.get("asset_name") or name)
 
-        if not url:
-            self._set_state(status="error", error="No download URL available for this release.")
+        if not url or not name:
+            msg = "Nessun asset compatibile trovato per questo sistema operativo."
+            self._set_state(status="error", error=msg, message=msg, fallback_required=True)
             return {
                 "ok": False,
                 "started": False,
                 "status": "error",
-                "message": "No download URL available.",
-                "download_url": "",
-                "fallback_required": True,
-            }
-
-        # Non-Windows or non-installer asset: return direct download fallback cleanly
-        if sys.platform != "win32" or not name.lower().endswith(".exe"):
-            self._set_state(
-                status="ready",
-                progress=100,
-                asset_name=name,
-                download_url=url,
-                fallback_required=True,
-                error="",
-            )
-            return {
-                "ok": True,
-                "started": False,
-                "status": "ready",
-                "message": "Direct download link ready.",
+                "message": msg,
                 "download_url": url,
-                "asset_name": name,
                 "fallback_required": True,
             }
 
-        safe_name = Path(name or INSTALLER_ASSET_WIN).name
+        safe_name = Path(name).name
         self._set_state(
             status="downloading",
             progress=0,
@@ -487,21 +542,43 @@ class UpdateManager:
             total_bytes=0,
             asset_name=safe_name,
             download_url=url,
+            message="",
             error="",
             fallback_required=False,
         )
 
         def _worker() -> None:
             try:
-                tmp_dir = Path(tempfile.mkdtemp(prefix="bonsai-update-"))
-                installer_path = tmp_dir / safe_name
-                self._download_file(url, installer_path)
-                self._set_state(status="ready", progress=100, error="", fallback_required=False)
-                self._launch_installer_and_exit(installer_path, on_exit=on_exit)
+                if sys.platform == "win32" and safe_name.lower().endswith(".exe"):
+                    tmp_dir = Path(tempfile.mkdtemp(prefix="bonsai-update-"))
+                    target_path = tmp_dir / safe_name
+                    self._download_file(url, target_path)
+                    self._set_state(
+                        status="ready",
+                        progress=100,
+                        message="Download completato. BonsAI si riavvierà per completare l'aggiornamento.",
+                        error="",
+                        fallback_required=False,
+                    )
+                    self._launch_installer_and_exit(target_path, on_exit=on_exit)
+                else:
+                    downloads_dir = Path.home() / "Downloads"
+                    downloads_dir.mkdir(parents=True, exist_ok=True)
+                    target_path = downloads_dir / safe_name
+                    self._download_file(url, target_path)
+                    done_msg = self._open_downloaded_asset(target_path)
+                    self._set_state(
+                        status="completed",
+                        progress=100,
+                        message=done_msg,
+                        error="",
+                        fallback_required=False,
+                    )
             except Exception as exc:  # noqa: BLE001 - report clean fallback to UI
                 self._set_state(
                     status="error",
                     error=str(exc),
+                    message=str(exc),
                     download_url=url,
                     asset_name=safe_name,
                     fallback_required=True,

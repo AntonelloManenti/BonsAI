@@ -1053,21 +1053,29 @@
 
         if (st.status === 'downloading') {
           if (updateProgressText) {
-            updateProgressText.textContent = `${t('update.downloading', "Download dell'aggiornamento in corso…")} (${pct}%)`;
+            updateProgressText.textContent = `Scaricamento aggiornamento… ${pct}%`;
           }
+        } else if (st.status === 'completed') {
+          clearInterval(updatePollTimer);
+          if (updateFallbackWrap) updateFallbackWrap.style.display = 'none';
+          if (updateProgressText) {
+            updateProgressText.textContent = st.message
+              || 'Aggiornamento scaricato. Apri il file per completare.';
+          }
+          if (updateNowBtn) updateNowBtn.disabled = false;
         } else if (st.status === 'ready') {
           clearInterval(updatePollTimer);
           if (st.fallback_required) {
-            showUpdateFallback(st.download_url || fallbackUrl);
+            showUpdateFallback(st.download_url || fallbackUrl, st.error || st.message);
           } else if (updateProgressText) {
-            updateProgressText.textContent = t(
+            updateProgressText.textContent = st.message || t(
               'update.readyRestart',
               "Download completato. BonsAI si riavvierà per completare l'aggiornamento."
             );
           }
         } else if (st.status === 'error') {
           clearInterval(updatePollTimer);
-          showUpdateFallback(st.download_url || fallbackUrl, st.error);
+          showUpdateFallback(st.download_url || fallbackUrl, st.error || st.message);
         }
       } catch (_) {
         // Server likely shutting down to run the installer
