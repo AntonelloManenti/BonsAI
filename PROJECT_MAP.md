@@ -20,8 +20,8 @@ BonsAI/
 ├── .github/workflows/
 │   └── release.yml           # CI/CD GitHub Actions (Windows, macOS .dmg, Linux)
 ├── .agents/skills/
-│   └── release-protocol/
-│       └── SKILL.md          # Skill operativa per commit, versionamento e rilascio
+│   └── git-release-workflow/
+│       └── SKILL.md          # Skill unica per workflow Git, commit, push e rilascio
 ├── AGENTS.md                 # Regole operative vincolanti per le sessioni di sviluppo
 ├── CHANGELOG.md              # Registro modifiche e versioni (SemVer)
 ├── PROJECT_MAP.md            # Questa mappa compatta del repository
@@ -66,7 +66,7 @@ BonsAI/
 │   ├── DESIGN.md             # Design System BAI Proposal v2, token, contrasti e regole loghi
 │   ├── ROADMAP.md            # Roadmap modulare (Fasi 0–5) e Registro stato sessioni
 │   ├── skills/
-│   │   └── release_protocol.md  # Documento canonico completo release-protocol
+│   │   └── release_protocol.md  # Checklist pre-rilascio specifica di BonsAI (senza trigger Git)
 │   └── reference/
 │       ├── preview-board.png     # Preview Board dell'app mostrata nei due README
 │       └── brand-board-v2.jpeg   # Tavola storica di riferimento visivo BAI Proposal v2
