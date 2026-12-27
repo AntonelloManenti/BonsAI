@@ -87,7 +87,7 @@ BonsAI/
     │   ├── bonsai-icon-512.png  # Official app icon (transparent 512×512 PNG, Linux/favicon)
     │   ├── bonsai-icon.ico      # Official Windows multi-size icon (16–256 px)
     │   └── bonsai-icon.icns     # Official macOS app/DMG icon
-    └── icons/                  # 7 line-art SVG icons (scissors, chip-ram, lock-offline, ...)
+    └── icons/                   # 10 currentColor line-art SVGs + sprite.svg + icons.js registry
 ```
 
 ## Build Output (not versioned)

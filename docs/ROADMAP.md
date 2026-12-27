@@ -190,3 +190,11 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Replaced header, hero, and Brand Kit Check logos in `index.html` with `bonsai-site-logo.png` rendered via CSS `mask-image` / `-webkit-mask-image` in `theme/app.css` so its foreground color adapts automatically to theme CSS tokens (`--color-raw-parchment` on dark header, `--color-deep-moss` on light surfaces) with a transparent background.
   - Added permanent brand asset protection and automatic palette-adaptation rules to `AGENTS.md` and `docs/DESIGN.md`; updated `PROJECT_MAP.md`.
 - **Next step:** Review changes and commit locally on `dev` (no automatic commit/push performed).
+
+### 2026-12-27 — Session 20 (Option 1 Swiss-Botanical Editorial Token & Icon System)
+- **Changes made:**
+  - Reorganized `theme/tokens.css` as the single source of truth with Option 1 semantic tokens (`--bg-app`, `--bg-surface`, `--bg-surface-muted`, `--text-primary`, `--text-secondary`, `--border-color`, `--btn-primary-bg`, `--btn-secondary-bg`, `--badge-ok-bg`, `--badge-warn-bg`, `--badge-danger-bg`, `--font-display`, `--font-ui`, `--font-mono`, `--border-hairline`, `--radius-card/button/pill/window`, `--shadow-none/soft`, `--focus-ring`) plus backward-compatible aliases.
+  - Updated all 7 existing SVG icons in `assets/icons/` to `stroke="currentColor"` (`fill="none"`), added `leaf.svg`, `database.svg`, and `monitor.svg` (10 icons total), and created unified `assets/icons/sprite.svg` + `assets/icons/icons.js` registry.
+  - Updated `docs/DESIGN.md` (token reference, quick restyle guide, brand protection rules), `PROJECT_MAP.md`, and `docs/ROADMAP.md`.
+- **Open item:** User did not attach `design-board-v1.jpg` in this turn — awaiting file attachment to save at `docs/reference/design-board-v1.jpg`.
+- **Next step:** Review changes and confirm local commit on `dev` (`Sì` / `No` / `Altro`).

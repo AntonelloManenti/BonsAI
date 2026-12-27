@@ -1,74 +1,59 @@
-# BonsAI — Design System (`BAI Proposal v2`)
+# BonsAI — Design System (`Option 1: Swiss-Botanical Editorial`)
 
-Source of truth for the centralized design tokens implemented in [`theme/tokens.css`](../theme/tokens.css). Visual reference: [`docs/reference/brand-board-v2.jpeg`](reference/brand-board-v2.jpeg).
+Single source of truth for centralized design tokens implemented in [`theme/tokens.css`](../theme/tokens.css). Visual references: [`docs/reference/brand-board-v2.jpeg`](reference/brand-board-v2.jpeg) and `docs/reference/design-board-v1.jpg` *(pending attachment)*.
 
-> **Mission & Aesthetic Principle (non-negotiable):** BonsAI is designed for **non-technical users**. The aesthetic is editorial, botanical-Swiss, warm, and tactile — above all **simple, welcoming, and beginner-proof**: warm paper (`#F4F0E6`), crisp ink (`#181918`), deep moss green (`#142E1F`), terracotta (`#D64033`), and ochre (`#D99838`) accents. Zero technical jargon upfront, zero terminal/developer aesthetic, zero neon or startup gradients.
+> **Mission & Aesthetic Principle (non-negotiable):** BonsAI is designed for **non-technical users**. The aesthetic is Swiss-botanical editorial, warm, crisp, and tactile — above all **simple, welcoming, and beginner-proof**: warm parchment (`#F4F0E6`), crisp ink (`#181918`), deep moss green (`#142E1F`), terracotta (`#D64033`), aged sage (`#93A689`), and warm ochre (`#D99838`). Zero technical jargon upfront, zero terminal aesthetic, zero neon or startup gradients.
 >
 > **Exact Title and Subtitle (never modify):** `BonsAI` — `Small Models, Local Power: Your AI Manager`.
 
 ---
 
-## 1. Color Palette
+## 1. Centralized Token Architecture (`theme/tokens.css`)
 
-| CSS Token | Name | Hex | Primary Role |
-| :--- | :--- | :--- | :--- |
-| `--color-deep-moss` | Deep Moss | `#142E1F` | Primary, brand mark, header, active cards, selected states |
-| `--color-terracotta-clay` | Terracotta Clay | `#D64033` | Primary accent, call-to-action, primary buttons, destructive alerts, `Not suitable` badge |
-| `--color-raw-parchment` | Raw Parchment | `#F4F0E6` | Primary light background (warm paper effect) |
-| `--color-aged-sage` | Aged Sage | `#93A689` | Secondary, supporting surfaces, `Recommended` badge, charts |
-| `--color-ink-charcoal` | Ink Charcoal | `#181918` | Primary text, crisp editorial borders, icons |
-| `--color-warm-ochre` | Warm Ochre | `#D99838` | Secondary accent, `Borderline` warning, token metrics |
+All visual properties are centralized in [`theme/tokens.css`](../theme/tokens.css). **Zero hardcoded hex colors, fonts, or radii** are allowed outside `theme/tokens.css`.
 
-### Contrast Verification Notes (WCAG AA)
-- **Primary text (`#181918`) on `Raw Parchment` (`#F4F0E6`):** ~15.8:1 (AAA).
-- **`Raw Parchment` (`#F4F0E6`) text on `Deep Moss` (`#142E1F`):** ~13.4:1 (AAA).
-- **`Deep Moss` (`#142E1F`) text on `Aged Sage` (`#93A689`):** ~5.6:1 (AA).
-- **`Ink Charcoal` (`#181918`) text on `Warm Ochre` (`#D99838`):** ~7.7:1 (AAA). Avoid white text on `#D99838`.
-- **`Raw Parchment` (`#F4F0E6`) text on `Terracotta Clay` (`#D64033`):** ~4.1:1 — suitable for large/bold text and `14px+` bold buttons; for small text or high-readability links prefer `#D64033` borders with `#181918` or `#9E2B20` text (derived dark hover/focus variant).
-
-> Note on the reference brand board: the official canonical codes are exclusively those in `docs/PRODUCT_SPEC.md` and this table (`#142E1F`, `#D64033`, `#F4F0E6`, `#93A689`, `#181918`, `#D99838`).
-
----
-
-## 2. Typography
-
-| CSS Token | Family | Usage |
+### Core Brand Palette
+| CSS Token | Hex | Primary Role |
 | :--- | :--- | :--- |
-| `--font-serif` | `'Newsreader', 'Fraunces', Georgia, 'Palatino Linotype', serif` | `BonsAI` wordmark, `BAI` monogram, main headings |
-| `--font-sans` | `'Inter', 'Plus Jakarta Sans', 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif` | **Entire UI**, buttons, labels, cards, numbers, and body copy (with `tabular-nums`) |
-| `--font-mono-hidden` | `ui-monospace, Menlo, monospace` | **Forbidden in general UI**; allowed only inside optional *"Technical details"* panels |
+| `--color-deep-moss` | `#142E1F` | Primary, `BonsAI` wordmark, active headers, accents |
+| `--color-terracotta-clay` | `#D64033` | Primary CTA (`Use`), important/destructive actions, `Not suitable` badge |
+| `--color-raw-parchment` | `#F4F0E6` | Primary warm-paper background |
+| `--color-aged-sage` | `#93A689` | `Recommended` badge, supporting surfaces, active cards |
+| `--color-ink-charcoal` | `#181918` | Primary text, crisp editorial hairline borders, icons |
+| `--color-warm-ochre` | `#D99838` | `Borderline` badge, warnings, memory metrics |
 
-- **Type scale:** `--text-xs` (`0.72rem`), `--text-sm` (`0.8125rem`), `--text-base` (`0.9rem`), `--text-md` (`1rem`), `--text-lg` (`1.25rem`), `--text-xl` (`1.625rem`), `--text-2xl` (`2.25rem`).
-- **Line height:** `--leading-tight` (`1.15`) for headings, `--leading-normal` (`1.45`) for UI and descriptions.
-- **Tabular numerals:** `font-variant-numeric: tabular-nums` required on RAM, disk, size, and token-speed counters.
+### Semantic Tokens
+| Category | Tokens |
+| :--- | :--- |
+| **Surfaces & Text** | `--bg-app`, `--bg-surface`, `--bg-surface-muted`, `--bg-surface-hover`, `--text-primary`, `--text-secondary` |
+| **Borders & Depth** | `--border-color`, `--border-hairline` (`1px solid var(--border-color)`), `--border-strong`, `--shadow-none`, `--shadow-soft`, `--shadow-offset-sm/md` |
+| **Buttons & Badges** | `--btn-primary-bg`, `--btn-primary-hover`, `--btn-secondary-bg`, `--btn-moss-hover`, `--badge-ok-bg`, `--badge-warn-bg`, `--badge-danger-bg` |
+| **Typography** | `--font-display` (`Newsreader` / `Fraunces` / `Georgia`), `--font-ui` (`Inter` / system sans), `--font-mono` (hidden *"Technical details"* only), `--text-xs` … `--text-2xl`, `--weight-regular/medium/semibold/bold`, `--leading-tight/normal` |
+| **Geometry & Motion** | `--space-1` … `--space-10` (4px base), `--radius-card`, `--radius-button`, `--radius-pill`, `--radius-window`, `--transition-fast`, `--focus-ring` |
 
----
-
-## 3. Spacing, Borders, and Radii
-
-- **Spacing scale (4px base):** `--space-1` (`4px`), `--space-2` (`8px`), `--space-3` (`12px`), `--space-4` (`16px`), `--space-5` (`20px`), `--space-6` (`24px`), `--space-8` (`32px`), `--space-10` (`40px`).
-- **Crisp editorial borders:** `--border-thin: 1px solid var(--color-ink-charcoal)`, `--border-strong: 2px solid var(--color-ink-charcoal)`, `--border-moss: 1px solid var(--color-deep-moss)`.
-- **Restrained radii:** `--radius-none: 0px`, `--radius-sm: 2px`, `--radius-md: 4px`, `--radius-pill: 999px` (status chips/compact badges only).
-- **Tactile depth (no neon blur):** optional rigid editorial offset shadow `--shadow-offset: 3px 3px 0 var(--color-ink-charcoal)` on active cards or modals only.
-
----
-
-## 4. Interactive States (Hover / Focus / Active / Disabled)
-
-- **Hover:** subtle surface color shift (`#EAE3D2` / `#E3DAC5` for neutral cards, darker `#B83226` for terracotta CTAs, `#0F2318` for Deep Moss primaries).
-- **Focus visible:** crisp high-contrast outline `outline: 2px solid var(--color-terracotta-clay); outline-offset: 2px;` (never remove focus without an accessible alternative).
-- **Active:** `1px` downward tactile press translation on hard-bordered buttons.
-- **Disabled:** opacity `0.48`, cursor `not-allowed`, no shadow.
+### Contrast Verification (WCAG AA)
+- **`#181918` on `#F4F0E6`:** ~15.8:1 (AAA).
+- **`#F4F0E6` on `#142E1F`:** ~13.4:1 (AAA).
+- **`#142E1F` on `#93A689`:** ~5.6:1 (AA).
+- **`#181918` on `#D99838`:** ~7.7:1 (AAA). Avoid white text on `#D99838`.
+- **`#F4F0E6` on `#D64033`:** ~4.1:1 — use for bold `14px+` CTAs; for small text use `#181918` or `#B83226`.
 
 ---
 
-## 5. Brand Asset Protection & Logo Usage Rules (`assets/brand/`)
+## 2. How to Restyle BonsAI in Seconds
 
-1. **`bonsai-readme-hero.png`** — Official full-color hero bonsai illustration (`Bons / SMALL MODELS`, `AI / LOCAL POWER`). Displayed centered immediately below the badges in `README.md` and `README_ITA.md`.
-2. **`bonsai-site-logo.png`** — Official monochrome circular site/app logo (`SMALL MODELS • LOCAL POWER`) with transparent background. Used in the app header, hero, and Brand Kit Check tile.
-3. **`bai-monogram.svg`** — Pure serif `BAI` typographic monogram in `Deep Moss` (`#142E1F`). Use when a clean mark without twigs or botanical ornaments is needed.
-4. **`bonsai-mark.svg`** — Compact bonsai silhouette with veined foliage on a square geometric pot in `#142E1F`. Secondary decorative mark.
-5. **`bonsai-seal.svg`** — Legacy circular seal `BAI • LOCAL AI • SMALL MODELS`. Kept for reference.
+1. **Change palette:** edit the 6 `--color-*` tokens and semantic `--bg-*`/`--text-*`/`--badge-*` values in [`theme/tokens.css`](../theme/tokens.css). `assets/brand/bonsai-site-logo.png` recolors automatically via CSS `mask-image`.
+2. **Change typography:** edit `--font-display` and `--font-ui` (and `--text-*` scale) in `theme/tokens.css`.
+3. **Change borders, radii, or shadows:** edit `--border-hairline`, `--radius-card`, `--radius-button`, `--radius-pill`, `--radius-window`, and `--shadow-soft` in `theme/tokens.css`.
+4. **Swap or recolor icons:** update [`assets/icons/sprite.svg`](../assets/icons/sprite.svg) or [`assets/icons/icons.js`](../assets/icons/icons.js). All 10 line-art SVG icons (`scissors`, `chip-ram`, `cube-model`, `download`, `lock-offline`, `node-graph`, `trash`, `leaf`, `database`, `monitor`) use `stroke="currentColor"` (`fill="none"`) and inherit the active CSS palette automatically.
+
+---
+
+## 3. Brand Asset Protection & Logo Usage Rules (`assets/brand/`)
+
+1. **`bonsai-readme-hero.png`** — Official full-color hero bonsai illustration (`Bons / SMALL MODELS`, `AI / LOCAL POWER`). Displayed centered below the badges in `README.md` and `README_ITA.md`.
+2. **`bonsai-site-logo.png`** — Official monochrome circular site/app logo (`SMALL MODELS • LOCAL POWER`) with transparent background. Rendered via CSS `mask-image` in the app header, hero, and Brand Kit Check tile.
+3. **`bai-monogram.svg` / `bonsai-mark.svg` / `bonsai-seal.svg`** — Secondary/legacy SVG brand marks.
 
 **Permanent Protection Rule (non-negotiable):**
 - The 3 official brand images — **(1)** `assets/brand/bonsai-readme-hero.png`, **(2)** `assets/brand/bonsai-site-logo.png`, and **(3)** `docs/reference/preview-board.png` / existing brand reference board — must **NEVER** be modified, redrawn, overwritten, or replaced unless explicitly requested by the user.
@@ -80,5 +65,4 @@ Source of truth for the centralized design tokens implemented in [`theme/tokens.
 **Restrictions:**
 - Do not distort proportions or rotate the marks.
 - Do not apply blurred shadows, neon effects, or gradients to the logos.
-- Do not add botanical elements to the pure `BAI` typographic monogram.
 - Always maintain a minimum clear space equal to 25% of the mark's width.
