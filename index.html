@@ -4,7 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>BonsAI — Small Models, Local Power: Your AI Manager</title>
-  <link rel="icon" type="image/svg+xml" href="assets/brand/bonsai-mark.svg">
+  <link id="favicon-png" rel="icon" type="image/png" sizes="512x512" href="assets/brand/bonsai-icon-512.png">
+  <link id="favicon-ico" rel="shortcut icon" type="image/x-icon" href="assets/brand/bonsai-icon.ico">
+  <link id="favicon-apple" rel="apple-touch-icon" sizes="1024x1024" href="assets/brand/bonsai-icon-1024.png">
   <link rel="stylesheet" href="theme/tokens.css">
   <link rel="stylesheet" href="theme/app.css">
 </head>
@@ -13,9 +15,12 @@
   <header class="status-bar" aria-label="Stato del tuo computer">
     <div class="status-bar__inner">
       <div class="brand-lockup">
-        <img class="brand-lockup__mark" src="assets/brand/bonsai-mark.svg" alt="Marchio BonsAI">
+        <span class="site-logo brand-lockup__mark" role="img" aria-label="BonsAI — Small Models, Local Power"></span>
         <div>
-          <p class="brand-lockup__title">BonsAI</p>
+          <div class="brand-lockup__title-row">
+            <p class="brand-lockup__title">BonsAI</p>
+            <button type="button" class="beta-pill" id="btn-beta-badge" style="display: none;" title="Apri Impostazioni">BETA</button>
+          </div>
           <p class="brand-lockup__subtitle">Small Models, Local Power: Your AI Manager</p>
         </div>
       </div>
@@ -91,6 +96,12 @@
             <img class="icon-sm icon-invert" src="assets/icons/chip-ram.svg" alt="">
             <span data-i18n="nav.myPc">Il mio PC</span>
           </button>
+          <button type="button" class="btn-settings" id="btn-open-settings" title="Impostazioni" aria-label="Impostazioni">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+            </svg>
+          </button>
         </div>
       </div>
     </div>
@@ -101,7 +112,7 @@
     <!-- Hero pulita con titolo e sottotitolo ufficiali -->
     <section class="hero-card" aria-label="Benvenuto in BonsAI">
       <div class="hero-brand">
-        <img class="hero-seal" src="assets/brand/bonsai-seal.svg" alt="Sigillo BonsAI Local AI">
+        <span class="site-logo hero-seal" role="img" aria-label="BonsAI — Small Models, Local Power"></span>
         <div>
           <h1 class="hero-title">BonsAI</h1>
           <p class="hero-tagline">Small Models, Local Power: Your AI Manager</p>
@@ -361,8 +372,8 @@
               <span class="logo-tile__caption">bonsai-mark.svg</span>
             </div>
             <div class="logo-tile">
-              <img src="assets/brand/bonsai-seal.svg" alt="Sigillo BonsAI">
-              <span class="logo-tile__caption">bonsai-seal.svg</span>
+              <span class="site-logo site-logo--tile" role="img" aria-label="BonsAI Site Logo"></span>
+              <span class="logo-tile__caption">bonsai-site-logo.png</span>
             </div>
           </div>
         </div>
@@ -492,8 +503,57 @@
     </div>
   </div>
 
+  <!-- ========== Modale: Impostazioni ========== -->
+  <div class="modal-backdrop" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="modal-settings-title">
+    <div class="modal">
+      <div class="modal__head">
+        <h2 class="modal__title" id="modal-settings-title">Impostazioni</h2>
+        <button type="button" class="modal__close" data-close-modal="modal-settings" aria-label="Chiudi">×</button>
+      </div>
+
+      <div class="settings-section">
+        <h3 class="settings-section__title">Versione e canale</h3>
+        <div class="settings-row">
+          <span class="settings-label">Versione installata</span>
+          <strong id="settings-version-label">—</strong>
+        </div>
+        <div class="settings-row">
+          <span class="settings-label">Canale attivo</span>
+          <span class="settings-channel-badge" id="settings-channel-label">—</span>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h3 class="settings-section__title">Aggiornamenti</h3>
+        <label class="settings-toggle">
+          <input type="checkbox" id="settings-auto-updates" checked>
+          <span>Controlla automaticamente gli aggiornamenti all'avvio e ogni 4 ore</span>
+        </label>
+        <div class="settings-actions">
+          <button type="button" class="btn btn--primary" id="btn-settings-check-updates">Controlla aggiornamenti</button>
+          <button type="button" class="btn btn--cta" id="btn-settings-update-now" style="display: none;">Aggiorna ora</button>
+          <button type="button" class="btn" id="btn-settings-skip-update" style="display: none;">Salta questa versione</button>
+        </div>
+        <p class="settings-feedback" id="settings-update-feedback">Pronto per controllare eventuali nuove versioni.</p>
+      </div>
+
+      <div class="settings-section">
+        <h3 class="settings-section__title">Repository e supporto</h3>
+        <div class="settings-links">
+          <a class="btn" id="settings-repo-link" href="https://github.com/AntonelloManenti/BonsAI" target="_blank" rel="noopener noreferrer">Repository GitHub</a>
+          <a class="btn" id="settings-releases-link" href="https://github.com/AntonelloManenti/BonsAI/releases" target="_blank" rel="noopener noreferrer">Tutte le Release</a>
+        </div>
+      </div>
+
+      <div class="modal__actions">
+        <button type="button" class="btn" data-close-modal="modal-settings">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="assets/icons/icons.js"></script>
   <script src="theme/i18n.js"></script>
   <script src="theme/app.js"></script>
 </body>

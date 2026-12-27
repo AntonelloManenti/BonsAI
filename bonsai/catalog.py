@@ -18,16 +18,11 @@ import httpx
 
 from bonsai.adapters.base import ActionResult, InstalledItem
 from bonsai.hardware.models import HardwareProfile
+from bonsai.identity import get_user_data_dir
 
 
 def _default_db_path() -> Path:
-    if sys.platform == "win32":
-        base = os.environ.get("LOCALAPPDATA")
-        if base:
-            return Path(base) / "BonsAI" / "catalog.db"
-    elif sys.platform == "darwin":
-        return Path.home() / "Library" / "Application Support" / "BonsAI" / "catalog.db"
-    return Path.home() / ".bonsai" / "catalog.db"
+    return get_user_data_dir() / "catalog.db"
 
 
 _FALLBACK_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "catalog.db"

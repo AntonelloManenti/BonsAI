@@ -23,6 +23,7 @@ from typing import Any
 from bonsai.adapters import get_adapters
 from bonsai.hardware.common import bytes_to_gb
 from bonsai.services.monitor import detect_services
+from bonsai.identity import get_user_data_dir
 from bonsai.settings import load_settings
 
 _MODEL_EXTENSIONS: frozenset[str] = frozenset(
@@ -84,13 +85,7 @@ _AI_EXTENSION_MARKERS: tuple[tuple[str, str], ...] = (
 
 
 def _default_inventory_db_path() -> Path:
-    if sys.platform == "win32":
-        base = os.environ.get("LOCALAPPDATA")
-        if base:
-            return Path(base) / "BonsAI" / "inventory.db"
-    elif sys.platform == "darwin":
-        return Path.home() / "Library" / "Application Support" / "BonsAI" / "inventory.db"
-    return Path.home() / ".bonsai" / "inventory.db"
+    return get_user_data_dir() / "inventory.db"
 
 
 _FALLBACK_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "inventory.db"

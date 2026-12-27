@@ -1,34 +1,65 @@
 /* ==========================================================================
-   BonsAI — Design Tokens (BAI Proposal v2)
-   Single source of truth for colors, typography, spacing, borders, and radii.
+   BonsAI — Design Tokens (Option 1: Swiss-Botanical Editorial)
+   Single source of truth for colors, typography, spacing, borders, radii,
+   shadows, focus rings, and motion. Edit ONLY this file to restyle BonsAI.
    ========================================================================== */
 
 :root {
-  /* Official BAI Proposal v2 palette */
-  --color-deep-moss: #142E1F;        /* Primary, brand mark, header, active cards */
-  --color-terracotta-clay: #D64033;  /* Accent, call-to-action, primary buttons, alerts */
-  --color-raw-parchment: #F4F0E6;    /* Main light warm-paper background */
-  --color-aged-sage: #93A689;        /* Secondary, support surfaces, badges */
-  --color-ink-charcoal: #181918;     /* Primary text, crisp borders, icons */
-  --color-warm-ochre: #D99838;       /* Secondary accent, borderline warnings, metrics */
+  /* ------------------------------------------------------------------------
+     1. Core Brand Palette (BAI / Option 1)
+     ------------------------------------------------------------------------ */
+  --color-deep-moss: #142E1F;        /* Primary, BonsAI wordmark, active headers & accents */
+  --color-terracotta-clay: #D64033;  /* Primary CTA ("Use"), important/destructive actions */
+  --color-raw-parchment: #F4F0E6;    /* Main warm-paper background */
+  --color-aged-sage: #93A689;        /* "Recommended" badge, supporting surfaces & active cards */
+  --color-ink-charcoal: #181918;     /* Primary text, crisp editorial borders, icons */
+  --color-warm-ochre: #D99838;       /* "Borderline" badge, warnings, memory metrics */
 
-  /* Neutral / derived state tones */
-  --color-surface-card: #FAF7F0;
-  --color-surface-muted: #ECE6D8;
-  --color-surface-hover: #E5DEC9;
-  --color-surface-sage-soft: rgba(147, 166, 137, 0.25);
-  --color-surface-ochre-soft: rgba(217, 152, 56, 0.2);
-  --color-surface-terracotta-soft: rgba(214, 64, 51, 0.12);
-  --color-deep-moss-hover: #0E2216;
-  --color-terracotta-hover: #B83226;
-  --color-text-muted: #4C524B;
-  --color-border-subtle: rgba(24, 25, 24, 0.2);
+  /* ------------------------------------------------------------------------
+     2. Semantic Surface, Text, Border, Button & Badge Tokens
+     ------------------------------------------------------------------------ */
+  --bg-app: var(--color-raw-parchment);
+  --bg-surface: #FAF7F0;
+  --bg-surface-muted: #ECE6D8;
+  --bg-surface-hover: #E5DEC9;
+  --text-primary: var(--color-ink-charcoal);
+  --text-secondary: #4C524B;
+  --border-color: var(--color-ink-charcoal);
+  --border-color-subtle: rgba(24, 25, 24, 0.2);
+
+  --btn-primary-bg: var(--color-terracotta-clay);
+  --btn-primary-hover: #B83226;
+  --btn-secondary-bg: var(--bg-surface-muted);
+  --btn-moss-hover: #0E2216;
+
+  --badge-ok-bg: rgba(147, 166, 137, 0.28);
+  --badge-warn-bg: rgba(217, 152, 56, 0.22);
+  --badge-danger-bg: rgba(214, 64, 51, 0.14);
+
+  /* Backward-compatible semantic aliases */
+  --color-surface-card: var(--bg-surface);
+  --color-surface-muted: var(--bg-surface-muted);
+  --color-surface-hover: var(--bg-surface-hover);
+  --color-surface-sage-soft: var(--badge-ok-bg);
+  --color-surface-ochre-soft: var(--badge-warn-bg);
+  --color-surface-terracotta-soft: var(--badge-danger-bg);
+  --color-deep-moss-hover: var(--btn-moss-hover);
+  --color-terracotta-hover: var(--btn-primary-hover);
+  --color-text-muted: var(--text-secondary);
+  --color-border-subtle: var(--border-color-subtle);
   --color-overlay: rgba(20, 46, 31, 0.54);
 
-  /* Typography — warm, legible, human (NO monospace in general UI) */
-  --font-serif: 'Newsreader', 'Fraunces', Georgia, 'Palatino Linotype', serif;
-  --font-sans: 'Inter', 'Plus Jakarta Sans', 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
-  --font-mono-hidden: ui-monospace, Menlo, monospace; /* Reserved for hidden "Technical details" only */
+  /* ------------------------------------------------------------------------
+     3. Typography — Warm editorial (NO monospace in general UI)
+     ------------------------------------------------------------------------ */
+  --font-display: 'Newsreader', 'Fraunces', Georgia, 'Palatino Linotype', serif;
+  --font-ui: 'Inter', 'Plus Jakarta Sans', 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-mono: ui-monospace, Menlo, monospace; /* Reserved for expandable "Technical details" only */
+
+  /* Backward-compatible font aliases */
+  --font-serif: var(--font-display);
+  --font-sans: var(--font-ui);
+  --font-mono-hidden: var(--font-mono);
 
   /* Type scale */
   --text-xs: 0.78rem;
@@ -39,7 +70,7 @@
   --text-xl: 1.65rem;
   --text-2xl: 2.5rem;
 
-  /* Weights and line heights */
+  /* Weights, line heights & tracking */
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
@@ -49,39 +80,51 @@
   --tracking-tight: -0.02em;
   --tracking-wide: 0.04em;
 
-  /* Spacing (4px base grid) */
+  /* ------------------------------------------------------------------------
+     4. Spacing Scale (4px base grid)
+     ------------------------------------------------------------------------ */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 20px;
   --space-6: 24px;
+  --space-7: 28px;
   --space-8: 32px;
   --space-10: 40px;
 
-  /* Crisp editorial borders */
-  --border-thin: 1px solid var(--color-ink-charcoal);
-  --border-strong: 2px solid var(--color-ink-charcoal);
-  --border-subtle: 1px solid var(--color-border-subtle);
+  /* ------------------------------------------------------------------------
+     5. Editorial Geometry, Borders, Radii & Tactile Shadows
+     ------------------------------------------------------------------------ */
+  --border-hairline: 1px solid var(--border-color);
+  --border-thin: var(--border-hairline);
+  --border-strong: 2px solid var(--border-color);
+  --border-subtle: 1px solid var(--border-color-subtle);
   --border-moss: 1px solid var(--color-deep-moss);
 
-  /* Friendly radii */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-card: 10px;
+  --radius-button: 6px;
   --radius-pill: 999px;
+  --radius-window: 14px;
 
-  /* Soft tactile offset shadow (zero neon blur) */
+  /* Backward-compatible radius aliases */
+  --radius-sm: var(--radius-button);
+  --radius-md: var(--radius-card);
+  --radius-lg: var(--radius-window);
+
+  /* Flat editorial depth (near-zero blur) */
   --shadow-none: none;
-  --shadow-offset-sm: 2px 2px 0 var(--color-ink-charcoal);
-  --shadow-offset-md: 4px 4px 0 var(--color-ink-charcoal);
+  --shadow-soft: 0 1px 2px rgba(24, 25, 24, 0.06);
+  --shadow-offset-sm: 2px 2px 0 var(--border-color);
+  --shadow-offset-md: 4px 4px 0 var(--border-color);
 
-  /* Layout and z-index */
+  /* ------------------------------------------------------------------------
+     6. Layout, Z-Index, Motion & Accessibility Focus Ring
+     ------------------------------------------------------------------------ */
   --max-width-app: 1180px;
   --topbar-min-height: 64px;
   --z-topbar: 40;
   --z-modal: 80;
-
-  /* Transitions */
   --transition-fast: 140ms ease;
+  --focus-ring: 2px solid var(--color-terracotta-clay);
 }

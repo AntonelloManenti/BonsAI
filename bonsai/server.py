@@ -23,6 +23,7 @@ from bonsai.advisor import recommend_for_task
 from bonsai.catalog import install_catalog_entry, query_catalog, sync_catalog
 from bonsai.hardware import get_hardware_profile, get_status_snapshot
 from bonsai.i18n_manager import download_language, list_languages, load_language_dict
+from bonsai.identity import load_app_identity
 from bonsai.scanner import get_full_inventory
 from bonsai.settings import load_settings, save_settings, set_custom_scan_dirs
 from bonsai.updater import load_version_info, updater
@@ -81,6 +82,7 @@ class ChatRequest(BaseModel):
 
 class SettingsRequest(BaseModel):
     language: str = "en"
+    auto_check_updates: bool | None = None
 
 
 class ScanDirsRequest(BaseModel):
@@ -103,6 +105,18 @@ class UpdateDownloadRequest(BaseModel):
 @app.get("/", include_in_schema=False)
 def read_index() -> FileResponse:
     return FileResponse(str(BASE_DIR / "index.html"))
+
+
+@app.get("/api/app-info")
+def api_app_info() -> JSONResponse:
+    ident = load_app_identity()
+    stem = ident["icon_stem"]
+    return JSONResponse({
+        **ident,
+        "icon_favicon": f"assets/brand/{stem}-512.png",
+        "icon_ico": f"assets/brand/{stem}.ico",
+        "icon_apple": f"assets/brand/{stem}-1024.png",
+    })
 
 
 @app.get("/api/health")
@@ -140,7 +154,7 @@ def api_get_settings() -> JSONResponse:
 
 @app.post("/api/settings")
 def api_save_settings(payload: SettingsRequest) -> JSONResponse:
-    return JSONResponse(save_settings(payload.language))
+    return JSONResponse(save_settings(payload.language, auto_check_updates=payload.auto_check_updates))
 
 
 @app.post("/api/settings/scan-dirs")

@@ -15,6 +15,7 @@ from typing import Any
 
 import httpx
 
+from bonsai.identity import get_user_data_dir
 from bonsai.settings import DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES
 from bonsai.updater import GITHUB_REPO, load_version_info
 
@@ -36,13 +37,7 @@ DOWNLOAD_TIMEOUT_S = 15.0
 
 
 def _default_user_i18n_dir() -> Path:
-    if sys.platform == "win32":
-        base = os.environ.get("LOCALAPPDATA")
-        if base:
-            return Path(base) / "BonsAI" / "i18n"
-    elif sys.platform == "darwin":
-        return Path.home() / "Library" / "Application Support" / "BonsAI" / "i18n"
-    return Path.home() / ".bonsai" / "i18n"
+    return get_user_data_dir() / "i18n"
 
 
 def _bundled_i18n_dir() -> Path:

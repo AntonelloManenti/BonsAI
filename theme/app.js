@@ -1144,6 +1144,144 @@
     });
   }
 
+  // ---------- App Info (Side-by-Side Stable/Beta) & Settings Panel ----------
+  let appInfo = null;
+  let autoCheckUpdatesEnabled = true;
+
+  const betaBadgeBtn = document.getElementById('btn-beta-badge');
+  const openSettingsBtn = document.getElementById('btn-open-settings');
+  const settingsVersionEl = document.getElementById('settings-version-label');
+  const settingsChannelEl = document.getElementById('settings-channel-label');
+  const settingsAutoToggle = document.getElementById('settings-auto-updates');
+  const settingsCheckBtn = document.getElementById('btn-settings-check-updates');
+  const settingsUpdateNowBtn = document.getElementById('btn-settings-update-now');
+  const settingsSkipBtn = document.getElementById('btn-settings-skip-update');
+  const settingsFeedbackEl = document.getElementById('settings-update-feedback');
+  const settingsRepoLink = document.getElementById('settings-repo-link');
+  const settingsReleasesLink = document.getElementById('settings-releases-link');
+
+  function applyAppIdentity(info) {
+    if (!info) return;
+    appInfo = info;
+    document.title = `${info.app_name || 'BonsAI'} — Small Models, Local Power: Your AI Manager`;
+
+    const favPng = document.getElementById('favicon-png');
+    const favIco = document.getElementById('favicon-ico');
+    const favApple = document.getElementById('favicon-apple');
+    if (favPng && info.icon_favicon) favPng.href = info.icon_favicon;
+    if (favIco && info.icon_ico) favIco.href = info.icon_ico;
+    if (favApple && info.icon_apple) favApple.href = info.icon_apple;
+
+    if (betaBadgeBtn) {
+      if (info.is_beta) {
+        betaBadgeBtn.style.display = 'inline-flex';
+        betaBadgeBtn.textContent = `BETA • v${info.version}`;
+      } else {
+        betaBadgeBtn.style.display = 'none';
+      }
+    }
+
+    if (settingsVersionEl) {
+      settingsVersionEl.textContent = `${info.app_name} v${info.version}`;
+    }
+    if (settingsChannelEl) {
+      settingsChannelEl.textContent = info.is_beta ? 'Versione Beta / Anteprima' : 'Versione Stabile';
+      settingsChannelEl.classList.toggle('is-beta', Boolean(info.is_beta));
+    }
+    if (settingsRepoLink && info.repo_url) settingsRepoLink.href = info.repo_url;
+    if (settingsReleasesLink && info.releases_url) settingsReleasesLink.href = info.releases_url;
+  }
+
+  async function loadAppInfoAndSettings() {
+    try {
+      const resp = await fetch('/api/app-info', { cache: 'no-store' });
+      if (resp.ok) applyAppIdentity(await resp.json());
+    } catch (_) { /* ignore offline */ }
+    try {
+      const resp = await fetch('/api/settings', { cache: 'no-store' });
+      if (resp.ok) {
+        const s = await resp.json();
+        autoCheckUpdatesEnabled = s.auto_check_updates !== false;
+        if (settingsAutoToggle) settingsAutoToggle.checked = autoCheckUpdatesEnabled;
+      }
+    } catch (_) { /* ignore offline */ }
+  }
+
+  if (betaBadgeBtn) betaBadgeBtn.addEventListener('click', () => openModal('modal-settings'));
+  if (openSettingsBtn) openSettingsBtn.addEventListener('click', () => openModal('modal-settings'));
+
+  if (settingsAutoToggle) {
+    settingsAutoToggle.addEventListener('change', async () => {
+      autoCheckUpdatesEnabled = Boolean(settingsAutoToggle.checked);
+      try {
+        await fetch('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            language: (i18n && i18n.getLanguage ? i18n.getLanguage() : 'en'),
+            auto_check_updates: autoCheckUpdatesEnabled,
+          }),
+        });
+        showToast(autoCheckUpdatesEnabled ? 'Controllo automatico aggiornamenti attivo.' : 'Controllo automatico disattivato.');
+      } catch (_) {
+        showToast('Impossibile salvare la preferenza.');
+      }
+    });
+  }
+
+  if (settingsCheckBtn) {
+    settingsCheckBtn.addEventListener('click', async () => {
+      settingsCheckBtn.disabled = true;
+      if (settingsFeedbackEl) settingsFeedbackEl.textContent = 'Controllo aggiornamenti in corso…';
+      if (settingsUpdateNowBtn) settingsUpdateNowBtn.style.display = 'none';
+      if (settingsSkipBtn) settingsSkipBtn.style.display = 'none';
+      try {
+        const resp = await fetch('/api/update/check', { cache: 'no-store' });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        if (data.update_available) {
+          availableUpdate = data;
+          if (settingsFeedbackEl) {
+            settingsFeedbackEl.textContent = `Nuova versione disponibile: v${data.latest_version}`;
+          }
+          if (settingsUpdateNowBtn) settingsUpdateNowBtn.style.display = '';
+          if (settingsSkipBtn) settingsSkipBtn.style.display = '';
+        } else if (data.error) {
+          if (settingsFeedbackEl) settingsFeedbackEl.textContent = 'Impossibile controllare gli aggiornamenti ora.';
+        } else {
+          if (settingsFeedbackEl) settingsFeedbackEl.textContent = 'BonsAI è già aggiornato.';
+        }
+      } catch (_) {
+        if (settingsFeedbackEl) settingsFeedbackEl.textContent = 'Impossibile controllare gli aggiornamenti ora.';
+      } finally {
+        settingsCheckBtn.disabled = false;
+      }
+    });
+  }
+
+  if (settingsUpdateNowBtn) {
+    settingsUpdateNowBtn.addEventListener('click', () => {
+      closeModal('modal-settings');
+      if (availableUpdate) showUpdateModal(availableUpdate);
+    });
+  }
+
+  if (settingsSkipBtn) {
+    settingsSkipBtn.addEventListener('click', async () => {
+      if (!availableUpdate || !availableUpdate.latest_version) return;
+      try {
+        await fetch('/api/update/skip', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ version: availableUpdate.latest_version }),
+        });
+        settingsUpdateNowBtn.style.display = 'none';
+        settingsSkipBtn.style.display = 'none';
+        if (settingsFeedbackEl) settingsFeedbackEl.textContent = `Versione v${availableUpdate.latest_version} saltata.`;
+      } catch (_) { /* ignore */ }
+    });
+  }
+
   // ---------- Bootstrap ----------
   if (window.location.protocol.startsWith('http')) {
     i18n.onChange(async () => {
@@ -1153,6 +1291,7 @@
       await refreshCatalog();
     });
     (async () => {
+      await loadAppInfoAndSettings();
       await i18n.init();
       await pollStatus();
       await refreshModels();
@@ -1160,8 +1299,8 @@
       await refreshCatalog();
     })();
     setInterval(pollStatus, STATUS_POLL_MS);
-    // Automatic non-blocking update check shortly after launch + every 4 hours
-    setTimeout(() => checkForUpdates(false), UPDATE_STARTUP_DELAY_MS);
-    setInterval(() => checkForUpdates(false), UPDATE_POLL_MS);
+    // Automatic non-blocking update check shortly after launch + every 4 hours (if enabled)
+    setTimeout(() => { if (autoCheckUpdatesEnabled) checkForUpdates(false); }, UPDATE_STARTUP_DELAY_MS);
+    setInterval(() => { if (autoCheckUpdatesEnabled) checkForUpdates(false); }, UPDATE_POLL_MS);
   }
 })();
