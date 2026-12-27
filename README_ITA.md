@@ -4,7 +4,7 @@
 
 [🇬🇧 English](README.md) | 🇮🇹 Italiano
 
-![Versione](https://img.shields.io/badge/versione-0.2.10--beta.1-142E1F)
+![Versione](https://img.shields.io/badge/versione-0.2.10-142E1F)
 ![Stato](https://img.shields.io/badge/stato-attivo-93A689)
 ![Piattaforme](https://img.shields.io/badge/piattaforme-Windows%20%7C%20macOS%20%7C%20Linux-D64033)
 
@@ -34,7 +34,7 @@ Usa l'icona ufficiale standard (`Deep Moss`) e include il pannello **Impostazion
 
 Può essere **installata insieme alla versione Stabile** — cartella dati e `AppId` separati, icona dedicata `Terracotta Clay`, badge `BETA` visibile nell'header e pannello **Impostazioni** collegato al canale beta (`make_latest: false`).
 
-- [Tutte le Release su GitHub (Beta `v0.2.10-beta.1`)](https://github.com/AntonelloManenti/BonsAI/releases)
+- [Tutte le Release su GitHub](https://github.com/AntonelloManenti/BonsAI/releases) · [Beta `v0.2.11-beta.1` (`BonsAI-Beta-Setup.exe`)](https://github.com/AntonelloManenti/BonsAI/releases/tag/v0.2.11-beta.1)
 
 ## Documentation
 
@@ -46,6 +46,6 @@ Può essere **installata insieme alla versione Stabile** — cartella dati e `Ap
 
 ## Current Status
 
-- **Versione corrente (`version.json`):** `0.2.10-beta.1` (`beta` su `dev`)
-- **Ultima versione stabile:** `0.2.9` (su `main`)
+- **Versione corrente (`version.json`):** `0.2.10` (`stable` su `main`)
+- **Ultima beta pre-release:** `0.2.11-beta.1` (su `dev`)
 - **In evidenza:** Fasi 0–5 completate — app desktop nativa `pywebview`, rilevamento reale hardware/runtime, chat locale, catalogo SQLite offline, design token Option 1 Swiss-Botanical e sistema icone `currentColor`, **aggiornamenti automatici e manuali in-app** (avvio + ogni 4 ore), **uso affiancato Stabile/Beta** con dati e icone isolati, e CI/CD multipiattaforma (`Windows`, `macOS`, `Linux`).

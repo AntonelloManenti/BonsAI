@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.10] — 2026-12-27 *(Stable)*
+### Added
+- **Side-by-side Stable/Beta isolation (`bonsai/identity.py`):** separate app name (`BonsAI Beta`), window title, bundle ID, `AppId`, `BonsAI-Beta-Setup.exe` installer, and user data folders (`BonsAI` vs `BonsAI-Beta` / `.bonsai-beta`) across Windows, macOS, and Linux.
+- **Terracotta Clay (`#D64033`) Beta icons** (`bonsai-icon-beta-1024.png`, `bonsai-icon-beta-512.png`, `bonsai-icon-beta.ico`, `bonsai-icon-beta.icns`) and official circular Stable app icons.
+- **In-app Settings panel & `BETA` header badge:** accessible via gear icon (`settings.svg`), showing version/channel, auto-update toggle, manual check, update/skip actions, and GitHub links.
+- **Protected brand assets & theme-adaptive site logo:** `bonsai-readme-hero.png` centered below badges in both READMEs and `bonsai-site-logo.png` rendered via CSS `mask-image`.
+- **Option 1 Swiss-Botanical Editorial tokens & `currentColor` icon system:** centralized `theme/tokens.css`, 11 `currentColor` SVGs, `assets/icons/sprite.svg`, and `assets/icons/icons.js`.
+- **Workflow & docs:** introduced `git-release-workflow` skill, unified English-only internal docs, and aligned canonical 7-section EN/IT READMEs.
+
 ## [0.2.10-beta.1] — 2026-12-26 *(Beta)*
 ### Changed
 - Opened beta cycle on `dev` aligned with stable `v0.2.9`.
