@@ -276,3 +276,11 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Replaced the bottom cards in `ui/sections/my_pc/my_pc.js` with a single clean 3-row summary card (`Motori già installati trovati`, `Modelli già installati trovati` + `Gestisci modelli`, `Attivo ora in RAM`).
   - Updated `ui/shell.css`, `tests/test_home_ui.py`, and `tests/test_detection.py`.
 - **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).
+
+### 2026-12-28 — Session 31 (Unlock Operational `I miei modelli` Module with App-Owned Safety Lock on `dev`)
+- **Changes made:**
+  - Created `bonsai/detection/models_manager.py` and exposed `GET /api/my-models`, `POST /api/my-models/open-folder`, and `POST /api/my-models/uninstall` in `bonsai/server.py` (bundled in `bonsai.spec`).
+  - Enforced the binding safety rule: standalone files inside another app's folder (`PaddleOCR`, `AppData`, `.local/share`, Hugging Face cache, etc.) cannot be uninstalled individually and return an explicit warning.
+  - Unlocked and built `ui/sections/my_models/my_models.js` + `.mymodels-*` styles in `ui/shell.css` (tokens only): strictly NO `Usa` button or chat; shows runtime-managed models (always visible even when engine is stopped), `Altri modelli sul PC` with ochre/terracotta lock alert + `Apri cartella`, quick engine control (`Avvia`/`Ferma` with cascade alert), and compact custom folders row. `Catalogo` and `Home` actions remain locked.
+  - Added `tests/test_my_models.py` and updated `tests/test_home_ui.py`, `PROJECT_MAP.md`, and `docs/ROADMAP.md`.
+- **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).

@@ -1172,6 +1172,50 @@ a:focus-visible {
   flex-shrink: 0;
 }
 
+/* ---------- My Models Operational View (tokens.css only) ---------- */
+.mymodels-other-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  background-color: var(--color-card-soft);
+  border: 1px solid var(--color-card-border-soft);
+  border-radius: var(--radius-card-soft);
+  padding: var(--space-3) var(--space-4);
+}
+
+.mymodels-other-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.mymodels-lock-alert {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-button);
+  background-color: var(--badge-warn-bg);
+  border-left: 3px solid var(--color-terracotta-clay);
+  color: var(--text-primary);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.mymodels-btn-danger {
+  border-color: var(--color-terracotta-clay);
+  color: var(--color-terracotta-clay);
+}
+
+.mymodels-btn-danger:hover:not(:disabled) {
+  background-color: var(--badge-danger-bg);
+}
+
+.mymodels-dirs-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 .mypc-alert {
   margin-top: var(--space-3);
   padding: var(--space-3) var(--space-4);

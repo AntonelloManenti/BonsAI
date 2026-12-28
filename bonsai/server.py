@@ -22,6 +22,11 @@ from bonsai.adapters import (
 from bonsai.advisor import recommend_for_task
 from bonsai.catalog import install_catalog_entry, query_catalog, sync_catalog
 from bonsai.detection import get_my_pc_snapshot
+from bonsai.detection.models_manager import (
+    get_my_models_payload,
+    open_model_folder,
+    safe_uninstall_model,
+)
 from bonsai.hardware import get_hardware_profile, get_status_snapshot
 from bonsai.i18n_manager import download_language, list_languages, load_language_dict
 from bonsai.identity import load_app_identity
@@ -116,6 +121,16 @@ class HomeActivityClickRequest(BaseModel):
     activity_id: str
 
 
+class MyModelsOpenFolderRequest(BaseModel):
+    path: str
+
+
+class MyModelsUninstallRequest(BaseModel):
+    id: str
+    kind: str = "managed"
+    confirm: bool = False
+
+
 @app.get("/", include_in_schema=False)
 def read_index() -> FileResponse:
     return FileResponse(str(BASE_DIR / "index.html"))
@@ -199,6 +214,21 @@ def api_inventory_scan() -> JSONResponse:
 @app.get("/api/system/report")
 def api_system_report(refresh: bool = Query(False)) -> JSONResponse:
     return JSONResponse(get_my_pc_snapshot(force_scan=refresh))
+
+
+@app.get("/api/my-models")
+def api_my_models(refresh: bool = Query(False)) -> JSONResponse:
+    return JSONResponse(get_my_models_payload(force_scan=refresh))
+
+
+@app.post("/api/my-models/open-folder")
+def api_my_models_open_folder(payload: MyModelsOpenFolderRequest) -> JSONResponse:
+    return JSONResponse(open_model_folder(payload.path))
+
+
+@app.post("/api/my-models/uninstall")
+def api_my_models_uninstall(payload: MyModelsUninstallRequest) -> JSONResponse:
+    return JSONResponse(safe_uninstall_model(payload.id, payload.kind, payload.confirm))
 
 
 @app.get("/api/my-pc")

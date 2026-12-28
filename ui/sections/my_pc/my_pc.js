@@ -267,14 +267,6 @@
     modTextWrap.appendChild(el('span', 'mypc-simple-row__label', 'Modelli già installati trovati'));
     modTextWrap.appendChild(el('span', 'mypc-simple-row__value', env.installed_models_text || 'Nessuno'));
     rowModels.appendChild(modTextWrap);
-    const manageBtn = el('button', 'btn btn--cta mypc-simple-row__btn', 'Gestisci modelli');
-    manageBtn.type = 'button';
-    manageBtn.addEventListener('click', () => {
-      if (ctx && typeof ctx.navigate === 'function') {
-        ctx.navigate('my_models');
-      }
-    });
-    rowModels.appendChild(manageBtn);
 
     const rowActive = el('div', 'mypc-simple-row');
     const actTextWrap = el('div', 'mypc-simple-row__content');
