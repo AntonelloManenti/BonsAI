@@ -142,6 +142,59 @@ class SemVerAndChannelTests(unittest.TestCase):
             self.assertEqual(resp.status_code, 200)
             self.assertFalse(resp.json()["update_available"])
 
+    def test_windows_update_cmd_uses_exact_pid_and_bounded_wait(self) -> None:
+        from bonsai.updater import UpdateManager
+
+        mgr = UpdateManager()
+        with tempfile.TemporaryDirectory() as tmp:
+            inst = Path(tmp) / "BonsAI-Setup.exe"
+            inst.write_bytes(b"fake")
+            cmd_path = mgr._build_windows_update_cmd(inst, pid=32084, max_wait_seconds=12)
+            text = cmd_path.read_text(encoding="utf-8")
+            self.assertNotIn("find /I", text)
+            self.assertNotIn("timeout /t", text)
+            self.assertIn("MAX_TRIES=12", text)
+            self.assertIn("/FO CSV /NH", text)
+            self.assertIn('if /i "%%~A"=="%OLDPID%"', text)
+            self.assertIn("ping -n 2 127.0.0.1", text)
+            self.assertIn("/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /launch=1", text)
+            self.assertIn('del /f /q "%~f0"', text)
+            self.assertIn("update.log", text)
+
+    def test_spawn_detached_windows_passes_create_no_window(self) -> None:
+        import subprocess
+        from bonsai.updater import UpdateManager
+
+        mgr = UpdateManager()
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch("bonsai.updater.subprocess.Popen") as popen_mock:
+                with patch.object(subprocess, "CREATE_NO_WINDOW", 0x08000000, create=True):
+                    mgr._spawn_detached_windows(["cmd.exe", "/c", "echo"], cwd=Path(tmp))
+                self.assertTrue(popen_mock.called)
+                kwargs = popen_mock.call_args.kwargs
+                self.assertTrue(kwargs["creationflags"] & 0x08000000)
+                self.assertEqual(kwargs["stdin"], subprocess.DEVNULL)
+                self.assertEqual(kwargs["stdout"], subprocess.DEVNULL)
+                self.assertEqual(kwargs["stderr"], subprocess.DEVNULL)
+                self.assertTrue(kwargs["close_fds"])
+
+    def test_uninstall_endpoint_restricted_to_stable_channel(self) -> None:
+        client = TestClient(app)
+        with patch("bonsai.server.load_app_identity", return_value={"channel": "beta"}):
+            resp = client.post("/api/system/uninstall")
+            self.assertEqual(resp.status_code, 403)
+            self.assertFalse(resp.json()["ok"])
+
+        with (
+            patch("bonsai.server.load_app_identity", return_value={"channel": "stable"}),
+            patch("bonsai.server.sys.platform", "win32"),
+            patch("bonsai.server._find_windows_uninstaller", return_value=None),
+        ):
+            resp = client.post("/api/system/uninstall")
+            self.assertEqual(resp.status_code, 200)
+            self.assertTrue(resp.json()["ok"])
+            self.assertTrue(resp.json()["manual_required"])
+
 
 if __name__ == "__main__":
     unittest.main()

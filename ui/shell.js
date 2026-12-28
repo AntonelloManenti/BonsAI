@@ -98,6 +98,9 @@
   const settingsFeedbackEl = document.getElementById('settings-update-feedback');
   const settingsRepoLink = document.getElementById('settings-repo-link');
   const settingsReleasesLink = document.getElementById('settings-releases-link');
+  const settingsUninstallSection = document.getElementById('settings-uninstall-section');
+  const settingsUninstallBtn = document.getElementById('btn-settings-uninstall');
+  const confirmUninstallBtn = document.getElementById('btn-confirm-uninstall');
 
   function applyAppIdentity(info) {
     if (!info) return;
@@ -137,6 +140,11 @@
 
     if (settingsRepoLink && info.repo_url) settingsRepoLink.href = info.repo_url;
     if (settingsReleasesLink && info.releases_url) settingsReleasesLink.href = info.releases_url;
+
+    // Show Uninstall section exclusively on Stable channel
+    if (settingsUninstallSection) {
+      settingsUninstallSection.hidden = isBeta || String(info.channel || '').toLowerCase() !== 'stable';
+    }
   }
 
   async function loadAppInfoAndSettings() {
@@ -158,6 +166,38 @@
 
   if (betaBadgeBtn) betaBadgeBtn.addEventListener('click', () => openModal('modal-settings'));
   if (openSettingsBtn) openSettingsBtn.addEventListener('click', () => openModal('modal-settings'));
+
+  if (settingsUninstallBtn) {
+    settingsUninstallBtn.addEventListener('click', () => {
+      closeModal('modal-settings');
+      openModal('modal-uninstall-confirm');
+    });
+  }
+
+  if (confirmUninstallBtn) {
+    confirmUninstallBtn.addEventListener('click', async () => {
+      confirmUninstallBtn.disabled = true;
+      try {
+        const resp = await fetch('/api/system/uninstall', { method: 'POST' });
+        const data = await resp.json();
+        closeModal('modal-uninstall-confirm');
+        if (!resp.ok || !data.ok) {
+          showNotice('Disinstallazione non riuscita', data.error || data.message || 'Impossibile avviare la disinstallazione.');
+          return;
+        }
+        if (data.manual_required) {
+          showNotice('Come disinstallare BonsAI', data.message || 'Rimuovi manualmente la cartella dell\'app.');
+        } else {
+          showToast(data.message || 'Disinstallazione avviata. Chiusura di BonsAI in corso…');
+        }
+      } catch (_) {
+        closeModal('modal-uninstall-confirm');
+        showNotice('Disinstallazione non riuscita', 'Errore di comunicazione con il backend locale.');
+      } finally {
+        confirmUninstallBtn.disabled = false;
+      }
+    });
+  }
 
   if (settingsAutoToggle) {
     settingsAutoToggle.addEventListener('change', async () => {
