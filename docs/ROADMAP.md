@@ -325,3 +325,11 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Updated unit tests in `tests/test_updater.py`.
   - Bumped Stable version to **`0.2.17`** (`version.json`, `bonsai/__init__.py`, `installer/bonsai.iss`), updated `CHANGELOG.md`, `README.md`, and `README_ITA.md` (protected images untouched), without touching `dev`.
 - **Next step:** Commit, push `origin/main`, push annotated tag **`v0.2.17`** (`prerelease: false`, `make_latest: true`), and return to `dev`.
+
+### 2026-12-28 — Session 39 (Stable Windows Update Helper Syntax, CRLF & Inno Log Fix `v0.2.18` on `main`)
+- **Changes made:**
+  - Fixed `bonsai/updater.py` on `main`: removed unescaped parentheses inside `if %TRIES% GEQ %MAX_TRIES% (...)` (`Max wait reached after %MAX_TRIES%s for PID %OLDPID% - proceeding with installer`), wrote `.cmd` with `write_bytes(...)` for exact `\r\n` line endings (zero `\r\r\n`), and added `/LOG="%INNO_LOG%"` (`%LOCALAPPDATA%\BonsAI\inno_update.log`).
+  - Set `RestartApplications=no` in `installer/bonsai.iss` to prevent double relaunch conflicts with the `.cmd` helper.
+  - Added CRLF, `/LOG="%INNO_LOG%"`, and unescaped-parentheses assertions in `tests/test_updater.py`.
+  - Bumped stable version to `0.2.18` in `version.json`, `bonsai/__init__.py`, and `installer/bonsai.iss`; updated `CHANGELOG.md`, `README.md`, `README_ITA.md`, and `docs/ROADMAP.md`.
+- **Next step:** Commit, push `origin/main`, push annotated tag **`v0.2.18`** (`prerelease: false`, `make_latest: true`), and return to `dev`.

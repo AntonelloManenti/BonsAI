@@ -8,7 +8,7 @@
 ; so BonsAI adopts that language automatically on first launch.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.2.17"
+  #define MyAppVersion "0.2.18"
 #endif
 #ifndef MyAppChannel
   #define MyAppChannel "stable"
@@ -56,7 +56,7 @@ ShowLanguageDialog=yes
 ; Smooth in-place upgrade: automatically close running BonsAI.exe instances
 CloseApplications=yes
 CloseApplicationsFilter={#MyAppExeName}
-RestartApplications=yes
+RestartApplications=no
 
 [Languages]
 ; English is the default fallback language

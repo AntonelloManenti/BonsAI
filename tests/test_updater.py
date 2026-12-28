@@ -157,13 +157,38 @@ class SemVerAndChannelTests(unittest.TestCase):
                 self.assertIn('if /i "%%~A"=="%OLDPID%"', text)
                 self.assertIn("ping -n 2 127.0.0.1", text)
                 self.assertIn(
-                    'start /wait "" "%INST%" /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS',
+                    'start /wait "" "%INST%" /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /LOG="%INNO_LOG%"',
                     text,
                 )
+                self.assertIn('set "INNO_LOG=', text)
+                self.assertIn("inno_update.log", text)
                 self.assertIn(f'set "APP_EXE={app_exe}"', text)
                 self.assertIn('start "" "%APP_EXE%"', text)
                 self.assertIn('del /f /q "%~f0"', text)
                 self.assertIn("update.log", text)
+
+                # Verify exact CRLF line endings (no CR CR LF)
+                raw = cmd_path.read_bytes()
+                self.assertNotIn(b"\r\r\n", raw)
+                self.assertIn(b"\r\n", raw)
+                self.assertTrue(raw.endswith(b"\r\n"))
+
+                # Verify no unescaped '(' or ')' inside echo lines within parenthesized if (...) blocks
+                depth = 0
+                for line in text.splitlines():
+                    stripped = line.strip()
+                    low = stripped.lower()
+                    if depth > 0 and low.startswith("echo "):
+                        msg = stripped.split(">>", 1)[0]
+                        unescaped = msg.replace("^(", "").replace("^)", "")
+                        self.assertNotIn("(", unescaped, f"Unescaped '(' inside if block: {stripped}")
+                        self.assertNotIn(")", unescaped, f"Unescaped ')' inside if block: {stripped}")
+                    if low.startswith(("if ", "for ", "else (")) and stripped.endswith("("):
+                        depth += 1
+                    elif stripped.startswith(") else ("):
+                        pass
+                    elif stripped == ")":
+                        depth = max(0, depth - 1)
             finally:
                 if cmd_path.exists():
                     cmd_path.unlink()

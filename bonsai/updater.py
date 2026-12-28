@@ -30,6 +30,10 @@ def get_update_log_path() -> Path:
     return get_user_data_dir() / "update.log"
 
 
+def get_inno_update_log_path() -> Path:
+    return get_user_data_dir() / "inno_update.log"
+
+
 def _log_update(message: str) -> None:
     """Append a timestamped diagnostic line to user data update.log (best effort)."""
     try:
@@ -486,6 +490,7 @@ class UpdateManager:
     ) -> Path:
         """Create a silent detached %TEMP%\\bonsai_update_<pid>.cmd helper that waits for PID exit, installs, and relaunches."""
         log_path = get_update_log_path()
+        inno_log_path = get_inno_update_log_path()
         cmd_path = Path(tempfile.gettempdir()) / f"bonsai_update_{int(pid)}.cmd"
         safe_max = max(5, min(30, int(max_wait_seconds)))
         if app_exe is None:
@@ -496,6 +501,7 @@ class UpdateManager:
             "@echo off",
             "setlocal enableextensions",
             f'set "LOG={log_path}"',
+            f'set "INNO_LOG={inno_log_path}"',
             f'set "INST={installer_path}"',
             f'set "APP_EXE={app_exe}"',
             f'set "OLDPID={int(pid)}"',
@@ -510,7 +516,7 @@ class UpdateManager:
             "if defined PID_FOUND (",
             "  set /a TRIES+=1",
             "  if %TRIES% GEQ %MAX_TRIES% (",
-            '    echo [%DATE% %TIME%] Max wait reached (%MAX_TRIES%s) for PID %OLDPID%, proceeding with installer >> "%LOG%"',
+            '    echo [%DATE% %TIME%] Max wait reached after %MAX_TRIES%s for PID %OLDPID% - proceeding with installer >> "%LOG%"',
             "    goto runinstaller",
             "  )",
             "  ping -n 2 127.0.0.1 >nul",
@@ -523,7 +529,7 @@ class UpdateManager:
             "  goto cleanup",
             ")",
             'echo [%DATE% %TIME%] Launching "%INST%" with start /wait >> "%LOG%"',
-            'start /wait "" "%INST%" /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS',
+            'start /wait "" "%INST%" /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /LOG="%INNO_LOG%"',
             'set "RC=%ERRORLEVEL%"',
             'echo [%DATE% %TIME%] Installer exited with code %RC% >> "%LOG%"',
             'if exist "%APP_EXE%" (',
@@ -536,7 +542,7 @@ class UpdateManager:
             'del /f /q "%INST%" >nul 2>&1',
             'del /f /q "%~f0" >nul 2>&1',
         ]
-        cmd_path.write_text("\r\n".join(lines) + "\r\n", encoding="utf-8")
+        cmd_path.write_bytes(("\r\n".join(lines) + "\r\n").encode("utf-8"))
         return cmd_path
 
     def _spawn_detached_windows(self, args: list[str], cwd: Path) -> int:

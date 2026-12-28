@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.18] — 2026-12-28 *(Stable)*
+### Fixed
+- **Windows update helper `.cmd` batch syntax & line endings (`bonsai/updater.py`):** removed unescaped parentheses inside the `if %TRIES% GEQ %MAX_TRIES% (...)` block (preventing premature block close and `cmd.exe` crash right after `Helper started...`) and wrote the `.cmd` script with `write_bytes(...)` so line endings are strictly `\r\n` instead of `\r\r\n`.
+- **Inno Setup update log (`bonsai/updater.py`):** added `/LOG="%INNO_LOG%"` (`%LOCALAPPDATA%\BonsAI\inno_update.log`) for full installer diagnostics.
+- **Avoid double relaunch (`installer/bonsai.iss`):** set `RestartApplications=no` so the detached `.cmd` helper handles relaunch cleanly without conflicting with Inno Setup.
+- **Unit test coverage (`tests/test_updater.py`):** added assertions for exact `\r\n` line endings (zero `\r\r\n`), `/LOG="%INNO_LOG%"`, and no unescaped `(` / `)` inside `echo` lines within `if (...)` blocks.
+
 ## [0.2.17] — 2026-12-28 *(Stable)*
 ### Fixed
 - **Windows auto-updater silent install and restart (`bonsai/updater.py`, `installer/bonsai.iss`):**
