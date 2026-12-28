@@ -300,3 +300,11 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Unlocked all 14 activity cards and the free-text prompt bar in `ui/sections/home/home.js` with a clean zero-noise operational workspace (task-specific language/text area, model label, **`Ferma / Scarica dalla RAM`**, calm low-RAM notice, **`Apri Catalogo`** empty state, **`Riprova`** on error). Styled via `theme/tokens.css` only in `ui/shell.css`; bumped `?v=4` in `index.html`.
   - Added `tests/test_home_router.py` and updated `tests/test_home_ui.py`, `PROJECT_MAP.md`, and `docs/ROADMAP.md`.
 - **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).
+
+### 2026-12-28 — Session 34 (Stable Hotfix `v0.2.15`: Windows Updater Loop Fix + Stable-Only Uninstall)
+- **Changes made:**
+  - **Fixed Windows auto-updater console loop (`bonsai/updater.py`):** replaced unbounded `tasklist | find /I` + `timeout` wait loop with exact CSV PID matching, bounded 12-second timeout using `ping -n 2 127.0.0.1`, `CREATE_NO_WINDOW` in `_spawn_detached_windows()`, self-deleting `.cmd` helper, and clear `update.log` diagnostics.
+  - **Added Stable-only Uninstall feature (`POST /api/system/uninstall`, `index.html`, `ui/shell.js`, `ui/shell.css`):** discreet `Disinstalla` section in Settings visible exclusively when `channel == "stable"`, terracotta `Disinstalla BonsAI` button, mandatory confirmation modal clarifying external/Ollama models remain untouched, detached `unins000.exe /SILENT` launch on Windows, and clean manual instructions on macOS/Linux.
+  - Bumped Stable release to `v0.2.15` (`version.json`, `bonsai/__init__.py`, `installer/bonsai.iss`, `CHANGELOG.md`, `README.md`, `README_ITA.md`).
+  - Added unit tests in `tests/test_updater.py`.
+- **Next step:** Verify published `v0.2.15` (`Latest`) release on GitHub Actions and backport fixes to `dev`.

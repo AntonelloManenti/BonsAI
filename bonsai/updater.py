@@ -465,24 +465,42 @@ class UpdateManager:
             raise OSError("Downloaded installer file is missing or empty.")
         return target_path
 
-    def _build_windows_update_cmd(self, installer_path: Path, pid: int) -> Path:
-        """Create a minimal detached .cmd helper that waits for PID exit and runs Inno Setup."""
+    def _build_windows_update_cmd(
+        self,
+        installer_path: Path,
+        pid: int,
+        max_wait_seconds: int = 12,
+    ) -> Path:
+        """Create a silent detached .cmd helper that waits for exact PID exit (bounded) and runs Inno Setup."""
         log_path = get_update_log_path()
         cmd_path = installer_path.parent / "run_bonsai_update.cmd"
+        safe_max = max(5, min(30, int(max_wait_seconds)))
         lines = [
             "@echo off",
-            "setlocal",
+            "setlocal enableextensions",
             f'set "LOG={log_path}"',
             f'set "INST={installer_path}"',
-            f'set "OLDPID={pid}"',
-            'echo [%DATE% %TIME%] Helper started, waiting for PID %OLDPID% >> "%LOG%"',
+            f'set "OLDPID={int(pid)}"',
+            "set /a TRIES=0",
+            f"set /a MAX_TRIES={safe_max}",
+            'echo [%DATE% %TIME%] Helper started, waiting for exact PID %OLDPID% (max %MAX_TRIES%s) >> "%LOG%"',
             ":waitloop",
-            'tasklist /FI "PID eq %OLDPID%" 2>nul | find /I "%OLDPID%" >nul',
-            "if not errorlevel 1 (",
-            "  timeout /t 1 /nobreak >nul",
+            'set "PID_FOUND="',
+            'for /f "tokens=2 delims=," %%A in (\'tasklist /FI "PID eq %OLDPID%" /FO CSV /NH 2^>nul\') do (',
+            '  if /i "%%~A"=="%OLDPID%" set "PID_FOUND=1"',
+            ")",
+            "if defined PID_FOUND (",
+            "  set /a TRIES+=1",
+            "  if %TRIES% GEQ %MAX_TRIES% (",
+            '    echo [%DATE% %TIME%] Max wait reached (%MAX_TRIES%s) for PID %OLDPID%, proceeding with installer >> "%LOG%"',
+            "    goto runinstaller",
+            "  )",
+            "  ping -n 2 127.0.0.1 >nul",
             "  goto waitloop",
             ")",
-            'echo [%DATE% %TIME%] Old PID exited, launching "%INST%" >> "%LOG%"',
+            'echo [%DATE% %TIME%] Exact PID %OLDPID% exited after %TRIES%s >> "%LOG%"',
+            ":runinstaller",
+            'echo [%DATE% %TIME%] Launching "%INST%" >> "%LOG%"',
             '"%INST%" /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /launch=1',
             'set "RC=%ERRORLEVEL%"',
             'echo [%DATE% %TIME%] Installer exited with code %RC% >> "%LOG%"',
@@ -494,7 +512,7 @@ class UpdateManager:
 
     def _spawn_detached_windows(self, args: list[str], cwd: Path) -> None:
         base_flags = 0
-        for flag_name in ("DETACHED_PROCESS", "CREATE_NEW_PROCESS_GROUP"):
+        for flag_name in ("DETACHED_PROCESS", "CREATE_NEW_PROCESS_GROUP", "CREATE_NO_WINDOW"):
             base_flags |= int(getattr(subprocess, flag_name, 0))
         breakaway = int(getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0))
         try:
