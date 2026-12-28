@@ -404,3 +404,10 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Added mocked unit tests in `tests/test_updater.py` (14/14 passing in `.venv`).
   - Bumped beta version to `0.2.12-beta.10` in `version.json`, `bonsai/__init__.py`, and `installer/bonsai.iss`; updated `CHANGELOG.md`, `README.md`, `README_ITA.md`, and `docs/ROADMAP.md` (protected images and `main` untouched).
 - **Next step:** Commit on `dev`, push `origin dev`, and push annotated tag `v0.2.12-beta.10` (`prerelease: true`, `make_latest: false`).
+
+### 2026-12-28 — Session 46 (Beta Windows Update Helper Syntax & CRLF Fix `v0.2.12-beta.11` on `dev`)
+- **Changes made:**
+  - Fixed `bonsai/updater.py` on `dev`: removed unescaped parentheses inside `if %TRIES% GEQ %MAX_TRIES% (...)` (`Max wait reached after %MAX_TRIES%s for PID %OLDPID% - proceeding with installer`) and switched `.cmd` writing to `write_bytes(...)` for exact `\r\n` line endings (zero `\r\r\n`).
+  - Added CRLF, unescaped-parentheses, and `cmd.exe /c` dry-run syntax assertions to `tests/test_updater.py`.
+  - Bumped beta version to `0.2.12-beta.11` in `version.json`, `bonsai/__init__.py`, and `installer/bonsai.iss`; updated `CHANGELOG.md`, `README.md`, `README_ITA.md`, and `docs/ROADMAP.md`.
+- **Next step:** Commit on `dev`, push `origin dev`, and push annotated tag `v0.2.12-beta.11` (`prerelease: true`, `make_latest: false`).

@@ -289,6 +289,94 @@ class SemVerAndChannelTests(unittest.TestCase):
             self.assertIn('Installer exit code: %RC%', text)
             self.assertIn('del /f /q "%~f0"', text)
 
+            # Verify exact CRLF line endings (no CR CR LF)
+            raw = cmd_path.read_bytes()
+            self.assertNotIn(b"\r\r\n", raw)
+            self.assertIn(b"\r\n", raw)
+            self.assertTrue(raw.endswith(b"\r\n"))
+
+            # Verify no unescaped '(' or ')' inside echo lines within parenthesized if (...) blocks
+            depth = 0
+            for line in text.splitlines():
+                stripped = line.strip()
+                low = stripped.lower()
+                if depth > 0 and low.startswith("echo "):
+                    msg = stripped.split(">>", 1)[0]
+                    # Strip ^-escaped parens before checking
+                    unescaped = msg.replace("^(", "").replace("^)", "")
+                    self.assertNotIn("(", unescaped, f"Unescaped '(' inside if block: {stripped}")
+                    self.assertNotIn(")", unescaped, f"Unescaped ')' inside if block: {stripped}")
+                if low.startswith(("if ", "for ", "else (")) and stripped.endswith("("):
+                    depth += 1
+                elif stripped.startswith(") else ("):
+                    pass
+                elif stripped == ")":
+                    depth = max(0, depth - 1)
+
+    def test_windows_update_cmd_syntax_with_cmd_exe(self) -> None:
+        import subprocess
+        import sys
+        from bonsai.updater import UpdateManager
+
+        if sys.platform != "win32":
+            self.skipTest("Windows-only cmd.exe syntax check")
+
+        mgr = UpdateManager()
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch(
+                "bonsai.updater.load_app_identity",
+                return_value={"channel": "beta", "is_beta": True, "app_name": "BonsAI Beta", "data_dir_name": "BonsAI-Beta"},
+            ),
+            patch(
+                "bonsai.updater.get_update_log_path",
+                return_value=Path(tmp) / "update.log",
+            ),
+            patch(
+                "bonsai.updater.get_inno_update_log_path",
+                return_value=Path(tmp) / "inno_update.log",
+            ),
+        ):
+            inst = Path(tmp) / "BonsAI-Beta-Setup.exe"
+            inst.write_bytes(b"fake-beta-installer")
+            cmd_path = mgr._build_windows_update_cmd(
+                inst,
+                pid=999999,
+                max_wait_seconds=15,
+                channel="beta",
+                install_dir=Path(tmp) / "missing_install_dir",
+                script_dir=Path(tmp),
+            )
+            # Build a safe dry-run copy that skips start/wait/del and executes the full control flow
+            lines = cmd_path.read_text(encoding="utf-8", newline="").splitlines()
+            dry_lines: list[str] = []
+            for line in lines:
+                s = line.strip().lower()
+                if s.startswith("start ") or s.startswith("del /f /q"):
+                    dry_lines.append("rem " + line)
+                elif s == 'set "pid_found="':
+                    dry_lines.append(line)
+                elif s.startswith("if %tries% geq %max_tries%"):
+                    dry_lines.append(line)
+                else:
+                    dry_lines.append(line)
+            # Also force entering the if %TRIES% GEQ %MAX_TRIES% branch to test its exact syntax in cmd.exe
+            dry_path = Path(tmp) / "dry_run_syntax.cmd"
+            dry_text = "\r\n".join(dry_lines).replace(
+                "set /a TRIES=0",
+                "set /a TRIES=15",
+            ) + "\r\nexit /b 0\r\n"
+            dry_path.write_bytes(dry_text.encode("utf-8"))
+            res = subprocess.run(
+                ["cmd.exe", "/c", str(dry_path)],
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
+            )
+            self.assertEqual(res.returncode, 0, f"cmd.exe failed: stdout={res.stdout!r} stderr={res.stderr!r}")
+            self.assertNotIn("was unexpected at this time", res.stderr.lower())
+
     def test_spawn_detached_windows_passes_create_no_window_and_returns_pid(self) -> None:
         import subprocess
         from unittest.mock import MagicMock

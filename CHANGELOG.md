@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.12-beta.11] — 2026-12-28 *(Beta)*
+### Fixed
+- **Windows update helper `.cmd` batch syntax & line endings (`bonsai/updater.py`):** removed unescaped parentheses inside the `if %TRIES% GEQ %MAX_TRIES% (...)` block (avoiding premature block close and `cmd.exe` crash right after `Helper started...`) and wrote the `.cmd` script with `write_bytes(...)` so line endings are strictly `\r\n` instead of `\r\r\n`.
+- **Unit test coverage (`tests/test_updater.py`):** added assertions for absence of `\r\r\n`, absence of unescaped `(` / `)` inside `echo` lines within `if (...)` blocks, and a dry-run `cmd.exe /c` syntax check.
+
 ## [0.2.12-beta.10] — 2026-12-28 *(Beta)*
 ### Fixed
 - **Strict Beta-only updater channel isolation (`bonsai/updater.py`):** enforced `/releases` endpoint only (rejecting `/releases/latest` on `beta`), required **both** `prerelease == True` **and** `"-beta"` in `tag_name`, and blocked any fallback to `BonsAI-Setup.exe` or `html_url` when a Beta release lacks a `Beta`-named asset. Added pre-download defense blocking any non-Beta asset name or URL on the Beta channel.

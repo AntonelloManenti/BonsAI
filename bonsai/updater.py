@@ -582,7 +582,7 @@ class UpdateManager:
             "if defined PID_FOUND (",
             "  set /a TRIES+=1",
             "  if %TRIES% GEQ %MAX_TRIES% (",
-            '    echo [%DATE% %TIME%] Max wait reached (%MAX_TRIES%s) for PID %OLDPID%, proceeding with installer >> "%LOG%"',
+            '    echo [%DATE% %TIME%] Max wait reached after %MAX_TRIES%s for PID %OLDPID% - proceeding with installer >> "%LOG%"',
             "    goto runinstaller",
             "  )",
             "  ping -n 2 127.0.0.1 >nul",
@@ -611,7 +611,7 @@ class UpdateManager:
             'del /f /q "%INST%" >nul 2>&1',
             'del /f /q "%~f0" >nul 2>&1',
         ]
-        cmd_path.write_text("\r\n".join(lines) + "\r\n", encoding="utf-8")
+        cmd_path.write_bytes(("\r\n".join(lines) + "\r\n").encode("utf-8"))
         return cmd_path
 
     def _spawn_detached_windows(self, args: list[str], cwd: Path) -> subprocess.Popen[Any]:
