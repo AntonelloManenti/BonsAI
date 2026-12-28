@@ -25,8 +25,6 @@
 
 ### Release Stabile (`Latest`)
 
-Usa l'icona ufficiale standard (`Deep Moss`) e include il pannello **Impostazioni** (versione, controllo aggiornamenti automatico/manuale e link al repository).
-
 | Piattaforma | Download Diretto |
 | :--- | :--- |
 | **Windows x64** | [BonsAI-Setup.exe](https://github.com/AntonelloManenti/BonsAI/releases/latest/download/BonsAI-Setup.exe) *(è disponibile anche il pacchetto `.zip` portatile nella pagina release)* |
@@ -35,7 +33,7 @@ Usa l'icona ufficiale standard (`Deep Moss`) e include il pannello **Impostazion
 
 ### Release Beta (`Pre-release`)
 
-Può essere **installata insieme alla versione Stabile** — cartella dati e `AppId` separati, icona dedicata `Terracotta Clay`, badge `BETA` visibile nell'header e pannello **Impostazioni** collegato al canale beta (`make_latest: false`).
+Può essere **installata insieme alla versione Stabile** — cartella dati e `AppId` separati, icona dedicata, badge `BETA` visibile nell'header e pannello **Impostazioni** collegato al canale beta.
 
 - [Tutte le Release su GitHub](https://github.com/AntonelloManenti/BonsAI/releases) · [Beta `v0.2.12-beta.5` (`BonsAI-Beta-Setup.exe`)](https://github.com/AntonelloManenti/BonsAI/releases/tag/v0.2.12-beta.5)
 
