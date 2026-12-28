@@ -340,3 +340,11 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Added the permanent `USE_CASE_REGISTRY` registration rule to `AGENTS.md` and `docs/PRODUCT_SPEC.md`.
   - Added `tests/test_specialty_router.py` covering all 14 real Home activities, hard exclusions, real `psutil` context injection, OCR/vision/ASR isolation, future auto-resolution, low RAM (`< 1.5 GB`), and `repeat_penalty`.
 - **Next step:** Review summary and confirm commit on `dev` (Beta only, no merge to `main`).
+
+### 2026-12-28 — Session 37 (Catalog Aligned with `specialty_registry` on `dev` / Beta)
+- **Changes made:**
+  - Updated `bonsai/detection/catalog_manager.py` so every catalog entry carries `specialty` (aligned 1:1 with `SPECIALTY_REGISTRY` / `general`) and a 1-line `role_summary`, auto-refreshes stale SQLite `catalog_v2` rows, adds `moondream2` (`vision`) and `faster-whisper-small` (`asr`), evaluates compatibility deterministically using live free RAM alongside total RAM/disk/dedicated GPU, exposes dynamic `specialty_options`, and marks uncovered Home activities via `missing_for_titles` / `is_recommended_missing`.
+  - Updated `bonsai/detection/specialty_router.py` to link `vision` → `moondream2`, `asr` → `faster-whisper-small`, and include `compat: "recommended"` in missing-specialist `catalog_filter`.
+  - Updated `ui/sections/catalog/catalog.js`, `ui/shell.css` (tokens only, zero hardcoded hex), and bumped cache-busting query strings to `?v=7` in `index.html`: dynamic specialty filter pills from `SPECIALTY_REGISTRY`, **`Consigliati per il tuo PC`** highlight section with **`Ti manca per: [nome attività]`** badge on manual open, automatic `specialty` + `recommended` filtering when deep-linked from Home (with graceful fallback to `all`), and no chat/`Usa` buttons.
+  - Expanded `tests/test_catalog_v2.py` to verify `specialty`/`role_summary` completeness, full `USE_CASE_REGISTRY` filterability, and live free-RAM sorting for missing-task specialists.
+- **Next step:** Review modified files and test results; await confirmation to commit on `dev` (Beta only).

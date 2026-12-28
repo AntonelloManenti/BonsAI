@@ -74,7 +74,7 @@ SPECIALTY_REGISTRY: dict[str, dict[str, Any]] = {
         "match_tokens": ("llava", "moondream", "minicpm-v", "qwen2-vl", "qwen2.5-vl", "gemma3", "vision", "bakllava", "pixtral", "smolvlm"),
         "path_tokens": ("llava", "moondream", "minicpm-v", "qwen2-vl", "qwen2.5-vl", "smolvlm"),
         "preferred_families": ("moondream", "qwen2.5-vl", "smolvlm", "minicpm-v", "llava"),
-        "recommended_catalog_ids": ("paddleocr-onnx",),
+        "recommended_catalog_ids": ("moondream2",),
         "allowed_fallbacks": (),
         "hard_exclusions": ("coder", "asr", "pii"),
         "keywords": (
@@ -91,7 +91,7 @@ SPECIALTY_REGISTRY: dict[str, dict[str, Any]] = {
         "match_tokens": ("whisper", "faster-whisper", "asr", "vosk", "parakeet", "wav2vec", "speech-to-text", "stt"),
         "path_tokens": ("whisper", "faster-whisper", "vosk", "parakeet", "asr"),
         "preferred_families": ("faster-whisper", "whisper", "parakeet", "vosk"),
-        "recommended_catalog_ids": (),
+        "recommended_catalog_ids": ("faster-whisper-small",),
         "allowed_fallbacks": (),
         "hard_exclusions": ("coder", "ocr", "pii", "vision"),
         "keywords": (
@@ -641,6 +641,7 @@ def select_specialist_model(
         "catalog_filter": {
             "specialty": pref_id,
             "use": spec["catalog_use"],
+            "compat": "recommended",
         },
         "recommended_catalog_ids": list(spec.get("recommended_catalog_ids") or ()),
         "standalone_specialists": standalone_specialists,

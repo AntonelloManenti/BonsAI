@@ -9,6 +9,7 @@
   let isSyncing = false;
   let pollTimer = null;
   let activeDownload = null; // { entry_id, progress, status, message }
+  let specialtyOptionsCache = [];
 
   const filters = {
     q: '',
@@ -163,8 +164,158 @@
     }
   }
 
+  function buildCatalogCard(item, destinations, container, ctx, options) {
+    const isHighlight = Boolean(options && options.highlight);
+    const card = el('article', isHighlight ? 'catalog-card catalog-card--highlight' : 'catalog-card');
+
+    // Header row: name + honest compatibility badge
+    const head = el('div', 'catalog-card__head');
+    head.appendChild(el('h3', 'catalog-card__title', item.name));
+    head.appendChild(el('span', compatBadgeClass(item.compat), item.compat_label));
+    card.appendChild(head);
+
+    // Subtle missing-specialist badge for uncovered Home use cases
+    if (Array.isArray(item.missing_for_titles) && item.missing_for_titles.length > 0 && !item.already_installed) {
+      const preview = item.missing_for_titles.slice(0, 2).join(', ');
+      const suffix = item.missing_for_titles.length > 2 ? ` (+${item.missing_for_titles.length - 2})` : '';
+      const missingBadge = el('span', 'catalog-missing-badge', `Ti manca per: ${preview}${suffix}`);
+      missingBadge.title = item.missing_for_titles.join(', ');
+      card.appendChild(missingBadge);
+    }
+
+    // 1-line role summary aligned to specialty_registry
+    card.appendChild(el('p', 'catalog-card__desc', item.role_summary || item.description));
+
+    // Honest 1-sentence reason
+    card.appendChild(el('p', 'catalog-card__reason', item.compat_reason));
+
+    // Meta: disk + recommended RAM
+    const meta = el('div', 'catalog-card__meta');
+    meta.appendChild(el('span', '', `Spazio: ~${formatGb(item.disk_gb)}`));
+    meta.appendChild(el('span', '', `RAM cons.: ~${formatGb(item.ram_gb)}`));
+    card.appendChild(meta);
+
+    // Specialty badge (single source of truth) + use-case tags
+    const tags = el('div', 'catalog-card__tags');
+    if (item.specialty_label) {
+      tags.appendChild(el('span', 'mypc-badge catalog-spec-badge', item.specialty_label));
+    }
+    if (Array.isArray(item.use_labels)) {
+      item.use_labels.forEach((lbl) => {
+        if (lbl !== item.specialty_label) {
+          tags.appendChild(el('span', 'mypc-badge', lbl));
+        }
+      });
+    }
+    if (tags.children.length > 0) {
+      card.appendChild(tags);
+    }
+
+    // Download progress bar for active item
+    const isDownloadingThis = activeDownload && activeDownload.entry_id === item.id && activeDownload.status === 'downloading';
+    if (isDownloadingThis) {
+      const prog = el('div', 'catalog-progress');
+      const bar = el('div', 'mypc-meter__bar');
+      const fill = el('span', 'mypc-meter__fill');
+      fill.style.width = `${Math.min(100, Math.max(5, Number(activeDownload.progress || 5)))}%`;
+      bar.appendChild(fill);
+      prog.appendChild(bar);
+      prog.appendChild(el('p', 'mypc-meter__sub', activeDownload.message || 'Download in corso…'));
+      card.appendChild(prog);
+    }
+
+    // Actions footer (no chat, no prompt box, no use action)
+    const footer = el('div', 'catalog-card__footer');
+    if (item.already_installed) {
+      const instWrap = el('div', 'catalog-installed-note');
+      instWrap.appendChild(el('span', 'mypc-badge mypc-badge--ok', 'Già installato'));
+      instWrap.appendChild(el('span', 'catalog-installed-sub', 'Gestiscilo in I miei modelli'));
+      footer.appendChild(instWrap);
+    } else {
+      let selectedDest = 'bonsai-builtin';
+      if (destinations.length > 1 && item.ollama_tag) {
+        const destSel = el('select', 'catalog-select');
+        destSel.setAttribute('aria-label', 'Destinazione installazione');
+        destinations.forEach((d) => {
+          const opt = el('option', '', d.label);
+          opt.value = d.id;
+          destSel.appendChild(opt);
+        });
+        destSel.addEventListener('change', () => {
+          selectedDest = destSel.value;
+        });
+        footer.appendChild(destSel);
+      } else {
+        footer.appendChild(el('p', 'catalog-dest-note', 'Destinazione: Motore BonsAI integrato'));
+      }
+
+      const btnRow = el('div', 'catalog-btn-row');
+      const installBtn = el('button', 'btn btn--cta', isDownloadingThis ? 'Download…' : 'Installa');
+      installBtn.type = 'button';
+      installBtn.disabled = Boolean(isDownloadingThis);
+      installBtn.addEventListener('click', () => {
+        triggerInstall(item, selectedDest, false, container, ctx);
+      });
+      btnRow.appendChild(installBtn);
+
+      if (item.official_url) {
+        const repoLink = el('a', 'btn', 'Vedi pagina ufficiale');
+        repoLink.href = item.official_url;
+        repoLink.target = '_blank';
+        repoLink.rel = 'noopener noreferrer';
+        btnRow.appendChild(repoLink);
+      }
+      footer.appendChild(btnRow);
+    }
+
+    if (item.already_installed && item.official_url) {
+      const repoLink = el('a', 'btn', 'Vedi pagina ufficiale');
+      repoLink.href = item.official_url;
+      repoLink.target = '_blank';
+      repoLink.rel = 'noopener noreferrer';
+      footer.appendChild(repoLink);
+    }
+
+    card.appendChild(footer);
+    return card;
+  }
+
+  function renderSpecialtyPills(container, ctx) {
+    const pillsWrap = container.querySelector('#catalog-specialty-pills');
+    if (!pillsWrap) return;
+    pillsWrap.innerHTML = '';
+
+    const opts = (latestData && Array.isArray(latestData.specialty_options) && latestData.specialty_options.length > 0)
+      ? latestData.specialty_options
+      : specialtyOptionsCache;
+
+    if (Array.isArray(opts) && opts.length > 0) {
+      specialtyOptionsCache = opts;
+    }
+
+    const allOptions = [{ id: 'all', label: 'Tutti' }].concat(specialtyOptionsCache);
+    allOptions.forEach((opt) => {
+      const btn = el(
+        'button',
+        filters.specialty === opt.id ? 'catalog-pill is-active' : 'catalog-pill',
+        opt.label
+      );
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', filters.specialty === opt.id ? 'true' : 'false');
+      btn.addEventListener('click', () => {
+        filters.specialty = opt.id;
+        filters.use = 'all';
+        renderSpecialtyPills(container, ctx);
+        fetchCatalog(container, ctx);
+      });
+      pillsWrap.appendChild(btn);
+    });
+  }
+
   function renderCardsOnly(container, ctx) {
     const grid = container.querySelector('#catalog-grid');
+    const highlightSection = container.querySelector('#catalog-missing-section');
+    const highlightGrid = container.querySelector('#catalog-missing-grid');
     if (!grid || !latestData) return;
     grid.innerHTML = '';
 
@@ -173,106 +324,38 @@
       ? latestData.destinations
       : [{ id: 'bonsai-builtin', label: 'Motore BonsAI integrato (GGUF)' }];
 
+    // Highlight only recommended specialists for uncovered Home use cases when viewing all
+    const showMissingHighlight = Boolean(
+      highlightSection && highlightGrid &&
+      filters.specialty === 'all' &&
+      !filters.q.trim() &&
+      filters.compat !== 'unsuitable' &&
+      filters.compat !== 'borderline'
+    );
+
+    if (highlightSection && highlightGrid) {
+      const missingRecommended = showMissingHighlight
+        ? items.filter((it) => it.is_recommended_missing)
+        : [];
+      if (missingRecommended.length > 0) {
+        highlightSection.hidden = false;
+        highlightGrid.innerHTML = '';
+        missingRecommended.forEach((item) => {
+          highlightGrid.appendChild(buildCatalogCard(item, destinations, container, ctx, { highlight: true }));
+        });
+      } else {
+        highlightSection.hidden = true;
+        highlightGrid.innerHTML = '';
+      }
+    }
+
     if (items.length === 0) {
       grid.appendChild(el('p', 'mypc-muted', 'Nessun modello trovato con questi filtri.'));
       return;
     }
 
     items.forEach((item) => {
-      const card = el('article', 'catalog-card');
-
-      // Header row: name + honest compatibility badge
-      const head = el('div', 'catalog-card__head');
-      head.appendChild(el('h3', 'catalog-card__title', item.name));
-      head.appendChild(el('span', compatBadgeClass(item.compat), item.compat_label));
-      card.appendChild(head);
-
-      // 1-line simple description
-      card.appendChild(el('p', 'catalog-card__desc', item.description));
-
-      // Honest 1-sentence reason
-      card.appendChild(el('p', 'catalog-card__reason', item.compat_reason));
-
-      // Meta: disk + recommended RAM
-      const meta = el('div', 'catalog-card__meta');
-      meta.appendChild(el('span', '', `Spazio: ~${formatGb(item.disk_gb)}`));
-      meta.appendChild(el('span', '', `RAM cons.: ~${formatGb(item.ram_gb)}`));
-      card.appendChild(meta);
-
-      // Use-case tags
-      if (Array.isArray(item.use_labels) && item.use_labels.length > 0) {
-        const tags = el('div', 'catalog-card__tags');
-        item.use_labels.forEach((lbl) => tags.appendChild(el('span', 'mypc-badge', lbl)));
-        card.appendChild(tags);
-      }
-
-      // Download progress bar for active item
-      const isDownloadingThis = activeDownload && activeDownload.entry_id === item.id && activeDownload.status === 'downloading';
-      if (isDownloadingThis) {
-        const prog = el('div', 'catalog-progress');
-        const bar = el('div', 'mypc-meter__bar');
-        const fill = el('span', 'mypc-meter__fill');
-        fill.style.width = `${Math.min(100, Math.max(5, Number(activeDownload.progress || 5)))}%`;
-        bar.appendChild(fill);
-        prog.appendChild(bar);
-        prog.appendChild(el('p', 'mypc-meter__sub', activeDownload.message || 'Download in corso…'));
-        card.appendChild(prog);
-      }
-
-      // Actions footer (no chat, no prompt box, no use action)
-      const footer = el('div', 'catalog-card__footer');
-      if (item.already_installed) {
-        const instWrap = el('div', 'catalog-installed-note');
-        instWrap.appendChild(el('span', 'mypc-badge mypc-badge--ok', 'Già installato'));
-        instWrap.appendChild(el('span', 'catalog-installed-sub', 'Gestiscilo in I miei modelli'));
-        footer.appendChild(instWrap);
-      } else {
-        let selectedDest = 'bonsai-builtin';
-        if (destinations.length > 1 && item.ollama_tag) {
-          const destSel = el('select', 'catalog-select');
-          destSel.setAttribute('aria-label', 'Destinazione installazione');
-          destinations.forEach((d) => {
-            const opt = el('option', '', d.label);
-            opt.value = d.id;
-            destSel.appendChild(opt);
-          });
-          destSel.addEventListener('change', () => {
-            selectedDest = destSel.value;
-          });
-          footer.appendChild(destSel);
-        } else {
-          footer.appendChild(el('p', 'catalog-dest-note', 'Destinazione: Motore BonsAI integrato'));
-        }
-
-        const btnRow = el('div', 'catalog-btn-row');
-        const installBtn = el('button', 'btn btn--cta', isDownloadingThis ? 'Download…' : 'Installa');
-        installBtn.type = 'button';
-        installBtn.disabled = Boolean(isDownloadingThis);
-        installBtn.addEventListener('click', () => {
-          triggerInstall(item, selectedDest, false, container, ctx);
-        });
-        btnRow.appendChild(installBtn);
-
-        if (item.official_url) {
-          const repoLink = el('a', 'btn', 'Vedi pagina ufficiale');
-          repoLink.href = item.official_url;
-          repoLink.target = '_blank';
-          repoLink.rel = 'noopener noreferrer';
-          btnRow.appendChild(repoLink);
-        }
-        footer.appendChild(btnRow);
-      }
-
-      if (item.already_installed && item.official_url) {
-        const repoLink = el('a', 'btn', 'Vedi pagina ufficiale');
-        repoLink.href = item.official_url;
-        repoLink.target = '_blank';
-        repoLink.rel = 'noopener noreferrer';
-        footer.appendChild(repoLink);
-      }
-
-      card.appendChild(footer);
-      grid.appendChild(card);
+      grid.appendChild(buildCatalogCard(item, destinations, container, ctx, { highlight: false }));
     });
   }
 
@@ -398,6 +481,33 @@
     filterBar.appendChild(sortSel);
     page.appendChild(filterBar);
 
+    // Quick specialty filter pills generated dynamically from specialty_registry
+    const pillsWrap = el('div', 'catalog-pills');
+    pillsWrap.id = 'catalog-specialty-pills';
+    pillsWrap.setAttribute('role', 'group');
+    pillsWrap.setAttribute('aria-label', 'Filtri rapidi per specialità');
+    page.appendChild(pillsWrap);
+    renderSpecialtyPills(container, ctx);
+
+    // Highlight section: recommended specialists for uncovered Home use cases
+    const missingSection = el('section', 'catalog-highlight-section');
+    missingSection.id = 'catalog-missing-section';
+    missingSection.hidden = true;
+    const missingHead = el('div', 'catalog-highlight-section__head');
+    missingHead.appendChild(el('h2', 'catalog-section-title', 'Consigliati per il tuo PC'));
+    missingHead.appendChild(
+      el(
+        'p',
+        'catalog-section-sub',
+        'Specialisti leggeri adatti al tuo hardware per i casi d\'uso della Home ancora scoperti.'
+      )
+    );
+    missingSection.appendChild(missingHead);
+    const missingGrid = el('div', 'catalog-grid');
+    missingGrid.id = 'catalog-missing-grid';
+    missingSection.appendChild(missingGrid);
+    page.appendChild(missingSection);
+
     // Subtle last updated timestamp
     const metaRow = el(
       'p',
@@ -414,6 +524,7 @@
     page.appendChild(grid);
 
     container.appendChild(page);
+    renderSpecialtyPills(page, ctx);
     renderCardsOnly(container, ctx);
   }
 
@@ -428,7 +539,28 @@
       });
       const resp = await fetch(`/api/catalog-v2?${params.toString()}`, { cache: 'no-store' });
       if (resp.ok) {
-        latestData = await resp.json();
+        let data = await resp.json();
+        // If deep-linked with compat=recommended and none match, fall back to all sorted best-first
+        if (
+          filters.specialty !== 'all' &&
+          filters.compat === 'recommended' &&
+          Number(data.count || 0) === 0
+        ) {
+          filters.compat = 'all';
+          const fallbackParams = new URLSearchParams({
+            q: filters.q || '',
+            compat: 'all',
+            use: filters.use || 'all',
+            specialty: filters.specialty || 'all',
+            sort: 'compatibility',
+          });
+          const fbResp = await fetch(`/api/catalog-v2?${fallbackParams.toString()}`, { cache: 'no-store' });
+          if (fbResp.ok) {
+            data = await fbResp.json();
+          }
+        }
+        latestData = data;
+        renderSpecialtyPills(container, ctx);
         const metaRow = container.querySelector('#catalog-meta-row');
         if (metaRow) {
           metaRow.textContent = `Ultimo aggiornamento catalogo: ${formatDate(latestData.updated_at)} • ${latestData.count || 0} voci`;
@@ -444,9 +576,18 @@
   window.BonsAISections.catalog = {
     id: 'catalog',
     render(container, ctx) {
-      if (ctx && ctx.navOptions) {
-        if (ctx.navOptions.use) filters.use = String(ctx.navOptions.use);
-        if (ctx.navOptions.specialty) filters.specialty = String(ctx.navOptions.specialty);
+      if (ctx && ctx.navOptions && (ctx.navOptions.specialty || ctx.navOptions.use || ctx.navOptions.compat)) {
+        filters.q = '';
+        filters.specialty = ctx.navOptions.specialty ? String(ctx.navOptions.specialty) : 'all';
+        filters.use = ctx.navOptions.specialty ? 'all' : (ctx.navOptions.use ? String(ctx.navOptions.use) : 'all');
+        filters.compat = ctx.navOptions.compat ? String(ctx.navOptions.compat) : 'recommended';
+        filters.sort = 'compatibility';
+      } else {
+        filters.q = '';
+        filters.specialty = 'all';
+        filters.use = 'all';
+        filters.compat = 'all';
+        filters.sort = 'compatibility';
       }
       renderShell(container, ctx);
       if (window.location.protocol.startsWith('http')) {

@@ -35,7 +35,7 @@ BonsAI/
 │       ├── home/home.js      # Home hub: prompt bar, 14 activities, workspace, dynamic sort
 │       ├── my_pc/my_pc.js    # My PC module (live specs, verdict, pill examples, live env card)
 │       ├── my_models/my_models.js  # My Models module (manage, unload, safe uninstall, no chat)
-│       └── catalog/catalog.js      # Catalog module (offline SQLite, honest compat, install)
+│       └── catalog/catalog.js      # Catalog module (specialty pills, missing badges, install)
 ├── bonsai/
 │   ├── __init__.py           # Package version
 │   ├── server.py             # FastAPI backend (static files + hardware, models, advisor, catalog APIs)
@@ -51,7 +51,7 @@ BonsAI/
 │   │   ├── registry.py       # 37 external runtimes + 37 agent harnesses (data-driven)
 │   │   ├── detector.py       # Strict binary/process/HTTP detector + orphan model scanner
 │   │   ├── models_manager.py # Ownership lock, open-folder, and safe uninstall helpers
-│   │   ├── catalog_manager.py # Offline SQLite catalog V2, compat scoring, async download
+│   │   ├── catalog_manager.py # Offline SQLite catalog V2, specialty_registry sync, compat
 │   │   └── home_router.py    # Specialist-first auto model selector & local runner for Home
 │   │   └── specialty_router.py # Declarative SPECIALTY/USE_CASE registries & psutil context
 │   ├── adapters/             # Isolated connectors for Ollama, LM Studio, llama.cpp, colibri
@@ -80,7 +80,7 @@ BonsAI/
 │   ├── test_home_ui.py       # Unit tests for modular Home, Stable/Beta identity, and activity sort
 │   ├── test_detection.py     # Unit tests for 74-entry registry, strict detector, and offline scan
 │   ├── test_my_models.py     # Unit tests for ownership safety lock and uninstall rules
-│   ├── test_catalog_v2.py    # Unit tests for Catalog V2 honest compatibility scoring
+│   ├── test_catalog_v2.py    # Unit tests for Catalog V2 specialty alignment & compat scoring
 │   ├── test_home_router.py   # Unit tests for Home automatic best-model selection & specialty router
 │   └── test_updater.py       # Unit tests for SemVer, channels, skip, and updater endpoints
 ├── docs/

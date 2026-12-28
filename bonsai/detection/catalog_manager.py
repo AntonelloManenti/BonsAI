@@ -18,10 +18,21 @@ import httpx
 
 from bonsai.detection.detector import _is_dedicated_gpu, build_pc_summary
 from bonsai.detection.models_manager import get_my_models_payload
+from bonsai.detection.specialty_router import (
+    OS_HEADROOM_GB,
+    SPECIALTY_REGISTRY,
+    USE_CASE_REGISTRY,
+    _extract_available_ram_gb,
+    get_specialty,
+    resolve_use_case_spec,
+    select_specialist_model,
+)
 from bonsai.hardware import get_hardware_profile
 from bonsai.identity import get_user_data_dir
 
 _FALLBACK_DB_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "inventory.db"
+
+CATALOG_SCHEMA_VERSION = 2
 
 USE_LABELS: dict[str, str] = {
     "testi": "Testi ed email",
@@ -37,6 +48,8 @@ CURATED_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "id": "smollm2-1.7b",
         "name": "SmolLM2 1.7B",
+        "specialty": "writing",
+        "role_summary": "Scrittura rapida di email, bozze brevi e testi quotidiani su CPU.",
         "description": "Piccolo, velocissimo e perfetto per bozze brevi e domande rapide su CPU.",
         "params_b": 1.7,
         "disk_gb": 1.1,
@@ -52,6 +65,8 @@ CURATED_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "id": "llama-3.2-1b",
         "name": "Llama 3.2 1B",
+        "specialty": "writing",
+        "role_summary": "Bozze essenziali, correzioni veloci e testi brevi con poca RAM.",
         "description": "Ultraleggero per PC con poca memoria: riassunti rapidi e testi brevi.",
         "params_b": 1.0,
         "disk_gb": 1.3,
@@ -67,6 +82,8 @@ CURATED_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "id": "qwen-2.5-1.5b",
         "name": "Qwen 2.5 1.5B",
+        "specialty": "translate",
+        "role_summary": "Traduzioni veloci e multilingua offline per PC leggeri.",
         "description": "Ottimo equilibrio tra velocità e traduzioni offline su PC leggeri.",
         "params_b": 1.5,
         "disk_gb": 1.0,
@@ -82,6 +99,8 @@ CURATED_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "id": "qwen-2.5-coder-1.5b",
         "name": "Qwen 2.5 Coder 1.5B",
+        "specialty": "coder",
+        "role_summary": "Specialista leggero per script, SQL, comandi e debug di codice.",
         "description": "Aiuto veloce per script, formule, SQL e piccoli bug di codice.",
         "params_b": 1.5,
         "disk_gb": 1.0,
@@ -97,6 +116,8 @@ CURATED_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "id": "gemma-2-2b",
         "name": "Gemma 2 2B",
+        "specialty": "summarize",
+        "role_summary": "Sintesi chiare di PDF, contratti e testi lunghi anche su sola CPU.",
         "description": "Compatto e preciso per email, riscritture e riassunti quotidiani.",
         "params_b": 2.0,
         "disk_gb": 1.6,
@@ -112,6 +133,8 @@ CURATED_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "id": "llama-3.2-3b",
         "name": "Llama 3.2 3B",
+        "specialty": "system_helper",
+        "role_summary": "Assistente pratico per consigli sul PC, app e flussi quotidiani.",
         "description": "Ottimo assistente tuttofare offline per testi, PDF e domande.",
         "params_b": 3.0,
         "disk_gb": 2.0,
@@ -127,6 +150,8 @@ CURATED_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "id": "qwen-2.5-3b",
         "name": "Qwen 2.5 3B",
+        "specialty": "extraction",
+        "role_summary": "Estrazione precisa di cifre, date, nomi e tabelle da testi.",
         "description": "Multilingua affidabile per riassunti, tabelle e traduzioni offline.",
         "params_b": 3.0,
         "disk_gb": 1.9,
@@ -142,6 +167,8 @@ CURATED_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "id": "phi-3.5-mini",
         "name": "Phi-3.5 Mini",
+        "specialty": "rag",
+        "role_summary": "Risposte mirate su PDF, note e documenti locali con buona logica.",
         "description": "Modello compatto di Microsoft molto curato per logica e documenti.",
         "params_b": 3.8,
         "disk_gb": 2.2,
@@ -157,6 +184,8 @@ CURATED_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "id": "paddleocr-onnx",
         "name": "PaddleOCR (ONNX)",
+        "specialty": "ocr",
+        "role_summary": "Legge testo da foto, scontrini, fatture e screenshot in locale.",
         "description": "Estrae testo da foto, scontrini e documenti scansionati anche senza GPU.",
         "params_b": 0.2,
         "disk_gb": 0.1,
@@ -170,8 +199,44 @@ CURATED_CATALOG: tuple[dict[str, Any], ...] = (
         "match_tokens": ["paddleocr", "pp-ocr"],
     },
     {
+        "id": "moondream2",
+        "name": "Moondream2",
+        "specialty": "vision",
+        "role_summary": "Descrive foto, riconosce oggetti e cataloga immagini in locale.",
+        "description": "Modello visivo compatto per descrivere immagini e screenshot senza GPU.",
+        "params_b": 1.8,
+        "disk_gb": 1.7,
+        "ram_gb": 3.0,
+        "requires_gpu": False,
+        "heavy_media": False,
+        "uses": ["ocr_privacy"],
+        "ollama_tag": "moondream:latest",
+        "gguf_url": "https://huggingface.co/vikhyatk/moondream2",
+        "official_url": "https://ollama.com/library/moondream",
+        "match_tokens": ["moondream", "moondream2"],
+    },
+    {
+        "id": "faster-whisper-small",
+        "name": "Faster-Whisper Small",
+        "specialty": "asr",
+        "role_summary": "Trascrive audio, riunioni, lezioni e note vocali offline.",
+        "description": "Riconoscimento vocale rapido e accurato per sbobinare audio su CPU.",
+        "params_b": 0.24,
+        "disk_gb": 0.5,
+        "ram_gb": 1.5,
+        "requires_gpu": False,
+        "heavy_media": False,
+        "uses": ["pdf"],
+        "ollama_tag": "",
+        "gguf_url": "https://github.com/SYSTRAN/faster-whisper",
+        "official_url": "https://github.com/SYSTRAN/faster-whisper",
+        "match_tokens": ["faster-whisper", "whisper"],
+    },
+    {
         "id": "rizzo-pii",
         "name": "Rizzo PII / Anonimizzazione",
+        "specialty": "pii",
+        "role_summary": "Individua e oscura nomi, email, telefoni e dati personali.",
         "description": "Rileva e nasconde nomi, email e dati personali nei testi in locale.",
         "params_b": 0.4,
         "disk_gb": 0.4,
@@ -188,6 +253,8 @@ CURATED_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "id": "qwen-2.5-7b",
         "name": "Qwen 2.5 7B",
+        "specialty": "general",
+        "role_summary": "Assistente generale completo per testi lunghi, analisi e domande.",
         "description": "Assistente completo per riassunti lunghi, traduzioni e domande complesse.",
         "params_b": 7.0,
         "disk_gb": 4.7,
@@ -203,6 +270,8 @@ CURATED_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "id": "qwen-2.5-coder-7b",
         "name": "Qwen 2.5 Coder 7B",
+        "specialty": "coder",
+        "role_summary": "Specialista avanzato per scrittura, refactoring e debug di codice.",
         "description": "Modello solido per scrittura, refactoring e debug di codice locale.",
         "params_b": 7.0,
         "disk_gb": 4.7,
@@ -218,6 +287,8 @@ CURATED_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "id": "llama-3.1-8b",
         "name": "Llama 3.1 8B",
+        "specialty": "summarize",
+        "role_summary": "Sintesi approfondite di documenti lunghi e rapporti complessi.",
         "description": "Molto capace su scrittura, ragionamento e sintesi di documenti ampi.",
         "params_b": 8.0,
         "disk_gb": 4.9,
@@ -233,6 +304,8 @@ CURATED_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "id": "gemma-2-9b",
         "name": "Gemma 2 9B",
+        "specialty": "writing",
+        "role_summary": "Scrittura curata e spiegazioni articolate per PC con tanta RAM.",
         "description": "Qualità elevata su testi e spiegazioni, ma richiede molta memoria.",
         "params_b": 9.0,
         "disk_gb": 5.4,
@@ -249,6 +322,8 @@ CURATED_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "id": "qwen-2.5-14b",
         "name": "Qwen 2.5 14B",
+        "specialty": "general",
+        "role_summary": "Modello generale avanzato per workstation con GPU dedicata.",
         "description": "Modello avanzato per analisi approfondite; ideale con GPU dedicata.",
         "params_b": 14.0,
         "disk_gb": 9.0,
@@ -264,6 +339,8 @@ CURATED_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "id": "deepseek-r1-32b",
         "name": "DeepSeek R1 32B",
+        "specialty": "general",
+        "role_summary": "Ragionamento esteso per PC potenziati con GPU di fascia alta.",
         "description": "Ragionamento avanzato ad alte prestazioni per workstation potenziate.",
         "params_b": 32.0,
         "disk_gb": 19.0,
@@ -279,6 +356,8 @@ CURATED_CATALOG: tuple[dict[str, Any], ...] = (
     {
         "id": "llama-3.3-70b",
         "name": "Llama 3.3 70B",
+        "specialty": "general",
+        "role_summary": "Modello di fascia server per macchine con memoria molto elevata.",
         "description": "Modello di fascia alta per server e PC con GPU/RAM molto elevate.",
         "params_b": 70.0,
         "disk_gb": 42.0,
@@ -322,7 +401,21 @@ def _seed_or_sync_db(force: bool = False) -> str:
             count = int(row[0] or 0) if row else 0
             last_updated = str(row[1] or "") if row else ""
             if count > 0 and not force:
-                return last_updated
+                # Auto-refresh stale cached rows that predate specialty/role_summary
+                needs_refresh = count < len(CURATED_CATALOG)
+                if not needs_refresh:
+                    sample_rows = conn.execute("SELECT payload_json FROM catalog_v2").fetchall()
+                    for (pj,) in sample_rows:
+                        try:
+                            d = json.loads(pj)
+                            if not d.get("specialty") or not d.get("role_summary"):
+                                needs_refresh = True
+                                break
+                        except ValueError:
+                            needs_refresh = True
+                            break
+                if not needs_refresh:
+                    return last_updated
             for entry in CURATED_CATALOG:
                 conn.execute(
                     """
@@ -368,6 +461,7 @@ def evaluate_compatibility(entry: dict[str, Any], profile_dict: dict[str, Any]) 
     disk = profile_dict.get("disk") or {}
     gpu = profile_dict.get("gpu") or {}
     total_ram = float(mem.get("total_gb") or 0.0)
+    available_ram = _extract_available_ram_gb(profile_dict)
     free_disk = float(disk.get("free_gb") or 0.0)
     dedicated_gpu = _is_dedicated_gpu(gpu)
     vram_gb = float(gpu.get("vram_gb") or 0.0)
@@ -404,6 +498,12 @@ def evaluate_compatibility(entry: dict[str, Any], profile_dict: dict[str, Any]) 
 
     if params_b >= 6.5:
         if dedicated_gpu and vram_gb >= 6.0:
+            if available_ram > 0 and req_ram > available_ram:
+                return (
+                    "borderline",
+                    "Al limite",
+                    f"Richiede ~{req_ram:.1f} GB ma ora hai solo {available_ram:.1f} GB di RAM libera.",
+                )
             return (
                 "recommended",
                 "Consigliato",
@@ -429,12 +529,21 @@ def evaluate_compatibility(entry: dict[str, Any], profile_dict: dict[str, Any]) 
             f"Su {total_ram:.1f} GB di RAM può riempire rapidamente la memoria libera.",
         )
 
+    if available_ram > 0 and req_ram > available_ram:
+        return (
+            "borderline",
+            "Al limite",
+            f"Ora hai {available_ram:.1f} GB di RAM libera (ne servono ~{req_ram:.1f} GB): chiudi qualche app prima di usarlo.",
+        )
+
     return (
         "recommended",
         "Consigliato",
         (
             f"Veloce su GPU dedicata ({vram_gb:.1f} GB VRAM)."
             if dedicated_gpu
+            else f"Veloce su CPU con {total_ram:.1f} GB di RAM ({available_ram:.1f} GB liberi)."
+            if available_ram > 0
             else f"Veloce su CPU con {total_ram:.1f} GB di RAM."
         ),
     )
@@ -462,32 +571,67 @@ _USE_TO_SPECIALTIES: dict[str, tuple[str, ...]] = {
 }
 
 
-def _entry_specialties(entry: dict[str, Any]) -> list[str]:
-    """Compute declarative specialty tags for a catalog entry."""
-    specs: list[str] = []
-    explicit = entry.get("specialties") or []
-    for s in explicit:
-        key = str(s).strip().lower()
-        if key and key not in specs:
-            specs.append(key)
+def get_specialty_options() -> list[dict[str, str]]:
+    """Build catalog filter options dynamically from SPECIALTY_REGISTRY (+ general)."""
+    options = [
+        {"id": spec_id, "label": str(spec.get("label") or spec_id)}
+        for spec_id, spec in SPECIALTY_REGISTRY.items()
+    ]
+    options.append({"id": "general", "label": "Generale"})
+    return options
+
+
+def _get_specialty_label(spec_id: str) -> str:
+    key = str(spec_id or "general").strip().lower()
+    if key == "general":
+        return "Generale"
+    if key in SPECIALTY_REGISTRY:
+        return str(SPECIALTY_REGISTRY[key].get("label") or key)
+    return key
+
+
+def _entry_specialty(entry: dict[str, Any]) -> str:
+    """Return the single canonical specialty ID for a catalog entry."""
+    explicit = str(entry.get("specialty") or "").strip().lower()
+    if explicit == "general" or explicit in SPECIALTY_REGISTRY:
+        return explicit
     name_low = str(entry.get("name") or "").lower()
-    if "coder" in name_low and "coder" not in specs:
-        specs.append("coder")
-    if ("paddleocr" in name_low or "ocr" in name_low) and "ocr" not in specs:
-        specs.append("ocr")
-    if ("pii" in name_low or "rizzo" in name_low) and "pii" not in specs:
-        specs.append("pii")
-    if any(tok in name_low for tok in ("whisper", "asr")) and "asr" not in specs:
-        specs.append("asr")
-    if any(tok in name_low for tok in ("llava", "moondream", "vl", "vision")) and "vision" not in specs:
-        specs.append("vision")
-    # If not a domain-isolated specialist, map its `uses` list
-    if not any(s in ("coder", "ocr", "pii", "asr", "vision") for s in specs):
-        for u in entry.get("uses") or []:
-            for mapped in _USE_TO_SPECIALTIES.get(str(u).lower(), ()):
-                if mapped not in specs:
-                    specs.append(mapped)
-    return specs
+    if "coder" in name_low:
+        return "coder"
+    if "paddleocr" in name_low or "ocr" in name_low:
+        return "ocr"
+    if "pii" in name_low or "rizzo" in name_low:
+        return "pii"
+    if "whisper" in name_low or "asr" in name_low:
+        return "asr"
+    if any(tok in name_low for tok in ("llava", "moondream", "vl", "vision")):
+        return "vision"
+    return "general"
+
+
+def _compute_missing_use_cases_by_specialty(
+    managed_models: list[dict[str, Any]],
+    other_models: list[dict[str, Any]],
+    profile_dict: dict[str, Any],
+) -> dict[str, list[str]]:
+    """Map specialty_id -> list of Home activity titles currently missing a specialist."""
+    missing: dict[str, list[str]] = {}
+    for uc_id, uc in USE_CASE_REGISTRY.items():
+        spec = resolve_use_case_spec(uc_id)
+        decision = select_specialist_model(
+            spec,
+            managed_models=managed_models,
+            other_models=other_models,
+            profile_dict=profile_dict,
+        )
+        if decision.get("specialist_missing") or decision.get("selected") is None:
+            pref = str(uc.get("preferred_specialty") or "")
+            title = str(uc.get("title") or uc_id)
+            if pref:
+                missing.setdefault(pref, [])
+                if title not in missing[pref]:
+                    missing[pref].append(title)
+    return missing
 
 
 def query_catalog_v2(
@@ -501,12 +645,20 @@ def query_catalog_v2(
     entries, updated_at = _load_entries_from_db()
     profile_dict = get_hardware_profile().to_dict()
     pc_summary = build_pc_summary(profile_dict)
+    available_ram = _extract_available_ram_gb(profile_dict)
+    usable_ram = max(0.0, available_ram - OS_HEADROOM_GB)
 
     inv = get_my_models_payload(force_scan=False)
-    installed_names = [str(m.get("name") or "") for m in (inv.get("managed_models") or [])]
-    installed_names.extend(str(m.get("name") or "") for m in (inv.get("other_models") or []))
+    managed_models = list(inv.get("managed_models") or [])
+    other_models = list(inv.get("other_models") or [])
+    installed_names = [str(m.get("name") or "") for m in managed_models]
+    installed_names.extend(str(m.get("name") or "") for m in other_models)
     ollama_installed = any(
         str(e.get("id") or "").lower() == "ollama" for e in (inv.get("engines") or [])
+    )
+
+    missing_by_specialty = _compute_missing_use_cases_by_specialty(
+        managed_models, other_models, profile_dict
     )
 
     clean_q = q.strip().lower()
@@ -518,34 +670,52 @@ def query_catalog_v2(
     for entry in entries:
         compat_key, compat_label, compat_reason = evaluate_compatibility(entry, profile_dict)
         uses = list(entry.get("uses") or [])
-        specialties = _entry_specialties(entry)
+        entry_spec = _entry_specialty(entry)
+        entry_spec_label = _get_specialty_label(entry_spec)
+        role_summary = str(entry.get("role_summary") or entry.get("description") or "").strip()
+
         if clean_compat not in ("", "all") and compat_key != clean_compat:
             continue
         if clean_use not in ("", "all") and clean_use not in uses:
             continue
-        if clean_specialty not in ("", "all") and clean_specialty not in specialties:
+        if clean_specialty not in ("", "all") and entry_spec != clean_specialty:
             continue
         if clean_q:
-            haystack = f"{entry.get('name', '')} {entry.get('description', '')}".lower()
+            haystack = (
+                f"{entry.get('name', '')} {role_summary} {entry.get('description', '')} "
+                f"{entry_spec} {entry_spec_label}"
+            ).lower()
             if clean_q not in haystack:
                 continue
 
         already_installed = _is_entry_installed(entry, installed_names)
+        missing_titles = list(missing_by_specialty.get(entry_spec) or []) if not already_installed else []
+        req_ram = float(entry.get("ram_gb") or 0.0)
+        fits_free_ram = (usable_ram <= 0) or (req_ram <= usable_ram)
+
         results.append(
             {
                 "id": entry["id"],
                 "name": entry["name"],
+                "specialty": entry_spec,
+                "specialty_label": entry_spec_label,
+                "role_summary": role_summary,
                 "description": entry["description"],
                 "params_b": float(entry.get("params_b") or 0.0),
                 "disk_gb": float(entry.get("disk_gb") or 0.0),
-                "ram_gb": float(entry.get("ram_gb") or 0.0),
+                "ram_gb": req_ram,
+                "fits_free_ram": fits_free_ram,
                 "uses": uses,
-                "specialties": specialties,
+                "specialties": [entry_spec],
                 "use_labels": [USE_LABELS.get(u, u) for u in uses],
                 "compat": compat_key,
                 "compat_label": compat_label,
                 "compat_reason": compat_reason,
                 "already_installed": already_installed,
+                "missing_for_titles": missing_titles,
+                "is_recommended_missing": bool(
+                    compat_key == "recommended" and missing_titles and not already_installed
+                ),
                 "ollama_tag": str(entry.get("ollama_tag") or ""),
                 "official_url": str(entry.get("official_url") or ""),
                 "gguf_url": str(entry.get("gguf_url") or ""),
@@ -558,7 +728,15 @@ def query_catalog_v2(
     elif sort_by == "name":
         results.sort(key=lambda x: x["name"].lower())
     else:
-        results.sort(key=lambda x: (_COMPAT_ORDER.get(x["compat"], 9), x["disk_gb"], x["name"].lower()))
+        results.sort(
+            key=lambda x: (
+                _COMPAT_ORDER.get(x["compat"], 9),
+                0 if x["fits_free_ram"] else 1,
+                0 if x["is_recommended_missing"] else 1,
+                x["disk_gb"],
+                x["name"].lower(),
+            )
+        )
 
     destinations = [{"id": "bonsai-builtin", "label": "Motore BonsAI integrato (GGUF)"}]
     if ollama_installed:
@@ -569,7 +747,17 @@ def query_catalog_v2(
         "count": len(results),
         "updated_at": updated_at,
         "low_ram_warning": pc_summary.get("low_ram_warning") or "",
+        "available_ram_gb": round(available_ram, 2),
         "destinations": destinations,
+        "specialty_options": get_specialty_options(),
+        "missing_specialties": [
+            {
+                "specialty": sp_id,
+                "label": _get_specialty_label(sp_id),
+                "titles": titles,
+            }
+            for sp_id, titles in missing_by_specialty.items()
+        ],
         "use_options": [{"id": k, "label": v} for k, v in USE_LABELS.items()],
     }
 
