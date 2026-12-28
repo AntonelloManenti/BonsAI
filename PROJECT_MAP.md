@@ -89,7 +89,9 @@ BonsAI/
 │   ├── skills/
 │   │   └── release_protocol.md  # BonsAI-specific pre-release checklist (no Git triggers)
 │   └── reference/
-│       ├── preview-board.png     # App Preview Board displayed in both READMEs
+│       ├── preview-home.jpeg     # Protected Preview Board: Home screenshot (READMEs)
+│       ├── preview-my-pc.jpeg    # Protected Preview Board: My PC screenshot (READMEs)
+│       ├── preview-board.png     # Historical App Preview Board (protected)
 │       └── brand-board-v2.jpeg   # Historical visual reference board BAI Proposal v2
 ├── theme/
 │   ├── tokens.css            # Centralized CSS variables (colors, fonts, spacing, borders, radii)

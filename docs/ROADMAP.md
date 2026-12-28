@@ -316,3 +316,10 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Unlocked all 14 activity cards and the free-text prompt bar in `ui/sections/home/home.js` with a clean zero-noise operational workspace (task-specific language/text area, model label, **`Ferma / Scarica dalla RAM`**, calm low-RAM notice, **`Apri Catalogo`** empty state, **`Riprova`** on error). Styled via `theme/tokens.css` only in `ui/shell.css`; bumped `?v=4` in `index.html`.
   - Added `tests/test_home_router.py` and updated `tests/test_home_ui.py`, `PROJECT_MAP.md`, and `docs/ROADMAP.md`.
 - **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).
+
+### 2026-12-28 — Session 34 (README Preview Board Update & Protected Preview Assets on `dev`)
+- **Changes made:**
+  - Saved untouched user-supplied screenshots in `docs/reference/`: `preview-home.jpeg` (Home) and `preview-my-pc.jpeg` (Il mio PC), verified byte-for-byte via SHA256.
+  - Updated only the `## Preview Board` section in `README.md` and `README_ITA.md` to display both images side-by-side (`width="49%"`), leaving all other 6 sections, badges, hero logo, and download links unchanged.
+  - Added the permanent protection rule for `docs/reference/preview-home.jpeg` and `docs/reference/preview-my-pc.jpeg` in `AGENTS.md` and `docs/DESIGN.md`; updated `PROJECT_MAP.md` (119 lines).
+- **Next step:** Commit and push changes to `origin/dev`.

@@ -57,6 +57,7 @@ All visual properties are centralized in [`theme/tokens.css`](../theme/tokens.cs
 
 **Permanent Protection Rule (non-negotiable):**
 - The 3 official brand images — **(1)** `assets/brand/bonsai-readme-hero.png`, **(2)** `assets/brand/bonsai-site-logo.png`, and **(3)** `docs/reference/preview-board.png` / existing brand reference board — must **NEVER** be modified, redrawn, overwritten, or replaced unless explicitly requested by the user.
+- **Protected Preview Board assets:** `docs/reference/preview-home.jpeg` and `docs/reference/preview-my-pc.jpeg` are **protected Preview Board assets**: they must **NEVER** be modified, regenerated, or overwritten during future automated README updates (only replaced manually by the user).
 
 **Automatic Palette Adaptation (`bonsai-site-logo.png` only):**
 - Whenever the site/app color palette changes, **`assets/brand/bonsai-site-logo.png`** must keep its **transparent background** and automatically adapt its foreground color to the active theme palette via CSS masking (`mask-image` / `-webkit-mask-image` + `background-color: var(--color-...)`, e.g., `--color-raw-parchment` on dark headers and `--color-deep-moss` on light surfaces) without altering the original PNG file.

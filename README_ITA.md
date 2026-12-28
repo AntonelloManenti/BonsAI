@@ -15,8 +15,10 @@
 Un'app desktop semplice e leggera che permette a chiunque di scoprire, gestire e usare modelli AI open-source direttamente sul proprio computer — in privato, offline e senza abbonamenti cloud a pagamento.
 
 ## Preview Board
-
-![BonsAI Preview Board](docs/reference/preview-board.png)
+<p align="center">
+  <img src="docs/reference/preview-home.jpeg" alt="Anteprima Home di BonsAI" width="49%" />
+  <img src="docs/reference/preview-my-pc.jpeg" alt="Anteprima Il mio PC di BonsAI" width="49%" />
+</p>
 
 ## Downloads
 
