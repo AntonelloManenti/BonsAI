@@ -52,13 +52,13 @@ class SemVerAndChannelTests(unittest.TestCase):
         self.assertEqual(res["asset_name"], "BonsAI-Setup.exe")
         self.assertEqual(res["download_url"], "https://example.com/stable.exe")
 
-    def test_beta_channel_sees_beta_and_newer_stable(self) -> None:
+    def test_beta_channel_only_sees_beta_prereleases(self) -> None:
         releases = [
             {
                 "tag_name": "v0.2.4-beta.2",
                 "prerelease": True,
                 "body": "Beta 2",
-                "assets": [{"name": "BonsAI-Setup.exe", "browser_download_url": "https://example.com/b2.exe"}],
+                "assets": [{"name": "BonsAI-Beta-Setup.exe", "browser_download_url": "https://example.com/b2.exe"}],
             },
             {
                 "tag_name": "v0.2.4",
@@ -69,7 +69,13 @@ class SemVerAndChannelTests(unittest.TestCase):
         ]
         res = select_latest_release(releases, current_version="0.2.4-beta.1", channel="beta", platform="win32")
         self.assertTrue(res["update_available"])
-        self.assertEqual(res["latest_version"], "0.2.4")
+        self.assertEqual(res["latest_version"], "0.2.4-beta.2")
+        self.assertEqual(res["asset_name"], "BonsAI-Beta-Setup.exe")
+        self.assertEqual(res["download_url"], "https://example.com/b2.exe")
+
+        # Already on latest beta: newer stable must NOT trigger a loop
+        res_current = select_latest_release(releases, current_version="0.2.4-beta.2", channel="beta", platform="win32")
+        self.assertFalse(res_current["update_available"])
 
     def test_skipped_version_suppresses_update(self) -> None:
         releases = [

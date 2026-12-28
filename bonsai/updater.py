@@ -187,13 +187,9 @@ def _select_asset(
 
     if platform == "win32":
         if is_beta:
-            for exact in (INSTALLER_ASSET_WIN_BETA, INSTALLER_ASSET_WIN):
-                if exact in by_name:
-                    return exact, by_name[exact]
+            if INSTALLER_ASSET_WIN_BETA in by_name:
+                return INSTALLER_ASSET_WIN_BETA, by_name[INSTALLER_ASSET_WIN_BETA]
             hit = _first_match(lambda n: n.endswith(".exe") and "beta" in n)
-            if hit[0]:
-                return hit
-            hit = _first_match(lambda n: n.endswith("setup.exe"))
             if hit[0]:
                 return hit
         else:
@@ -211,16 +207,10 @@ def _select_asset(
             hit = _first_match(lambda n: n.endswith(".dmg") and "beta" in n)
             if hit[0]:
                 return hit
-            hit = _first_match(lambda n: n.endswith(".dmg"))
-            if hit[0]:
-                return hit
         else:
             if ASSET_MACOS in by_name:
                 return ASSET_MACOS, by_name[ASSET_MACOS]
             hit = _first_match(lambda n: n.endswith(".dmg") and "beta" not in n)
-            if hit[0]:
-                return hit
-            hit = _first_match(lambda n: n.endswith(".dmg"))
             if hit[0]:
                 return hit
     else:
@@ -230,16 +220,10 @@ def _select_asset(
             hit = _first_match(lambda n: n.endswith(".tar.gz") and "beta" in n)
             if hit[0]:
                 return hit
-            hit = _first_match(lambda n: n.endswith(".tar.gz"))
-            if hit[0]:
-                return hit
         else:
             if ASSET_LINUX in by_name:
                 return ASSET_LINUX, by_name[ASSET_LINUX]
             hit = _first_match(lambda n: n.endswith(".tar.gz") and "beta" not in n)
-            if hit[0]:
-                return hit
-            hit = _first_match(lambda n: n.endswith(".tar.gz"))
             if hit[0]:
                 return hit
 
@@ -296,6 +280,10 @@ def select_latest_release(
 
         is_pre = bool(rel.get("prerelease")) or parsed.is_prerelease
         if normalized_channel == "stable" and is_pre:
+            continue
+        # Strict isolation: Beta builds must only update to Beta pre-releases
+        # (never download a Stable installer into the side-by-side Beta channel).
+        if normalized_channel == "beta" and not is_pre:
             continue
 
         if best_release is None or compare_semver(parsed.normalized, best_version) > 0:
@@ -397,16 +385,32 @@ class UpdateManager:
                 platform=sys.platform,
                 skipped_version=skipped,
             )
-            self._last_check = result
-            self._set_state(
-                status="ready" if result["update_available"] else "idle",
-                progress=0,
-                latest_version=result["latest_version"],
-                asset_name=result["asset_name"],
-                download_url=result["download_url"],
-                error="",
-                fallback_required=False,
-            )
+            if result["update_available"]:
+                self._last_check = result
+                self._set_state(
+                    status="ready",
+                    progress=0,
+                    latest_version=result["latest_version"],
+                    asset_name=result["asset_name"],
+                    download_url=result["download_url"],
+                    message="",
+                    error="",
+                    fallback_required=False,
+                )
+            else:
+                self._last_check = None
+                self._set_state(
+                    status="idle",
+                    progress=0,
+                    downloaded_bytes=0,
+                    total_bytes=0,
+                    latest_version=result["latest_version"],
+                    asset_name="",
+                    download_url="",
+                    message="",
+                    error="",
+                    fallback_required=False,
+                )
             return result
         except (httpx.HTTPError, ValueError, OSError) as exc:
             self._set_state(status="error", error=str(exc))

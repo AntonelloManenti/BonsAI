@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.12-beta.6] — 2026-12-28 *(Beta)*
+### Fixed
+- **Strict Beta/Stable updater isolation (`bonsai/updater.py`):** Beta builds now only check and download `-beta` pre-releases (never falling back to Stable installers), preventing the Beta → Stable infinite update loop; also clears cached update state when already up to date.
+
 ## [0.2.12-beta.5] — 2026-12-28 *(Beta)*
 ### Fixed
 - **Cross-platform auto-updater relaunch (`bonsai/updater.py`, `installer/bonsai.iss`):** fixed missing `/launch=1` parameter on Windows, switched to detached helper scripts on Windows (`.cmd` with `CREATE_BREAKAWAY_FROM_JOB` fallback), macOS (DMG mount, `.app` replace, `xattr -cr`, `open -n`), and Linux (`.tar.gz` extract, `chmod +x`, `nohup`), and added `update.log` diagnostic logging in the user data folder.
