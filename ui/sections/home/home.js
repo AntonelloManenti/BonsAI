@@ -305,7 +305,10 @@
         await recordClick(act.id);
         renderCards(gridEl, onNotice);
         if (typeof onNotice === 'function') {
-          onNotice(act);
+          onNotice(
+            act.title,
+            'Questa attività è bloccata perché attualmente in sviluppo.'
+          );
         }
       });
 
@@ -315,291 +318,9 @@
     });
   }
 
-  const TEXT_INPUT_ACTIVITIES = new Set([
-    'summarize_pdf',
-    'ask_files',
-    'extract_data',
-    'rewrite_improve',
-    'translate_offline',
-    'transcribe_meetings',
-    'create_minutes',
-    'ocr_photo_text',
-  ]);
-
-  function openWorkspace(container, ctx, options) {
-    const act = (options && options.activity) || null;
-    const initialPrompt = (options && options.initialPrompt) || '';
-    const navigate = ctx && ctx.navigate;
-    const showToast = ctx && ctx.showToast;
-
-    let history = [];
-    let currentModel = null;
-    let isBusy = false;
-    let lastFailedPayload = null;
-
-    container.innerHTML = '';
-    const ws = document.createElement('section');
-    ws.className = 'home-ws';
-
-    // Top bar: Back + title + model badge + Unload RAM button
-    const topBar = document.createElement('div');
-    topBar.className = 'home-ws__head';
-
-    const backBtn = document.createElement('button');
-    backBtn.type = 'button';
-    backBtn.className = 'btn';
-    backBtn.textContent = '← Torna alle attività';
-    backBtn.addEventListener('click', () => render(container, ctx));
-
-    const titleWrap = document.createElement('div');
-    titleWrap.className = 'home-ws__title-wrap';
-    const h1 = document.createElement('h1');
-    h1.className = 'home-ws__title';
-    h1.textContent = act ? act.title : 'Chat locale con BonsAI';
-    titleWrap.appendChild(h1);
-
-    const statusWrap = document.createElement('div');
-    statusWrap.className = 'home-ws__model-bar';
-    const modelLabel = document.createElement('span');
-    modelLabel.className = 'home-ws__model-label';
-    modelLabel.textContent = 'Sto preparando il modello…';
-    const unloadBtn = document.createElement('button');
-    unloadBtn.type = 'button';
-    unloadBtn.className = 'btn';
-    unloadBtn.textContent = 'Ferma / Scarica dalla RAM';
-    unloadBtn.style.display = 'none';
-    unloadBtn.addEventListener('click', async () => {
-      if (!currentModel) return;
-      try {
-        const resp = await fetch('/api/models/unload', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ runtime: currentModel.runtime_id, name: currentModel.name }),
-        });
-        const data = await resp.json();
-        if (showToast) showToast(data.message || 'Modello scaricato dalla RAM.');
-      } catch (_) {
-        if (showToast) showToast('Impossibile scaricare il modello dalla RAM.');
-      }
-    });
-    statusWrap.appendChild(modelLabel);
-    statusWrap.appendChild(unloadBtn);
-
-    topBar.appendChild(backBtn);
-    topBar.appendChild(titleWrap);
-    topBar.appendChild(statusWrap);
-    ws.appendChild(topBar);
-
-    // Optional calm 1-line low-RAM warning
-    const ramHintEl = document.createElement('p');
-    ramHintEl.className = 'home-ws__ram-hint';
-    ramHintEl.style.display = 'none';
-    ws.appendChild(ramHintEl);
-
-    // Optional empty-state when no model is installed
-    const emptyBox = document.createElement('div');
-    emptyBox.className = 'home-ws__empty';
-    emptyBox.style.display = 'none';
-    const emptyMsg = document.createElement('p');
-    emptyMsg.textContent = 'Non hai ancora nessun modello installato sul PC. Apri il Catalogo per scaricare un modello consigliato.';
-    const goCatBtn = document.createElement('button');
-    goCatBtn.type = 'button';
-    goCatBtn.className = 'btn btn--cta';
-    goCatBtn.textContent = 'Apri Catalogo';
-    goCatBtn.addEventListener('click', () => {
-      if (typeof navigate === 'function') navigate('catalog');
-    });
-    emptyBox.appendChild(emptyMsg);
-    emptyBox.appendChild(goCatBtn);
-    ws.appendChild(emptyBox);
-
-    // Optional task-specific controls (Translate language / Paste text)
-    let langSelect = null;
-    let extraTextarea = null;
-    if (act && act.id === 'translate_offline') {
-      const ctrl = document.createElement('div');
-      ctrl.className = 'home-ws__task-ctrl';
-      const lbl = document.createElement('label');
-      lbl.textContent = 'Traduci in:';
-      langSelect = document.createElement('select');
-      langSelect.className = 'catalog-select';
-      ['Inglese', 'Italiano', 'Spagnolo', 'Francese', 'Tedesco'].forEach((l) => {
-        const opt = document.createElement('option');
-        opt.value = l;
-        opt.textContent = l;
-        langSelect.appendChild(opt);
-      });
-      ctrl.appendChild(lbl);
-      ctrl.appendChild(langSelect);
-      ws.appendChild(ctrl);
-    }
-
-    if (act && TEXT_INPUT_ACTIVITIES.has(act.id)) {
-      const areaWrap = document.createElement('div');
-      areaWrap.className = 'home-ws__extra-wrap';
-      extraTextarea = document.createElement('textarea');
-      extraTextarea.className = 'home-ws__textarea';
-      extraTextarea.rows = 4;
-      extraTextarea.placeholder = 'Incolla qui il testo, gli appunti o il contenuto del documento…';
-      areaWrap.appendChild(extraTextarea);
-      ws.appendChild(areaWrap);
-    }
-
-    // Chat log
-    const log = document.createElement('div');
-    log.className = 'home-ws__log';
-    log.setAttribute('aria-live', 'polite');
-    ws.appendChild(log);
-
-    // Form input
-    const form = document.createElement('form');
-    form.className = 'home-prompt__bar home-ws__form';
-    const inputWrap = document.createElement('div');
-    inputWrap.className = 'home-prompt__input-wrap';
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'home-prompt__input';
-    input.placeholder = act
-      ? `Scrivi i dettagli per "${act.title}"…`
-      : 'Scrivi un messaggio o fai una domanda…';
-    input.autocomplete = 'off';
-    inputWrap.appendChild(input);
-
-    const sendBtn = document.createElement('button');
-    sendBtn.type = 'submit';
-    sendBtn.className = 'home-prompt__cta';
-    sendBtn.textContent = 'Invia';
-    form.appendChild(inputWrap);
-    form.appendChild(sendBtn);
-    ws.appendChild(form);
-
-    container.appendChild(ws);
-
-    function appendMsg(role, text, isError) {
-      const bubble = document.createElement('div');
-      bubble.className = `home-ws__msg home-ws__msg--${role}${isError ? ' is-error' : ''}`;
-      bubble.textContent = text;
-      log.appendChild(bubble);
-      log.scrollTop = log.scrollHeight;
-      return bubble;
-    }
-
-    function appendRetryRow(payload) {
-      const row = document.createElement('div');
-      row.className = 'home-ws__retry-row';
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn btn--cta';
-      btn.textContent = 'Riprova';
-      btn.addEventListener('click', () => {
-        row.remove();
-        sendRequest(payload.prompt, payload.extraText, payload.targetLang);
-      });
-      row.appendChild(btn);
-      log.appendChild(row);
-      log.scrollTop = log.scrollHeight;
-    }
-
-    async function sendRequest(promptText, extraText, targetLang) {
-      if (isBusy) return;
-      isBusy = true;
-      sendBtn.disabled = true;
-      const thinking = appendMsg('assistant', 'Sto preparando il modello…', false);
-      lastFailedPayload = { prompt: promptText, extraText, targetLang };
-
-      try {
-        const resp = await fetch('/api/home/run', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            prompt: promptText,
-            activity_id: act ? act.id : null,
-            extra_text: extraText || '',
-            target_language: targetLang || '',
-            history,
-          }),
-        });
-        const data = await resp.json();
-        thinking.remove();
-
-        if (data.low_ram_hint) {
-          ramHintEl.textContent = data.low_ram_hint;
-          ramHintEl.style.display = '';
-        }
-
-        if (data.needs_catalog) {
-          emptyBox.style.display = '';
-          modelLabel.textContent = 'Nessun modello installato';
-          unloadBtn.style.display = 'none';
-          return;
-        }
-
-        if (data.model) {
-          currentModel = { name: data.model, runtime_id: data.runtime_id || 'ollama' };
-          modelLabel.textContent = `Risponde: ${data.model}`;
-          unloadBtn.style.display = '';
-        }
-
-        if (data.ok) {
-          history.push({ role: 'user', content: promptText || extraText });
-          history.push({ role: 'assistant', content: data.reply });
-          appendMsg('assistant', data.reply, false);
-        } else {
-          appendMsg('assistant', data.reply || 'Si è verificato un problema locale.', true);
-          if (data.retryable) appendRetryRow(lastFailedPayload);
-        }
-      } catch (_) {
-        thinking.remove();
-        appendMsg('assistant', 'Il motore locale non risponde al momento. Premi Riprova.', true);
-        appendRetryRow(lastFailedPayload);
-      } finally {
-        isBusy = false;
-        sendBtn.disabled = false;
-      }
-    }
-
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const promptText = input.value.trim();
-      const extraText = extraTextarea ? extraTextarea.value.trim() : '';
-      const targetLang = langSelect ? langSelect.value : '';
-      if (!promptText && !extraText) return;
-      input.value = '';
-      appendMsg('user', promptText || extraText, false);
-      sendRequest(promptText, extraText, targetLang);
-    });
-
-    // Check home readiness (model name + low RAM hint)
-    if (window.location.protocol.startsWith('http')) {
-      fetch(`/api/home/status?activity_id=${encodeURIComponent(act ? act.id : '')}`, { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((st) => {
-          if (!st) return;
-          if (st.low_ram_hint) {
-            ramHintEl.textContent = st.low_ram_hint;
-            ramHintEl.style.display = '';
-          }
-          if (st.needs_catalog) {
-            emptyBox.style.display = '';
-            modelLabel.textContent = 'Nessun modello installato';
-            unloadBtn.style.display = 'none';
-          } else if (st.model) {
-            currentModel = st.model;
-            modelLabel.textContent = `Risponde: ${st.model.name}`;
-            unloadBtn.style.display = '';
-          }
-        })
-        .catch(() => { /* ignore offline */ });
-    }
-
-    if (initialPrompt) {
-      appendMsg('user', initialPrompt, false);
-      sendRequest(initialPrompt, '', '');
-    }
-  }
-
   function render(container, ctx) {
     if (!container) return;
+    const onNotice = ctx && ctx.showNotice;
 
     container.innerHTML = '';
 
@@ -657,8 +378,12 @@
 
     promptForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      const text = input.value.trim();
-      openWorkspace(container, ctx, { initialPrompt: text });
+      if (typeof onNotice === 'function') {
+        onNotice(
+          'Funzione in sviluppo',
+          'Questa funzione è attualmente in sviluppo. Presto BonsAI analizzerà la tua richiesta e ti porterà automaticamente allo strumento giusto.'
+        );
+      }
     });
 
     const promptHint = document.createElement('p');
@@ -689,10 +414,9 @@
     container.appendChild(promptSection);
     container.appendChild(activitiesSection);
 
-    const onOpenActivity = (act) => openWorkspace(container, ctx, { activity: act });
-    renderCards(grid, onOpenActivity);
+    renderCards(grid, onNotice);
     loadStats().then(() => {
-      renderCards(grid, onOpenActivity);
+      renderCards(grid, onNotice);
     });
   }
 

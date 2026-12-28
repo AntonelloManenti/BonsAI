@@ -79,12 +79,12 @@ class HomeAndChannelTests(unittest.TestCase):
 
         self.assertIn("Ciao! Cosa facciamo oggi?", home_js)
         self.assertNotIn("con l'AI", home_js)
-        self.assertNotIn("→", home_js.replace("←", ""))
-        self.assertIn("Sto preparando il modello…", home_js)
-        self.assertIn("Ferma / Scarica dalla RAM", home_js)
-        self.assertIn("Apri Catalogo", home_js)
-        self.assertIn("Riprova", home_js)
-        self.assertNotIn("attualmente in sviluppo", home_js)
+        self.assertNotIn("→", home_js)
+        self.assertIn(
+            "Questa funzione è attualmente in sviluppo. Presto BonsAI analizzerà la tua richiesta e ti porterà automaticamente allo strumento giusto.",
+            home_js,
+        )
+        self.assertIn("Questa attività è bloccata perché attualmente in sviluppo.", home_js)
 
         for label in (
             "Riassumi PDF o contratti",
@@ -105,34 +105,9 @@ class HomeAndChannelTests(unittest.TestCase):
             self.assertIn(label, home_js)
 
         locked_msg = "Sezione bloccata perché attualmente in sviluppo."
-        self.assertIn("Aggiorna analisi", my_pc_js)
-        self.assertIn("Cosa può fare bene questo PC", my_pc_js)
-        self.assertIn("Limiti e attenzioni", my_pc_js)
-        self.assertIn("Motori già installati trovati", my_pc_js)
-        self.assertIn("Modelli già installati trovati", my_pc_js)
-        self.assertIn("Attivo ora in RAM", my_pc_js)
-        self.assertNotIn("Gestisci modelli", my_pc_js)
-        self.assertIn("Sistema operativo:", my_pc_js)
-        self.assertNotIn("Dettagli tecnici", my_pc_js)
-        self.assertNotIn("detected_paths", my_pc_js)
-        self.assertNotIn("Mostra altri motori e strumenti supportati", my_pc_js)
-        self.assertNotIn("Aggiungi cartella modelli personalizzata", my_pc_js)
-        self.assertNotIn("lockedMessage", my_pc_js)
-        self.assertNotIn("lockedMessage", my_models_js)
-        self.assertIn("Modelli nei motori locali", my_models_js)
-        self.assertIn("Altri modelli sul PC", my_models_js)
-        self.assertIn("Ferma / Scarica dalla RAM", my_models_js)
-        self.assertIn("Apri cartella", my_models_js)
-        self.assertIn("Disinstalla", my_models_js)
-        self.assertNotIn("'Usa'", my_models_js)
-        self.assertNotIn('"Usa"', my_models_js)
-        self.assertNotIn("lockedMessage", catalog_js)
-        self.assertIn("Aggiorna catalogo", catalog_js)
-        self.assertIn("Già installato", catalog_js)
-        self.assertIn("Installa", catalog_js)
-        self.assertIn("Vedi pagina ufficiale", catalog_js)
-        self.assertNotIn("'Usa'", catalog_js)
-        self.assertNotIn('"Usa"', catalog_js)
+        self.assertIn(locked_msg, my_pc_js)
+        self.assertIn(locked_msg, my_models_js)
+        self.assertIn(locked_msg, catalog_js)
 
         self.assertNotIn("PC pronto", index_html)
         self.assertNotIn(">BETA<", index_html)

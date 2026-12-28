@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.14] — 2026-12-28 *(Stable)*
+### Changed
+- **Keep Stable sections locked while in development:** restored all 4 sections (`Home` actions/prompt, `Il mio PC`, `I miei modelli`, `Catalogo`) to their locked *"in sviluppo"* state on `main`, while preserving the cross-platform auto-updater relaunch fix and `update.log` logging.
+
 ## [0.2.13] — 2026-12-28 *(Stable)*
 ### Added
 - **Hybrid 74-entry runtime & harness registry (`bonsai/detection/`):** declarative registry covering 37 external inference engines and 37 agent harnesses, plus strict offline disk model discovery.
