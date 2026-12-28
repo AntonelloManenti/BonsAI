@@ -90,8 +90,8 @@ BonsAI/
 │   ├── skills/
 │   │   └── release_protocol.md  # BonsAI-specific pre-release checklist (no Git triggers)
 │   └── reference/
-│       ├── preview-home.jpeg     # Protected Preview Board: Home screenshot (READMEs)
-│       ├── preview-my-pc.jpeg    # Protected Preview Board: My PC screenshot (READMEs)
+│       ├── preview-home-{en,it}.jpeg  # Protected EN/IT Preview Board: Home
+│       ├── preview-my-pc-{en,it}.jpeg # Protected EN/IT Preview Board: My PC
 │       ├── preview-board.png     # Historical App Preview Board (protected)
 │       └── brand-board-v2.jpeg   # Historical visual reference board BAI Proposal v2
 ├── theme/
@@ -105,7 +105,7 @@ BonsAI/
     │   ├── bai-monogram.svg     # Pure typographic BAI monogram (#142E1F)
     │   ├── bonsai-mark.svg      # Bonsai silhouette with veined foliage and pot (#142E1F)
     │   ├── bonsai-seal.svg      # Circular seal BAI • LOCAL AI • SMALL MODELS (legacy)
-    │   ├── bonsai-readme-hero.jpeg # Protected README hero banner (Readme_03.jpeg)
+    │   ├── bonsai-readme-hero-{en,it}.jpeg # Protected EN/IT README hero banners
     │   ├── bonsai-site-logo.png   # Protected monochrome site/app logo (CSS-mask adaptive)
     │   ├── bonsai-icon-1024.png # Official app icon (transparent 1024×1024 PNG)
     │   ├── bonsai-icon-512.png  # Official app icon (transparent 512×512 PNG, Linux/favicon)

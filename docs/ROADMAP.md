@@ -356,3 +356,10 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Redesigned the sidebar monitor box in `index.html`, `ui/shell.css`, and `ui/shell.js` (bumped cache-busting query strings to `?v=8`): traffic-light header verdict, real PC RAM (`RAM: X.X / Y.Y GB (Z.Z GB liberi)`) with dynamic bar color, separate `AI in RAM` secondary row, CPU and GPU/VRAM health lines, and concise `Motore:` line.
   - Added `test_live_monitor_health_verdicts_and_gpu_modes` and live monitor markup assertions in `tests/test_home_ui.py`.
 - **Next step:** Review modified files and test results; await confirmation to commit on `dev` (Beta only).
+
+### 2026-12-28 — Session 39 (Localized EN/IT README Hero & Preview Board Images on `dev` & `main`)
+- **Changes made:**
+  - Saved 6 untouched localized official images byte-for-byte: `assets/brand/bonsai-readme-hero-en.jpeg`, `assets/brand/bonsai-readme-hero-it.jpeg`, `docs/reference/preview-home-en.jpeg`, `docs/reference/preview-my-pc-en.jpeg`, `docs/reference/preview-home-it.jpeg`, and `docs/reference/preview-my-pc-it.jpeg`.
+  - Updated `README.md` (EN) and `README_ITA.md` (IT) hero banners (`width="100%"`, centered) and side-by-side `## Preview Board` images (`width="49%"`) without altering any other sections.
+  - Marked all 6 localized `*-en.jpeg` and `*-it.jpeg` images as protected official assets in `AGENTS.md` and `docs/DESIGN.md`, and updated `PROJECT_MAP.md`.
+- **Next step:** Verify rendered READMEs on GitHub (`dev` and `main`).
