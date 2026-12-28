@@ -32,15 +32,15 @@
 | macOS | [BonsAI-macos.dmg](https://github.com/AntonelloManenti/BonsAI/releases/latest/download/BonsAI-macos.dmg) |
 | Linux x64 | [BonsAI-linux-x64.tar.gz](https://github.com/AntonelloManenti/BonsAI/releases/latest/download/BonsAI-linux-x64.tar.gz) |
 
-### Beta Release (`Pre-release` — `v0.2.12-beta.11`)
+### Beta Release (`Pre-release` — `v0.2.12-beta.13`)
 
 Can be installed side-by-side with the Stable version — separate data directory and AppId, distinct icon, visible BETA badge in the header, and a Settings panel configured for the beta update channel.
 
 | Platform | Direct Download |
 | :--- | :--- |
-| Windows x64 | [BonsAI-Beta-Setup.exe](https://github.com/AntonelloManenti/BonsAI/releases/download/v0.2.12-beta.11/BonsAI-Beta-Setup.exe) |
-| macOS | [BonsAI-Beta-0.2.12-beta.11.dmg](https://github.com/AntonelloManenti/BonsAI/releases/tag/v0.2.12-beta.11) *(on the `v0.2.12-beta.11` release page)* |
-| Linux x64 | [BonsAI-Beta-linux-x64.tar.gz](https://github.com/AntonelloManenti/BonsAI/releases/download/v0.2.12-beta.11/BonsAI-Beta-linux-x64.tar.gz) |
+| Windows x64 | [BonsAI-Beta-Setup.exe](https://github.com/AntonelloManenti/BonsAI/releases/download/v0.2.12-beta.13/BonsAI-Beta-Setup.exe) |
+| macOS | [BonsAI-Beta-0.2.12-beta.13.dmg](https://github.com/AntonelloManenti/BonsAI/releases/tag/v0.2.12-beta.13) *(on the `v0.2.12-beta.13` release page)* |
+| Linux x64 | [BonsAI-Beta-linux-x64.tar.gz](https://github.com/AntonelloManenti/BonsAI/releases/download/v0.2.12-beta.13/BonsAI-Beta-linux-x64.tar.gz) |
 
 - [All Releases on GitHub](https://github.com/AntonelloManenti/BonsAI/releases)
 
