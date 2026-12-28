@@ -254,3 +254,10 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Refined `ui/sections/my_pc/my_pc.js` and `ui/shell.css` (tokens only): removed individual model cards, orphan model list, custom folder input, and the 72-entry unsupported list from `Il mio PC`; kept the clean verdict, real-time RAM/disk bars with advice, side-by-side strengths/limits, compact local AI environment, **`Gestisci modelli`** link directly to `my_models` (still locked), and collapsed **`Dettagli tecnici`**.
   - Updated `tests/test_home_ui.py` and `tests/test_detection.py`.
 - **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).
+
+### 2026-12-28 — Session 28 (Honest GPU/RAM/CPU Verdict & Visible Hardware-for-AI Card on `dev`)
+- **Changes made:**
+  - Updated `build_pc_summary()` in `bonsai/detection/detector.py` to detect integrated vs dedicated GPUs (`_is_dedicated_gpu`), cross-check RAM/VRAM/free RAM/AVX2-NEON, generate exact honest verdict tiers (`1B–2B` on 8 GB CPU-only, `fino a ~4B` on 16 GB integrated/CPU-only, `leggeri e medi` on 16 GB with dedicated GPU, `medi e avanzati` on 32+ GB or 12+ GB VRAM), and emit prominent `low_ram_warning` when free RAM < 3.5 GB.
+  - Updated `ui/sections/my_pc/my_pc.js` and `ui/shell.css` (tokens only) to show the **low free RAM alert banner**, visible **Hardware per l'AI** card (`GPU` dedicated yes/no + integrated note, `CPU` exact model/core/thread/arch + `AVX2/NEON` badge, RAM bar, Disk bar), honest strengths/limits, compact local AI environment + `Gestisci modelli` CTA, and collapsed `Dettagli tecnici`.
+  - Expanded `test_build_pc_summary_tiers_and_warnings` in `tests/test_detection.py` for all 4 hardware profiles.
+- **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).

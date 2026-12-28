@@ -125,41 +125,58 @@ class DetectionRegistryTests(unittest.TestCase):
             self.assertEqual(found[0]["runtime_id"], "ollama")
 
     def test_build_pc_summary_tiers_and_warnings(self) -> None:
-        light = build_pc_summary(
+        ultra_light = build_pc_summary(
             {
+                "cpu": {"name": "Intel Core i3", "physical_cores": 4, "logical_threads": 8, "architecture": "x86_64", "instructions": ["AVX2"]},
                 "memory": {"total_gb": 8.0, "available_gb": 2.2},
                 "disk": {"free_gb": 7.5},
                 "gpu": {"detected": False, "vram_gb": 0.0},
             }
         )
-        self.assertEqual(light["tier"], "light")
-        self.assertEqual(light["headline"], "Il tuo PC è pronto per l'AI leggera")
-        self.assertTrue(any("3B–4B" in s for s in light["can_do"]))
-        self.assertTrue(any("RAM libera ora è bassa" in s for s in light["cannot_do"]))
-        self.assertTrue(any("Spazio libero su disco limitato" in s for s in light["cannot_do"]))
-        self.assertTrue(any("GPU dedicata" in s for s in light["cannot_do"]))
+        self.assertEqual(ultra_light["tier"], "ultra-light")
+        self.assertEqual(ultra_light["headline"], "Il tuo PC è adatto solo a modelli molto leggeri (1B–2B)")
+        self.assertFalse(ultra_light["has_dedicated_gpu"])
+        self.assertIn("Attenzione: ora hai solo 2.2 GB di RAM liberi", ultra_light["low_ram_warning"])
+        self.assertTrue(any("Spazio libero su disco limitato" in s for s in ultra_light["cannot_do"]))
 
-        medium = build_pc_summary(
+        light_16gb_integrated = build_pc_summary(
             {
-                "memory": {"total_gb": 16.0, "available_gb": 9.0},
+                "cpu": {"name": "Intel Core i5-1250P", "physical_cores": 12, "logical_threads": 16, "architecture": "x86_64", "instructions": ["AVX2"]},
+                "memory": {"total_gb": 15.7, "available_gb": 6.5},
                 "disk": {"free_gb": 50.0},
-                "gpu": {"detected": False, "vram_gb": 0.0},
+                "gpu": {"detected": True, "name": "Intel(R) Iris(R) Xe Graphics", "vram_gb": 1.0},
             }
         )
-        self.assertEqual(medium["tier"], "medium")
-        self.assertEqual(medium["headline"], "Il tuo PC gestisce bene modelli leggeri e medi")
-        self.assertTrue(any("50.0 GB liberi" in s for s in medium["can_do"]))
+        self.assertEqual(light_16gb_integrated["tier"], "light")
+        self.assertEqual(light_16gb_integrated["headline"], "Il tuo PC gestisce bene i modelli leggeri (fino a ~4B)")
+        self.assertFalse(light_16gb_integrated["has_dedicated_gpu"])
+        self.assertEqual(light_16gb_integrated["gpu_status_label"], "No — nessuna GPU dedicata")
+        self.assertTrue(light_16gb_integrated["has_avx2_or_neon"])
+        self.assertEqual(light_16gb_integrated["low_ram_warning"], "")
+
+        medium_dedicated = build_pc_summary(
+            {
+                "cpu": {"name": "AMD Ryzen 7", "physical_cores": 8, "logical_threads": 16, "architecture": "x86_64", "instructions": ["AVX2"]},
+                "memory": {"total_gb": 16.0, "available_gb": 9.0},
+                "disk": {"free_gb": 50.0},
+                "gpu": {"detected": True, "name": "NVIDIA RTX 4060", "vram_gb": 8.0},
+            }
+        )
+        self.assertEqual(medium_dedicated["tier"], "medium")
+        self.assertEqual(medium_dedicated["headline"], "Il tuo PC gestisce bene modelli leggeri e medi")
+        self.assertTrue(medium_dedicated["has_dedicated_gpu"])
 
         advanced = build_pc_summary(
             {
-                "memory": {"total_gb": 32.0, "available_gb": 20.0},
+                "cpu": {"name": "Apple M3 Pro", "physical_cores": 12, "logical_threads": 12, "architecture": "ARM64", "instructions": ["NEON"]},
+                "memory": {"total_gb": 36.0, "available_gb": 22.0},
                 "disk": {"free_gb": 120.0},
-                "gpu": {"detected": True, "vram_gb": 12.0},
+                "gpu": {"detected": True, "name": "NVIDIA RTX 4080", "vram_gb": 16.0},
             }
         )
         self.assertEqual(advanced["tier"], "advanced")
-        self.assertEqual(advanced["headline"], "Il tuo PC è pronto per modelli avanzati")
-        self.assertTrue(any("12.0 GB VRAM" in s for s in advanced["can_do"]))
+        self.assertEqual(advanced["headline"], "Il tuo PC è pronto per modelli medi e avanzati")
+        self.assertTrue(advanced["has_avx2_or_neon"])
 
 
 if __name__ == "__main__":

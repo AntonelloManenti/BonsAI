@@ -476,8 +476,30 @@ def detect_builtin_engine_status() -> dict[str, Any]:
     }
 
 
+_INTEGRATED_GPU_MARKERS: tuple[str, ...] = (
+    "intel(r) iris",
+    "intel iris",
+    "intel(r) uhd",
+    "intel uhd",
+    "intel(r) hd graphics",
+    "intel hd graphics",
+    "microsoft basic display",
+    "radeon(tm) graphics",
+)
+
+
+def _is_dedicated_gpu(gpu: dict[str, Any]) -> bool:
+    if not gpu.get("detected"):
+        return False
+    name = str(gpu.get("name") or "").strip().lower()
+    vram_gb = float(gpu.get("vram_gb") or 0.0)
+    if any(m in name for m in _INTEGRATED_GPU_MARKERS) and vram_gb < 4.0:
+        return False
+    return vram_gb >= 3.5
+
+
 def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
-    """Deterministically compute plain-language PC verdict, capabilities, and limits."""
+    """Deterministically compute honest plain-language PC verdict, hardware facts, and limits."""
     mem = profile_dict.get("memory") or {}
     disk = profile_dict.get("disk") or {}
     cpu = profile_dict.get("cpu") or {}
@@ -488,16 +510,38 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
     gpu_detected = bool(gpu.get("detected"))
     gpu_name = str(gpu.get("name") or "").strip()
     vram_gb = float(gpu.get("vram_gb") or 0.0)
+    dedicated_gpu = _is_dedicated_gpu(gpu)
+
     cpu_name = str(cpu.get("name") or "Processore locale").strip()
     cpu_cores = cpu.get("physical_cores")
+    cpu_threads = cpu.get("logical_threads")
+    cpu_arch = str(cpu.get("architecture") or "—").strip()
+    raw_instr = [str(i).upper() for i in (cpu.get("instructions") or [])]
+    has_avx2 = any("AVX2" in i for i in raw_instr)
+    has_neon = any("NEON" in i for i in raw_instr)
+    accel_label = (
+        "AVX2 presente (velocizza i modelli su CPU)"
+        if has_avx2
+        else (
+            "NEON presente (velocizza i modelli su CPU)"
+            if has_neon
+            else "AVX2/NEON assente (esecuzione CPU più lenta)"
+        )
+    )
 
-    cpu_summary = f"{cpu_name} ({cpu_cores} core)" if cpu_cores else cpu_name
-    if gpu_detected and vram_gb >= 4.0:
-        gpu_summary = f"GPU dedicata: {gpu_name} ({vram_gb:.1f} GB VRAM)"
+    cpu_summary = f"{cpu_name} ({cpu_cores} core / {cpu_threads} thread, {cpu_arch})" if (cpu_cores and cpu_threads) else cpu_name
+    if dedicated_gpu:
+        gpu_status_label = "Sì — GPU dedicata rilevata"
+        gpu_summary = f"{gpu_name} ({vram_gb:.1f} GB VRAM dedicata)"
+        gpu_note = "La GPU dedicata accelera notevolmente i modelli locali compatibili."
     elif gpu_detected and gpu_name:
-        gpu_summary = f"{gpu_name} (integrata o VRAM limitata — lavorerai soprattutto su CPU)"
+        gpu_status_label = "No — nessuna GPU dedicata"
+        gpu_summary = gpu_name
+        gpu_note = f"{gpu_name} integrata: condivide la RAM di sistema, i modelli girano soprattutto su CPU."
     else:
-        gpu_summary = "Sola CPU (nessuna GPU dedicata rilevata)"
+        gpu_status_label = "No — nessuna GPU dedicata"
+        gpu_summary = "Sola CPU"
+        gpu_note = "Nessuna scheda video dedicata rilevata: i modelli girano interamente su CPU."
 
     # Traffic-light RAM status with practical threshold scaled by total RAM
     if total_ram >= 14.0:
@@ -509,20 +553,27 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
         ram_status = {
             "level": "danger",
             "label": "Poca RAM libera",
-            "advice": "Chiudi browser o app pesanti per avere più spazio per l'AI.",
+            "advice": "Chiudi browser o programmi pesanti prima di avviare anche un modello leggero.",
         }
     elif avail_ram > 0 and avail_ram < ram_warn_thr:
         ram_status = {
             "level": "warn",
             "label": "RAM quasi piena",
-            "advice": "Chiudi qualche scheda del browser o programma pesante prima di avviare modelli medi.",
+            "advice": "Chiudi qualche scheda del browser o app pesante per avere più spazio per l'AI.",
         }
     else:
         ram_status = {
             "level": "ok",
             "label": "RAM disponibile",
-            "advice": "Hai abbastanza memoria libera per avviare l'AI locale senza rallentare il PC.",
+            "advice": "Hai abbastanza memoria libera per avviare modelli leggeri senza rallentare il PC.",
         }
+
+    low_ram_warning = ""
+    if avail_ram > 0 and avail_ram < 3.5:
+        low_ram_warning = (
+            f"Attenzione: ora hai solo {avail_ram:.1f} GB di RAM liberi. "
+            "Chiudi browser o programmi pesanti prima di avviare anche un modello leggero."
+        )
 
     # Traffic-light Disk status
     if free_disk > 0 and free_disk < 8.0:
@@ -541,7 +592,7 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
         disk_status = {
             "level": "ok",
             "label": "Buono spazio libero",
-            "advice": "Spazio sufficiente per diversi modelli leggeri e medi.",
+            "advice": "Sufficiente per diversi modelli leggeri e medi.",
         }
 
     can_do: list[str] = [
@@ -552,65 +603,80 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
     ]
     cannot_do: list[str] = []
 
-    if total_ram >= 28.0 or (gpu_detected and vram_gb >= 8.0):
+    if total_ram >= 28.0 or (dedicated_gpu and vram_gb >= 12.0):
         tier = "advanced"
-        headline = "Il tuo PC è pronto per modelli avanzati"
+        headline = "Il tuo PC è pronto per modelli medi e avanzati"
         detail = (
-            f"Con {total_ram:.1f} GB di RAM e {('GPU dedicata' if gpu_detected and vram_gb >= 8.0 else 'buona CPU')} "
-            "puoi usare assistenti completi e risposte rapide in locale."
+            f"Hai {total_ram:.1f} GB di RAM"
+            + (f" e una GPU dedicata da {vram_gb:.1f} GB VRAM" if dedicated_gpu else " (senza GPU dedicata)")
+            + ": puoi usare comodamente modelli leggeri, medi e avanzati."
         )
-        can_do.append("Usare modelli leggeri, medi e avanzati (fino a ~14B–32B parametri)")
-        if gpu_detected and vram_gb >= 8.0:
-            can_do.append(f"Accelerare le risposte con la tua GPU dedicata ({vram_gb:.1f} GB VRAM)")
-        cannot_do.append("Modelli giganti (70B+) restano molto impegnativi e lenti su un solo PC")
-    elif total_ram >= 12.0 or (gpu_detected and vram_gb >= 4.0):
+        can_do.append("Usare modelli medi e avanzati (~7B–14B e oltre) in locale")
+        if dedicated_gpu:
+            can_do.append(f"Accelerare le risposte con la GPU dedicata ({vram_gb:.1f} GB VRAM)")
+        cannot_do.append("Modelli giganti (70B+) restano molto impegnativi su un solo PC")
+    elif dedicated_gpu and total_ram >= 12.0 and vram_gb >= 4.0:
         tier = "medium"
         headline = "Il tuo PC gestisce bene modelli leggeri e medi"
         detail = (
-            f"Con {total_ram:.1f} GB di RAM ({'GPU dedicata' if gpu_detected and vram_gb >= 4.0 else 'lavoro principale su CPU'}) "
-            "puoi usare comodamente modelli compatti per lavoro quotidiano, testi e PDF."
+            f"Hai {total_ram:.1f} GB di RAM e una GPU dedicata da {vram_gb:.1f} GB VRAM: "
+            "i modelli leggeri e medi (fino a ~7B–9B) girano in modo fluido."
         )
-        can_do.append("Usare modelli leggeri e medi (~3B–4B / 8B compatti)")
-        if gpu_detected and vram_gb >= 4.0:
-            can_do.append(f"Sfruttare la GPU dedicata ({vram_gb:.1f} GB VRAM) per velocizzare le risposte")
-        cannot_do.append("Modelli molto grandi (30B / 70B+) richiedono più memoria RAM")
-    else:
+        can_do.append("Usare modelli leggeri e medi (~3B–9B parametri)")
+        can_do.append(f"Accelerare le risposte con la GPU dedicata ({vram_gb:.1f} GB VRAM)")
+        cannot_do.append("Modelli grandi (13B–14B+/30B+) possono saturare RAM o VRAM")
+    elif total_ram > 10.0:
         tier = "light"
-        headline = "Il tuo PC è pronto per l'AI leggera"
+        headline = "Il tuo PC gestisce bene i modelli leggeri (fino a ~4B)"
         detail = (
-            f"Con {total_ram:.1f} GB di RAM ti consigliamo modelli compatti e veloci "
-            "per lavorare senza intoppi lasciando memoria libera al sistema."
+            f"Hai {total_ram:.1f} GB di RAM ma nessuna scheda video dedicata: lavorerai soprattutto su CPU. "
+            "I modelli leggeri (1B–4B) sono veloci e usabili; quelli medi (7B–9B) si avviano ma sono "
+            "sensibilmente lenti e occupano molta memoria."
         )
-        can_do.append("Usare modelli leggeri e veloci fino a ~3B–4B parametri")
-        cannot_do.append("Modelli molto grandi (13B / 30B / 70B+) richiedono più memoria RAM")
+        can_do.append("Usare modelli leggeri (1B–4B parametri) in modo fluido su CPU")
+        cannot_do.append("Senza GPU dedicata, i modelli medi (7B–9B) risultano sensibilmente lenti")
+        cannot_do.append("Modelli grandi (13B–14B+ / 30B+) rischiano rallentamenti estremi, swap o crash")
+    else:
+        tier = "ultra-light"
+        headline = "Il tuo PC è adatto solo a modelli molto leggeri (1B–2B)"
+        detail = (
+            f"Hai {total_ram:.1f} GB di RAM e nessuna scheda video dedicata: sui PC con 8 GB e sola CPU "
+            "si usano modelli compatti per attività brevi; i modelli medi non sono consigliati."
+        )
+        can_do.append("Usare modelli molto leggeri (1B–2B parametri) per testi brevi")
+        cannot_do.append("I modelli medi (7B–9B) e grandi (13B+) non sono consigliati su 8 GB di RAM")
 
-    if not gpu_detected:
+    if not dedicated_gpu:
         cannot_do.append(
             "Generazione locale di immagini/video pesanti o training è lenta o sconsigliata senza GPU dedicata"
         )
-    elif vram_gb < 6.0:
+    elif vram_gb < 8.0:
         cannot_do.append(
             "Generazione locale di video pesanti o training richiede più memoria grafica (VRAM)"
         )
 
-    if ram_status["level"] != "ok":
-        cannot_do.append(
-            f"La RAM libera ora è bassa ({avail_ram:.1f} GB): chiudi qualche programma pesante prima di avviare l'AI"
-        )
+    if low_ram_warning:
+        cannot_do.append(low_ram_warning)
 
     if disk_status["level"] == "danger":
         cannot_do.append(
             f"Spazio libero su disco limitato ({free_disk:.1f} GB): libera spazio prima di scaricare nuovi modelli"
         )
     elif free_disk >= 20.0:
-        can_do.append(f"Spazio disco sufficiente ({free_disk:.1f} GB liberi) per conservare più modelli locali")
+        can_do.append(f"Spazio disco sufficiente ({free_disk:.1f} GB liberi) per diversi modelli leggeri e medi")
 
     return {
         "tier": tier,
         "headline": headline,
         "detail": detail,
-        "cpu_summary": cpu_summary,
+        "low_ram_warning": low_ram_warning,
+        "has_dedicated_gpu": dedicated_gpu,
+        "gpu_status_label": gpu_status_label,
         "gpu_summary": gpu_summary,
+        "gpu_note": gpu_note,
+        "cpu_summary": cpu_summary,
+        "cpu_accel_label": accel_label,
+        "has_avx2_or_neon": has_avx2 or has_neon,
         "ram_status": ram_status,
         "disk_status": disk_status,
         "can_do": can_do,

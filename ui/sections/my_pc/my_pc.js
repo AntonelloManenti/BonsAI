@@ -141,14 +141,53 @@
     verdictCard.appendChild(el('span', 'mypc-kicker', 'Verdetto'));
     verdictCard.appendChild(el('h2', 'mypc-summary__headline', summary.headline || 'Analisi del PC pronta'));
     verdictCard.appendChild(el('p', 'mypc-summary__detail', summary.detail || ''));
+    if (summary.low_ram_warning) {
+      const alertBox = el('div', 'mypc-alert');
+      alertBox.setAttribute('role', 'alert');
+      alertBox.textContent = summary.low_ram_warning;
+      verdictCard.appendChild(alertBox);
+    }
     verdictCard.appendChild(
       el('p', 'mypc-scan-meta', `Ultima analisi: ${formatScanTime(snap.scanned_at)}${snap.cached ? ' (cache locale)' : ''}`)
     );
     page.appendChild(verdictCard);
 
-    // ---------- 2. Real-time Resources ----------
+    // ---------- 2. Hardware Summary for Local AI (always visible) ----------
     const resCard = el('section', 'mypc-card mypc-resources');
-    resCard.appendChild(el('h2', 'mypc-section__title', 'Stato attuale delle risorse'));
+    resCard.appendChild(el('h2', 'mypc-section__title', 'Hardware per l\'AI'));
+
+    const hwFacts = el('div', 'mypc-hw-facts');
+
+    const gpuFact = el('div', 'mypc-hw-fact');
+    const gpuHead = el('div', 'mypc-hw-fact__head');
+    gpuHead.appendChild(el('span', 'mypc-hw-fact__label', 'Scheda video (GPU)'));
+    gpuHead.appendChild(
+      createStatusBadge(
+        summary.gpu_status_label || (summary.has_dedicated_gpu ? 'Sì — GPU dedicata rilevata' : 'No — nessuna GPU dedicata'),
+        summary.has_dedicated_gpu ? 'ok' : 'warn'
+      )
+    );
+    gpuFact.appendChild(gpuHead);
+    gpuFact.appendChild(el('p', 'mypc-hw-fact__note', summary.gpu_note || summary.gpu_summary || 'Sola CPU'));
+
+    const cpuFact = el('div', 'mypc-hw-fact');
+    const cpuHead = el('div', 'mypc-hw-fact__head');
+    cpuHead.appendChild(el('span', 'mypc-hw-fact__label', 'Processore (CPU)'));
+    cpuHead.appendChild(
+      createStatusBadge(
+        summary.has_avx2_or_neon ? 'Accelerazione CPU presente' : 'Accelerazione CPU assente',
+        summary.has_avx2_or_neon ? 'ok' : 'warn'
+      )
+    );
+    cpuFact.appendChild(cpuHead);
+    cpuFact.appendChild(el('p', 'mypc-hw-fact__val', summary.cpu_summary || cpu.name || '—'));
+    if (summary.cpu_accel_label) {
+      cpuFact.appendChild(el('p', 'mypc-hw-fact__note', summary.cpu_accel_label));
+    }
+
+    hwFacts.appendChild(gpuFact);
+    hwFacts.appendChild(cpuFact);
+    resCard.appendChild(hwFacts);
 
     const meters = el('div', 'mypc-meters');
     meters.appendChild(
@@ -166,7 +205,7 @@
       : 0;
     meters.appendChild(
       createMeterCard(
-        'Spazio su disco',
+        'Spazio libero su disco',
         `${formatGb(disk.free_gb)} liberi`,
         `su ${formatGb(disk.total_gb)} totali`,
         diskPct,
@@ -174,17 +213,6 @@
       )
     );
     resCard.appendChild(meters);
-
-    const hwSummary = el('div', 'mypc-hw-lines');
-    const cpuLine = el('div', 'mypc-hw-line');
-    cpuLine.appendChild(el('span', 'mypc-hw-line__label', 'CPU:'));
-    cpuLine.appendChild(el('span', 'mypc-hw-line__val', summary.cpu_summary || cpu.name || '—'));
-    const gpuLine = el('div', 'mypc-hw-line');
-    gpuLine.appendChild(el('span', 'mypc-hw-line__label', 'Grafica:'));
-    gpuLine.appendChild(el('span', 'mypc-hw-line__val', summary.gpu_summary || 'Sola CPU'));
-    hwSummary.appendChild(cpuLine);
-    hwSummary.appendChild(gpuLine);
-    resCard.appendChild(hwSummary);
     page.appendChild(resCard);
 
     // ---------- 3. Side-by-Side: "What it can do" vs "Limits" ----------
