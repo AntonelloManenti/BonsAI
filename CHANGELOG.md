@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.17] — 2026-12-28 *(Stable)*
+### Fixed
+- **Windows auto-updater silent install and restart (`bonsai/updater.py`, `installer/bonsai.iss`):**
+  - Switched the detached helper script to `%TEMP%\bonsai_update_<pid>.cmd` with exact CSV PID waiting (bounded timeout, no `find.exe`).
+  - Fixed installer invocation to use `start /wait "" "%INST%" /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS` (removed unrecognized `/launch=1` flag) and added explicit background relaunch of `BonsAI.exe` before self-deletion.
+  - Added downloaded file validation (exists, size > 0 bytes, `.exe` extension on Windows), timestamped `update.log` diagnostics, and verified `subprocess.Popen` returns a valid PID before exiting the app.
+  - Removed `skipifsilent` from `[Run]` and enabled `RestartApplications=yes` in `installer/bonsai.iss` so silent in-place updates relaunch `BonsAI.exe` reliably.
+
 ## [0.2.16] — 2026-12-28 *(Stable)*
 ### Fixed
 - **Default active section and lock UX on Stable (`index.html`, `ui/shell.js`, `ui/shell.css`, `ui/sections/*`):** set **`Il mio PC`** as the active default section on startup and unlocked its full Beta-aligned hardware analysis view (`/api/system/report`).

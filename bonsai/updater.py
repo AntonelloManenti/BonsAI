@@ -462,24 +462,42 @@ class UpdateManager:
                             total_bytes=total,
                         )
         if not target_path.is_file() or target_path.stat().st_size <= 0:
+            _log_update(f"Downloaded installer missing or empty: {target_path}")
             raise OSError("Downloaded installer file is missing or empty.")
+        size = target_path.stat().st_size
+        _log_update(f"Downloaded update asset: {target_path} ({size} bytes)")
         return target_path
+
+    def _resolve_windows_app_exe(self, app_name: str) -> Path:
+        """Resolve the installed Windows executable path for explicit post-update relaunch."""
+        if getattr(sys, "frozen", False):
+            return Path(sys.executable).resolve()
+        local_app_data = os.environ.get("LOCALAPPDATA")
+        if local_app_data:
+            return Path(local_app_data) / "Programs" / app_name / f"{app_name}.exe"
+        return Path.home() / "AppData" / "Local" / "Programs" / app_name / f"{app_name}.exe"
 
     def _build_windows_update_cmd(
         self,
         installer_path: Path,
         pid: int,
         max_wait_seconds: int = 12,
+        app_exe: Path | None = None,
     ) -> Path:
-        """Create a silent detached .cmd helper that waits for exact PID exit (bounded) and runs Inno Setup."""
+        """Create a silent detached %TEMP%\\bonsai_update_<pid>.cmd helper that waits for PID exit, installs, and relaunches."""
         log_path = get_update_log_path()
-        cmd_path = installer_path.parent / "run_bonsai_update.cmd"
+        cmd_path = Path(tempfile.gettempdir()) / f"bonsai_update_{int(pid)}.cmd"
         safe_max = max(5, min(30, int(max_wait_seconds)))
+        if app_exe is None:
+            ident = load_app_identity()
+            app_name = str(ident.get("app_name") or "BonsAI")
+            app_exe = self._resolve_windows_app_exe(app_name)
         lines = [
             "@echo off",
             "setlocal enableextensions",
             f'set "LOG={log_path}"',
             f'set "INST={installer_path}"',
+            f'set "APP_EXE={app_exe}"',
             f'set "OLDPID={int(pid)}"',
             "set /a TRIES=0",
             f"set /a MAX_TRIES={safe_max}",
@@ -500,42 +518,44 @@ class UpdateManager:
             ")",
             'echo [%DATE% %TIME%] Exact PID %OLDPID% exited after %TRIES%s >> "%LOG%"',
             ":runinstaller",
-            'echo [%DATE% %TIME%] Launching "%INST%" >> "%LOG%"',
-            '"%INST%" /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /launch=1',
+            'if not exist "%INST%" (',
+            '  echo [%DATE% %TIME%] ERROR: Installer missing: "%INST%" >> "%LOG%"',
+            "  goto cleanup",
+            ")",
+            'echo [%DATE% %TIME%] Launching "%INST%" with start /wait >> "%LOG%"',
+            'start /wait "" "%INST%" /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS',
             'set "RC=%ERRORLEVEL%"',
             'echo [%DATE% %TIME%] Installer exited with code %RC% >> "%LOG%"',
+            'if exist "%APP_EXE%" (',
+            '  echo [%DATE% %TIME%] Relaunching "%APP_EXE%" >> "%LOG%"',
+            '  start "" "%APP_EXE%"',
+            ") else (",
+            '  echo [%DATE% %TIME%] WARNING: Executable not found for relaunch: "%APP_EXE%" >> "%LOG%"',
+            ")",
+            ":cleanup",
             'del /f /q "%INST%" >nul 2>&1',
             'del /f /q "%~f0" >nul 2>&1',
         ]
         cmd_path.write_text("\r\n".join(lines) + "\r\n", encoding="utf-8")
         return cmd_path
 
-    def _spawn_detached_windows(self, args: list[str], cwd: Path) -> None:
+    def _spawn_detached_windows(self, args: list[str], cwd: Path) -> int:
         base_flags = 0
         for flag_name in ("DETACHED_PROCESS", "CREATE_NEW_PROCESS_GROUP", "CREATE_NO_WINDOW"):
             base_flags |= int(getattr(subprocess, flag_name, 0))
-        breakaway = int(getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0))
-        try:
-            subprocess.Popen(
-                args,
-                cwd=str(cwd),
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                close_fds=True,
-                creationflags=base_flags | breakaway,
-            )
-        except OSError as exc:
-            _log_update(f"CREATE_BREAKAWAY_FROM_JOB denied ({exc}); retrying without breakaway flag.")
-            subprocess.Popen(
-                args,
-                cwd=str(cwd),
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                close_fds=True,
-                creationflags=base_flags,
-            )
+        proc = subprocess.Popen(
+            args,
+            cwd=str(cwd),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            close_fds=True,
+            creationflags=base_flags,
+        )
+        helper_pid = int(getattr(proc, "pid", 0) or 0)
+        if helper_pid <= 0:
+            raise OSError("Detached update helper did not return a valid PID.")
+        return helper_pid
 
     def _launch_installer_and_exit(
         self,
@@ -545,12 +565,28 @@ class UpdateManager:
         ident = load_app_identity()
         app_name = str(ident.get("app_name") or "BonsAI")
         pid = os.getpid()
-        _log_update(f"Preparing detached update helper for {app_name} (platform={sys.platform}, pid={pid}, asset={installer_path.name})")
+        if not installer_path.is_file() or installer_path.stat().st_size <= 0:
+            msg = f"Installer file missing or empty: {installer_path}"
+            _log_update(f"ERROR: {msg}")
+            raise OSError(msg)
+        size = installer_path.stat().st_size
+        _log_update(
+            f"Preparing detached update helper for {app_name} "
+            f"(platform={sys.platform}, pid={pid}, asset={installer_path.name}, size={size} bytes)"
+        )
 
         if sys.platform == "win32":
+            if installer_path.suffix.lower() != ".exe":
+                msg = f"Unexpected Windows installer extension: {installer_path.name}"
+                _log_update(f"ERROR: {msg}")
+                raise OSError(msg)
             cmd_path = self._build_windows_update_cmd(installer_path, pid)
-            self._spawn_detached_windows(["cmd.exe", "/c", str(cmd_path)], cwd=installer_path.parent)
-            _log_update(f"Spawned Windows update helper: {cmd_path}")
+            helper_pid = self._spawn_detached_windows(["cmd.exe", "/c", str(cmd_path)], cwd=installer_path.parent)
+            if helper_pid <= 0:
+                msg = f"Failed to spawn detached Windows update helper (invalid pid={helper_pid})."
+                _log_update(f"ERROR: {msg}")
+                raise OSError(msg)
+            _log_update(f"Spawned Windows update helper: {cmd_path} (helper_pid={helper_pid})")
         elif sys.platform == "darwin":
             self._launch_macos_updater(installer_path, app_name, pid)
         else:

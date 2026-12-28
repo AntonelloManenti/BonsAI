@@ -143,27 +143,43 @@ class SemVerAndChannelTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             inst = Path(tmp) / "BonsAI-Setup.exe"
             inst.write_bytes(b"fake")
-            cmd_path = mgr._build_windows_update_cmd(inst, pid=32084, max_wait_seconds=12)
-            text = cmd_path.read_text(encoding="utf-8")
-            self.assertNotIn("find /I", text)
-            self.assertNotIn("timeout /t", text)
-            self.assertIn("MAX_TRIES=12", text)
-            self.assertIn("/FO CSV /NH", text)
-            self.assertIn('if /i "%%~A"=="%OLDPID%"', text)
-            self.assertIn("ping -n 2 127.0.0.1", text)
-            self.assertIn("/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /launch=1", text)
-            self.assertIn('del /f /q "%~f0"', text)
-            self.assertIn("update.log", text)
+            app_exe = Path(tmp) / "BonsAI.exe"
+            cmd_path = mgr._build_windows_update_cmd(inst, pid=32084, max_wait_seconds=12, app_exe=app_exe)
+            try:
+                self.assertEqual(cmd_path.name, "bonsai_update_32084.cmd")
+                self.assertEqual(cmd_path.parent, Path(tempfile.gettempdir()))
+                text = cmd_path.read_text(encoding="utf-8")
+                self.assertNotIn("find /I", text)
+                self.assertNotIn("timeout /t", text)
+                self.assertNotIn("/launch=1", text)
+                self.assertIn("MAX_TRIES=12", text)
+                self.assertIn("/FO CSV /NH", text)
+                self.assertIn('if /i "%%~A"=="%OLDPID%"', text)
+                self.assertIn("ping -n 2 127.0.0.1", text)
+                self.assertIn(
+                    'start /wait "" "%INST%" /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS',
+                    text,
+                )
+                self.assertIn(f'set "APP_EXE={app_exe}"', text)
+                self.assertIn('start "" "%APP_EXE%"', text)
+                self.assertIn('del /f /q "%~f0"', text)
+                self.assertIn("update.log", text)
+            finally:
+                if cmd_path.exists():
+                    cmd_path.unlink()
 
     def test_spawn_detached_windows_passes_create_no_window(self) -> None:
         import subprocess
+        from unittest.mock import MagicMock
         from bonsai.updater import UpdateManager
 
         mgr = UpdateManager()
+        fake_proc = MagicMock(pid=4321)
         with tempfile.TemporaryDirectory() as tmp:
-            with patch("bonsai.updater.subprocess.Popen") as popen_mock:
+            with patch("bonsai.updater.subprocess.Popen", return_value=fake_proc) as popen_mock:
                 with patch.object(subprocess, "CREATE_NO_WINDOW", 0x08000000, create=True):
-                    mgr._spawn_detached_windows(["cmd.exe", "/c", "echo"], cwd=Path(tmp))
+                    helper_pid = mgr._spawn_detached_windows(["cmd.exe", "/c", "echo"], cwd=Path(tmp))
+                self.assertEqual(helper_pid, 4321)
                 self.assertTrue(popen_mock.called)
                 kwargs = popen_mock.call_args.kwargs
                 self.assertTrue(kwargs["creationflags"] & 0x08000000)

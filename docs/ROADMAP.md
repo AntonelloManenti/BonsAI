@@ -317,3 +317,11 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Added blurred, semitransparent, non-clickable static previews behind crisp centered overlay cards (`Vai a Il mio PC` + `Scarica l'ultima versione Beta`).
   - Bumped Stable version to **`0.2.16`** (`version.json`, `bonsai/__init__.py`, `installer/bonsai.iss`), updated `CHANGELOG.md`, `README.md`, and `README_ITA.md` (protected images untouched), without touching `dev`.
 - **Next step:** Commit, push `origin/main`, and push annotated tag **`v0.2.16`** (`prerelease: false`, `make_latest: true`).
+
+### 2026-12-28 — Session 42 (Stable `v0.2.17` Hotfix: Windows Detached Auto-Updater & Relaunch on `main`)
+- **Changes made:**
+  - Fixed Windows auto-updater in `bonsai/updater.py`: validated installer existence/size/`.exe` extension, logged all steps to `%LOCALAPPDATA%\BonsAI\update.log`, wrote detached `%TEMP%\bonsai_update_<pid>.cmd` with bounded CSV PID wait (no `find.exe`), switched to `start /wait "" "%INST%" /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS` (removed `/launch=1`), added explicit background relaunch of `BonsAI.exe`, and verified valid `Popen.pid` before exiting.
+  - Updated `installer/bonsai.iss`: removed `skipifsilent` from `[Run]` post-install launch entry and set `RestartApplications=yes`.
+  - Updated unit tests in `tests/test_updater.py`.
+  - Bumped Stable version to **`0.2.17`** (`version.json`, `bonsai/__init__.py`, `installer/bonsai.iss`), updated `CHANGELOG.md`, `README.md`, and `README_ITA.md` (protected images untouched), without touching `dev`.
+- **Next step:** Commit, push `origin/main`, push annotated tag **`v0.2.17`** (`prerelease: false`, `make_latest: true`), and return to `dev`.

@@ -8,7 +8,7 @@
 ; so BonsAI adopts that language automatically on first launch.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.2.16"
+  #define MyAppVersion "0.2.17"
 #endif
 #ifndef MyAppChannel
   #define MyAppChannel "stable"
@@ -56,7 +56,7 @@ ShowLanguageDialog=yes
 ; Smooth in-place upgrade: automatically close running BonsAI.exe instances
 CloseApplications=yes
 CloseApplicationsFilter={#MyAppExeName}
-RestartApplications=no
+RestartApplications=yes
 
 [Languages]
 ; English is the default fallback language
@@ -95,16 +95,10 @@ Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
-; Interactive finish-page option to launch BonsAI immediately
-Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
-; Silent auto-updater relaunch (runs on silent updates with /launch=1 or any silent install)
-Filename: "{app}\{#MyAppExeName}"; Flags: nowait postinstall; Check: ShouldLaunchAfterSilentUpdate
+; Post-install relaunch (interactive finish page and silent auto-updates — no skipifsilent)
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall
 
 [Code]
-function ShouldLaunchAfterSilentUpdate(): Boolean;
-begin
-  Result := WizardSilent;
-end;
 
 function MapLangToBcp47(LangName: string): string;
 begin

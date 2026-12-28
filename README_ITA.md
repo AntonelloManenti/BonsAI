@@ -4,7 +4,7 @@
 
 [🇬🇧 English](README.md) | 🇮🇹 Italiano
 
-![Versione](https://img.shields.io/badge/versione-0.2.16-142E1F)
+![Versione](https://img.shields.io/badge/versione-0.2.17-142E1F)
 ![Stato](https://img.shields.io/badge/stato-attivo-93A689)
 ![Piattaforme](https://img.shields.io/badge/piattaforme-Windows%20%7C%20macOS%20%7C%20Linux-D64033)
 
@@ -24,7 +24,7 @@
 
 ## Downloads
 
-### Release Stabile (`Latest` — `v0.2.16`)
+### Release Stabile (`Latest` — `v0.2.17`)
 
 | Piattaforma | Download Diretto |
 | :--- | :--- |
@@ -54,6 +54,6 @@ Può essere installata insieme alla versione Stabile — cartella dati e AppId s
 
 ## Current Status
 
-- **Versione corrente (`version.json`):** `0.2.16` (`stable` su `main`)
-- **Ultima versione stabile:** `0.2.16` (su `main`)
+- **Versione corrente (`version.json`):** `0.2.17` (`stable` su `main`)
+- **Ultima versione stabile:** `0.2.17` (su `main`)
 - **In evidenza:** Nuova shell modulare a 4 sezioni con sidebar (`Home`, `Il mio PC`, `I miei modelli`, `Catalogo`), nuova `Home` con 14 attività ordinate dinamicamente e salvate in locale, separazione rigorosa tra canale Stabile e Beta, **aggiornamenti automatici e manuali in-app** (avvio + ogni 4 ore), **uso affiancato Stabile/Beta** con dati e icone isolati, e CI/CD multipiattaforma (`Windows`, `macOS`, `Linux`).
