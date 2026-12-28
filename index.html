@@ -153,8 +153,34 @@
         </div>
       </div>
 
+      <div class="settings-section" id="settings-uninstall-section" hidden>
+        <h3 class="settings-section__title">Disinstalla</h3>
+        <p class="settings-uninstall-note">Rimuove solo l'applicazione BonsAI. I modelli Ollama ed esterni sul PC non verranno eliminati.</p>
+        <div class="settings-actions">
+          <button type="button" class="btn btn--danger" id="btn-settings-uninstall">Disinstalla BonsAI</button>
+        </div>
+      </div>
+
       <div class="modal__actions">
         <button type="button" class="btn" data-close-modal="modal-settings">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Modal: Uninstall Confirmation (Stable only) ========== -->
+  <div class="modal-backdrop" id="modal-uninstall-confirm" role="dialog" aria-modal="true" aria-labelledby="modal-uninstall-title">
+    <div class="modal">
+      <div class="modal__head">
+        <h2 class="modal__title" id="modal-uninstall-title">Conferma disinstallazione</h2>
+        <button type="button" class="modal__close" data-close-modal="modal-uninstall-confirm" aria-label="Chiudi">×</button>
+      </div>
+      <p class="modal__body-text">
+        Vuoi davvero disinstallare <strong>BonsAI</strong> da questo computer?<br><br>
+        Questa operazione rimuove <strong>solo l'applicazione BonsAI</strong> e non cancellerà i modelli Ollama o gli altri modelli esterni presenti sul PC.
+      </p>
+      <div class="modal__actions">
+        <button type="button" class="btn" data-close-modal="modal-uninstall-confirm">Annulla</button>
+        <button type="button" class="btn btn--danger" id="btn-confirm-uninstall">Disinstalla BonsAI</button>
       </div>
     </div>
   </div>
@@ -193,10 +219,10 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- 4 Independent Modular Sections + Shell Router -->
-  <script src="ui/sections/home/home.js?v=4"></script>
-  <script src="ui/sections/my_pc/my_pc.js?v=4"></script>
-  <script src="ui/sections/my_models/my_models.js?v=4"></script>
-  <script src="ui/sections/catalog/catalog.js?v=4"></script>
-  <script src="ui/shell.js?v=4"></script>
+  <script src="ui/sections/home/home.js?v=5"></script>
+  <script src="ui/sections/my_pc/my_pc.js?v=5"></script>
+  <script src="ui/sections/my_models/my_models.js?v=5"></script>
+  <script src="ui/sections/catalog/catalog.js?v=5"></script>
+  <script src="ui/shell.js?v=5"></script>
 </body>
 </html>

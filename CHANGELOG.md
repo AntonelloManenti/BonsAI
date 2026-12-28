@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.15] — 2026-12-28 *(Stable)*
+### Fixed
+- **Windows auto-updater console loop (`bonsai/updater.py`):** replaced the unbounded `tasklist | find /I` + `timeout` loop with exact CSV PID matching, a bounded 12-second wait using `ping`, `CREATE_NO_WINDOW` on detached helper launch (`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW`), automatic `.cmd` self-deletion, and `update.log` diagnostics.
+### Added
+- **Stable-only Uninstall button in Settings (`POST /api/system/uninstall`, `index.html`, `ui/shell.js`, `ui/shell.css`):** added a discreet `Disinstalla` section visible exclusively when `channel == "stable"` with a mandatory confirmation modal clarifying that Ollama and external models are never deleted; runs detached `unins000.exe /SILENT` on Windows and displays clear removal instructions on macOS/Linux.
+
 ## [0.2.14] — 2026-12-28 *(Stable)*
 ### Changed
 - **Keep Stable sections locked while in development:** restored all 4 sections (`Home` actions/prompt, `Il mio PC`, `I miei modelli`, `Catalogo`) to their locked *"in sviluppo"* state on `main`, while preserving the cross-platform auto-updater relaunch fix and `update.log` logging.

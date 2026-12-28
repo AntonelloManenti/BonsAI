@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -490,6 +494,135 @@ def api_catalog_install(payload: InstallCatalogRequest) -> JSONResponse:
     profile = get_hardware_profile()
     result = install_catalog_entry(payload.entry_id, profile)
     return JSONResponse(result.to_dict())
+
+
+def _find_windows_uninstaller() -> Path | None:
+    """Locate the Inno Setup uninstaller inside the BonsAI installation folder."""
+    install_dir = (
+        Path(sys.executable).resolve().parent
+        if getattr(sys, "frozen", False)
+        else Path(__file__).resolve().parent.parent
+    )
+    preferred = install_dir / "unins000.exe"
+    if preferred.is_file():
+        return preferred
+    candidates = sorted(install_dir.glob("unins*.exe"))
+    return candidates[0] if candidates else None
+
+
+@app.post("/api/system/uninstall")
+def api_system_uninstall() -> JSONResponse:
+    """Uninstall BonsAI application only (never removes external/Ollama models).
+
+    Available exclusively in Stable builds (`channel == "stable"`).
+    """
+    ident = load_app_identity()
+    if ident.get("channel") != "stable":
+        return JSONResponse(
+            status_code=403,
+            content={
+                "ok": False,
+                "error": "La disinstallazione rapida è disponibile solo nella versione Stabile.",
+            },
+        )
+
+    if sys.platform == "win32":
+        uninstaller = _find_windows_uninstaller()
+        if uninstaller is None:
+            return JSONResponse(
+                {
+                    "ok": True,
+                    "platform": "win32",
+                    "manual_required": True,
+                    "message": (
+                        "Non è stato trovato il disinstallatore automatico nella cartella corrente "
+                        "(versione portatile o ambiente di sviluppo). Puoi rimuovere manualmente la cartella "
+                        "di BonsAI: i modelli Ollama ed esterni non verranno toccati."
+                    ),
+                }
+            )
+        flags = 0
+        for flag_name in ("DETACHED_PROCESS", "CREATE_NEW_PROCESS_GROUP", "CREATE_NO_WINDOW"):
+            flags |= int(getattr(subprocess, flag_name, 0))
+        try:
+            subprocess.Popen(
+                [str(uninstaller), "/SILENT"],
+                cwd=str(uninstaller.parent),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                close_fds=True,
+                creationflags=flags,
+            )
+        except OSError as exc:
+            return JSONResponse(
+                status_code=500,
+                content={
+                    "ok": False,
+                    "platform": "win32",
+                    "error": f"Impossibile avviare il disinstallatore: {exc}",
+                },
+            )
+
+        def _delayed_exit() -> None:
+            time.sleep(0.6)
+            os._exit(0)
+
+        threading.Thread(target=_delayed_exit, name="bonsai-uninstall-exit", daemon=True).start()
+        return JSONResponse(
+            {
+                "ok": True,
+                "platform": "win32",
+                "manual_required": False,
+                "message": "Disinstallazione avviata. BonsAI si chiuderà ora per completare la rimozione.",
+            }
+        )
+
+    if sys.platform == "darwin":
+        app_bundle = Path("/Applications/BonsAI.app")
+        if getattr(sys, "frozen", False):
+            for parent in Path(sys.executable).resolve().parents:
+                if parent.name.endswith(".app"):
+                    app_bundle = parent
+                    break
+        try:
+            target = app_bundle if app_bundle.exists() else Path("/Applications")
+            cmd = ["open", "-R", str(target)] if target.name.endswith(".app") else ["open", str(target)]
+            subprocess.Popen(cmd)
+        except OSError:
+            pass
+        return JSONResponse(
+            {
+                "ok": True,
+                "platform": "darwin",
+                "manual_required": True,
+                "message": (
+                    "Trascina BonsAI.app dalla cartella Applicazioni nel Cestino per disinstallare "
+                    "l'applicazione. I modelli Ollama ed esterni resteranno intatti."
+                ),
+            }
+        )
+
+    install_dir = (
+        Path(sys.executable).resolve().parent
+        if getattr(sys, "frozen", False)
+        else Path(__file__).resolve().parent.parent
+    )
+    try:
+        subprocess.Popen(["xdg-open", str(install_dir.parent)])
+    except OSError:
+        pass
+    return JSONResponse(
+        {
+            "ok": True,
+            "platform": sys.platform,
+            "manual_required": True,
+            "message": (
+                f"Per disinstallare BonsAI su Linux, elimina la cartella dell'applicazione ({install_dir}). "
+                "I modelli Ollama ed esterni resteranno intatti."
+            ),
+        }
+    )
 
 
 @app.post("/api/chat")
