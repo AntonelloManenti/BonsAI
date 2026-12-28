@@ -8,7 +8,7 @@
 ; so BonsAI adopts that language automatically on first launch.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.2.12-beta.4"
+  #define MyAppVersion "0.2.12-beta.5"
 #endif
 #ifndef MyAppChannel
   #define MyAppChannel "stable"
@@ -97,13 +97,13 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilen
 [Run]
 ; Interactive finish-page option to launch BonsAI immediately
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
-; Silent auto-updater relaunch (invoked with /launch=1)
-Filename: "{app}\{#MyAppExeName}"; Flags: nowait; Check: ShouldLaunchAfterSilentUpdate
+; Silent auto-updater relaunch (runs on silent updates with /launch=1 or any silent install)
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait postinstall; Check: ShouldLaunchAfterSilentUpdate
 
 [Code]
 function ShouldLaunchAfterSilentUpdate(): Boolean;
 begin
-  Result := WizardSilent and (ExpandConstant('{param:launch|0}') = '1');
+  Result := WizardSilent;
 end;
 
 function MapLangToBcp47(LangName: string): string;

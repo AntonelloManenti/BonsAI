@@ -16,12 +16,31 @@ import tempfile
 import threading
 import time
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
 import httpx
 
+from bonsai.identity import get_user_data_dir, load_app_identity
 from bonsai.settings import SETTINGS_PATH, load_settings, set_skipped_version
+
+
+def get_update_log_path() -> Path:
+    return get_user_data_dir() / "update.log"
+
+
+def _log_update(message: str) -> None:
+    """Append a timestamped diagnostic line to user data update.log (best effort)."""
+    try:
+        log_path = get_update_log_path()
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        ts = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with log_path.open("a", encoding="utf-8") as fh:
+            fh.write(f"[{ts}] {message}\n")
+            fh.flush()
+    except OSError:
+        pass
 
 GITHUB_REPO = "AntonelloManenti/BonsAI"
 GITHUB_RELEASES_API = f"https://api.github.com/repos/{GITHUB_REPO}/releases"
@@ -446,40 +465,179 @@ class UpdateManager:
             raise OSError("Downloaded installer file is missing or empty.")
         return target_path
 
+    def _build_windows_update_cmd(self, installer_path: Path, pid: int) -> Path:
+        """Create a minimal detached .cmd helper that waits for PID exit and runs Inno Setup."""
+        log_path = get_update_log_path()
+        cmd_path = installer_path.parent / "run_bonsai_update.cmd"
+        lines = [
+            "@echo off",
+            "setlocal",
+            f'set "LOG={log_path}"',
+            f'set "INST={installer_path}"',
+            f'set "OLDPID={pid}"',
+            'echo [%DATE% %TIME%] Helper started, waiting for PID %OLDPID% >> "%LOG%"',
+            ":waitloop",
+            'tasklist /FI "PID eq %OLDPID%" 2>nul | find /I "%OLDPID%" >nul',
+            "if not errorlevel 1 (",
+            "  timeout /t 1 /nobreak >nul",
+            "  goto waitloop",
+            ")",
+            'echo [%DATE% %TIME%] Old PID exited, launching "%INST%" >> "%LOG%"',
+            '"%INST%" /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /launch=1',
+            'set "RC=%ERRORLEVEL%"',
+            'echo [%DATE% %TIME%] Installer exited with code %RC% >> "%LOG%"',
+            'del /f /q "%INST%" >nul 2>&1',
+            'del /f /q "%~f0" >nul 2>&1',
+        ]
+        cmd_path.write_text("\r\n".join(lines) + "\r\n", encoding="utf-8")
+        return cmd_path
+
+    def _spawn_detached_windows(self, args: list[str], cwd: Path) -> None:
+        base_flags = 0
+        for flag_name in ("DETACHED_PROCESS", "CREATE_NEW_PROCESS_GROUP"):
+            base_flags |= int(getattr(subprocess, flag_name, 0))
+        breakaway = int(getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0))
+        try:
+            subprocess.Popen(
+                args,
+                cwd=str(cwd),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                close_fds=True,
+                creationflags=base_flags | breakaway,
+            )
+        except OSError as exc:
+            _log_update(f"CREATE_BREAKAWAY_FROM_JOB denied ({exc}); retrying without breakaway flag.")
+            subprocess.Popen(
+                args,
+                cwd=str(cwd),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                close_fds=True,
+                creationflags=base_flags,
+            )
+
     def _launch_installer_and_exit(
         self,
         installer_path: Path,
         on_exit: Callable[[], None] | None = None,
     ) -> None:
-        if sys.platform != "win32":
-            raise RuntimeError("Automatic installer launch is only supported on Windows.")
+        ident = load_app_identity()
+        app_name = str(ident.get("app_name") or "BonsAI")
+        pid = os.getpid()
+        _log_update(f"Preparing detached update helper for {app_name} (platform={sys.platform}, pid={pid}, asset={installer_path.name})")
 
-        args = [
-            str(installer_path),
-            "/SILENT",
-            "/CLOSEAPPLICATIONS",
-            "/RESTARTAPPLICATIONS",
-        ]
-        creationflags = 0
-        for flag_name in ("DETACHED_PROCESS", "CREATE_NEW_PROCESS_GROUP"):
-            creationflags |= int(getattr(subprocess, flag_name, 0))
+        if sys.platform == "win32":
+            cmd_path = self._build_windows_update_cmd(installer_path, pid)
+            self._spawn_detached_windows(["cmd.exe", "/c", str(cmd_path)], cwd=installer_path.parent)
+            _log_update(f"Spawned Windows update helper: {cmd_path}")
+        elif sys.platform == "darwin":
+            self._launch_macos_updater(installer_path, app_name, pid)
+        else:
+            self._launch_linux_updater(installer_path, app_name, pid)
 
-        subprocess.Popen(
-            args,
-            cwd=str(installer_path.parent),
-            close_fds=True,
-            creationflags=creationflags,
-        )
-
-        # Give the HTTP response a brief moment to flush before closing BonsAI
+        # Give the HTTP response a brief moment to flush before exiting cleanly
         def _delayed_exit() -> None:
             time.sleep(0.8)
+            _log_update("Exiting old BonsAI process so updater can install and relaunch.")
             if on_exit is not None:
                 on_exit()
             else:
                 os._exit(0)
 
         threading.Thread(target=_delayed_exit, name="bonsai-update-exit", daemon=True).start()
+
+    def _launch_macos_updater(self, dmg_path: Path, app_name: str, pid: int) -> None:
+        """Spawn a detached shell script on macOS to mount DMG, replace .app, and relaunch."""
+        log_path = get_update_log_path()
+        app_bundle = f"{app_name}.app"
+        target_app = Path("/Applications") / app_bundle
+        if getattr(sys, "frozen", False):
+            exe_parent = Path(sys.executable).resolve()
+            for p in exe_parent.parents:
+                if p.name.endswith(".app"):
+                    target_app = p
+                    break
+
+        script_path = dmg_path.parent / "run_bonsai_update_macos.sh"
+        script = f"""#!/bin/sh
+LOG="{log_path}"
+DMG="{dmg_path}"
+TARGET_APP="{target_app}"
+APP_BUNDLE="{app_bundle}"
+OLDPID="{pid}"
+echo "[$(date -u +%FT%TZ)] macOS helper started, waiting for PID $OLDPID" >> "$LOG"
+while kill -0 "$OLDPID" 2>/dev/null; do
+  sleep 0.3
+done
+MNT="$(mktemp -d /tmp/bonsai-mnt.XXXXXX)"
+if hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$DMG" >> "$LOG" 2>&1; then
+  if [ -d "$MNT/$APP_BUNDLE" ]; then
+    rm -rf "$TARGET_APP"
+    cp -R "$MNT/$APP_BUNDLE" "$TARGET_APP" >> "$LOG" 2>&1
+    xattr -cr "$TARGET_APP" >> "$LOG" 2>&1 || true
+  fi
+  hdiutil detach "$MNT" -quiet >> "$LOG" 2>&1 || true
+fi
+rmdir "$MNT" 2>/dev/null || true
+echo "[$(date -u +%FT%TZ)] Relaunching $TARGET_APP" >> "$LOG"
+open -n "$TARGET_APP" >> "$LOG" 2>&1 || true
+rm -f "$DMG" "$0"
+"""
+        script_path.write_text(script, encoding="utf-8")
+        try:
+            script_path.chmod(0o755)
+        except OSError:
+            pass
+        subprocess.Popen(
+            ["nohup", "sh", str(script_path)],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            close_fds=True,
+            start_new_session=True,
+        )
+        _log_update(f"Spawned macOS update helper: {script_path} -> {target_app}")
+
+    def _launch_linux_updater(self, tar_path: Path, app_name: str, pid: int) -> None:
+        """Spawn a detached shell script on Linux to extract tar.gz, chmod +x, and relaunch."""
+        log_path = get_update_log_path()
+        install_root = Path(sys.executable).resolve().parent.parent if getattr(sys, "frozen", False) else Path.home() / ".local" / "share" / app_name
+        bin_path = install_root / app_name / app_name
+        script_path = tar_path.parent / "run_bonsai_update_linux.sh"
+        script = f"""#!/bin/sh
+LOG="{log_path}"
+ARCHIVE="{tar_path}"
+INSTALL_ROOT="{install_root}"
+BIN_PATH="{bin_path}"
+OLDPID="{pid}"
+echo "[$(date -u +%FT%TZ)] Linux helper started, waiting for PID $OLDPID" >> "$LOG"
+while kill -0 "$OLDPID" 2>/dev/null; do
+  sleep 0.3
+done
+mkdir -p "$INSTALL_ROOT"
+tar -xzf "$ARCHIVE" -C "$INSTALL_ROOT" >> "$LOG" 2>&1 || true
+chmod +x "$BIN_PATH" >> "$LOG" 2>&1 || true
+echo "[$(date -u +%FT%TZ)] Relaunching $BIN_PATH" >> "$LOG"
+nohup "$BIN_PATH" >/dev/null 2>&1 &
+rm -f "$ARCHIVE" "$0"
+"""
+        script_path.write_text(script, encoding="utf-8")
+        try:
+            script_path.chmod(0o755)
+        except OSError:
+            pass
+        subprocess.Popen(
+            ["nohup", "sh", str(script_path)],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            close_fds=True,
+            start_new_session=True,
+        )
+        _log_update(f"Spawned Linux update helper: {script_path} -> {bin_path}")
 
     def _open_downloaded_asset(self, target_path: Path) -> str:
         """Open the downloaded .dmg on macOS or containing Downloads folder on Linux."""
@@ -550,6 +708,30 @@ class UpdateManager:
         def _worker() -> None:
             try:
                 if sys.platform == "win32" and safe_name.lower().endswith(".exe"):
+                    tmp_dir = Path(tempfile.mkdtemp(prefix="bonsai-update-"))
+                    target_path = tmp_dir / safe_name
+                    self._download_file(url, target_path)
+                    self._set_state(
+                        status="ready",
+                        progress=100,
+                        message="Download completato. BonsAI si riavvierà per completare l'aggiornamento.",
+                        error="",
+                        fallback_required=False,
+                    )
+                    self._launch_installer_and_exit(target_path, on_exit=on_exit)
+                elif sys.platform == "darwin" and safe_name.lower().endswith(".dmg") and getattr(sys, "frozen", False):
+                    tmp_dir = Path(tempfile.mkdtemp(prefix="bonsai-update-"))
+                    target_path = tmp_dir / safe_name
+                    self._download_file(url, target_path)
+                    self._set_state(
+                        status="ready",
+                        progress=100,
+                        message="Download completato. BonsAI si riavvierà per completare l'aggiornamento.",
+                        error="",
+                        fallback_required=False,
+                    )
+                    self._launch_installer_and_exit(target_path, on_exit=on_exit)
+                elif sys.platform.startswith("linux") and safe_name.lower().endswith(".tar.gz") and getattr(sys, "frozen", False):
                     tmp_dir = Path(tempfile.mkdtemp(prefix="bonsai-update-"))
                     target_path = tmp_dir / safe_name
                     self._download_file(url, target_path)
