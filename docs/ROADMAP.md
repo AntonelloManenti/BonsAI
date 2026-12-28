@@ -261,3 +261,10 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Updated `ui/sections/my_pc/my_pc.js` and `ui/shell.css` (tokens only) to show the **low free RAM alert banner**, visible **Hardware per l'AI** card (`GPU` dedicated yes/no + integrated note, `CPU` exact model/core/thread/arch + `AVX2/NEON` badge, RAM bar, Disk bar), honest strengths/limits, compact local AI environment + `Gestisci modelli` CTA, and collapsed `Dettagli tecnici`.
   - Expanded `test_build_pc_summary_tiers_and_warnings` in `tests/test_detection.py` for all 4 hardware profiles.
 - **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).
+
+### 2026-12-28 — Session 29 (Remove Duplicated `Dettagli tecnici` Panel from `Il mio PC` on `dev`)
+- **Changes made:**
+  - Removed the entire `Dettagli tecnici` accordion and all disk/executable paths from `ui/sections/my_pc/my_pc.js`.
+  - Integrated the only missing non-path details directly into **`Hardware per l'AI`** (`bonsai/detection/detector.py` + `my_pc.js` + `shell.css`): integrated GPU VRAM (`VRAM condivisa`), full CPU instructions list (`AVX2, ... presenti — velocizzano i modelli su CPU`), and a subtle `Sistema operativo` footer line.
+  - Updated `tests/test_home_ui.py` to verify zero `Dettagli tecnici` / `detected_paths` inside `my_pc.js`.
+- **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).

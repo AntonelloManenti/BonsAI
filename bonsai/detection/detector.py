@@ -519,25 +519,31 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
     raw_instr = [str(i).upper() for i in (cpu.get("instructions") or [])]
     has_avx2 = any("AVX2" in i for i in raw_instr)
     has_neon = any("NEON" in i for i in raw_instr)
-    accel_label = (
-        "AVX2 presente (velocizza i modelli su CPU)"
-        if has_avx2
-        else (
-            "NEON presente (velocizza i modelli su CPU)"
-            if has_neon
-            else "AVX2/NEON assente (esecuzione CPU più lenta)"
-        )
-    )
+    instr_str = ", ".join(raw_instr)
+    if has_avx2 or has_neon:
+        accel_label = f"{instr_str} presenti — velocizzano i modelli su CPU"
+    elif instr_str:
+        accel_label = f"{instr_str} (AVX2/NEON assente — esecuzione CPU più lenta)"
+    else:
+        accel_label = "AVX2/NEON assente (esecuzione CPU più lenta)"
+
+    os_label = str(profile_dict.get("os_label") or "").strip()
+    os_platform = str(profile_dict.get("os_platform") or "").strip()
+    if os_label and os_platform and os_platform not in os_label:
+        os_summary = f"{os_label} ({os_platform})"
+    else:
+        os_summary = os_label or os_platform or "—"
 
     cpu_summary = f"{cpu_name} ({cpu_cores} core / {cpu_threads} thread, {cpu_arch})" if (cpu_cores and cpu_threads) else cpu_name
     if dedicated_gpu:
         gpu_status_label = "Sì — GPU dedicata rilevata"
         gpu_summary = f"{gpu_name} ({vram_gb:.1f} GB VRAM dedicata)"
-        gpu_note = "La GPU dedicata accelera notevolmente i modelli locali compatibili."
+        gpu_note = f"{gpu_name} ({vram_gb:.1f} GB VRAM dedicata): accelera notevolmente i modelli locali compatibili."
     elif gpu_detected and gpu_name:
         gpu_status_label = "No — nessuna GPU dedicata"
-        gpu_summary = gpu_name
-        gpu_note = f"{gpu_name} integrata: condivide la RAM di sistema, i modelli girano soprattutto su CPU."
+        vram_part = f" ({vram_gb:.1f} GB VRAM condivisa)" if vram_gb > 0 else ""
+        gpu_summary = f"{gpu_name}{vram_part}"
+        gpu_note = f"{gpu_name} integrata{vram_part}: i modelli girano soprattutto su CPU."
     else:
         gpu_status_label = "No — nessuna GPU dedicata"
         gpu_summary = "Sola CPU"
@@ -676,6 +682,7 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
         "gpu_note": gpu_note,
         "cpu_summary": cpu_summary,
         "cpu_accel_label": accel_label,
+        "os_summary": os_summary,
         "has_avx2_or_neon": has_avx2 or has_neon,
         "ram_status": ram_status,
         "disk_status": disk_status,

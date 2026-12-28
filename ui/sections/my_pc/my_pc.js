@@ -213,6 +213,12 @@
       )
     );
     resCard.appendChild(meters);
+    if (summary.os_summary) {
+      const osLine = el('p', 'mypc-os-line');
+      osLine.appendChild(el('span', 'mypc-os-line__label', 'Sistema operativo: '));
+      osLine.appendChild(el('span', '', summary.os_summary));
+      resCard.appendChild(osLine);
+    }
     page.appendChild(resCard);
 
     // ---------- 3. Side-by-Side: "What it can do" vs "Limits" ----------
@@ -333,43 +339,6 @@
 
     envSec.appendChild(envList);
     page.appendChild(envSec);
-
-    // ---------- 5. Collapsed Panel: Technical details ----------
-    const techDetails = el('details', 'mypc-details');
-    techDetails.appendChild(el('summary', 'mypc-details__summary', 'Dettagli tecnici'));
-    const techBody = el('div', 'mypc-details__body');
-    const table = el('table', 'mypc-tech-table');
-    const tbody = el('tbody');
-    const gpuText = gpu.detected
-      ? `${gpu.name}${gpu.vram_gb ? ` (${Number(gpu.vram_gb).toFixed(1)} GB VRAM)` : ''}`
-      : 'Sola CPU (nessuna GPU dedicata rilevata)';
-    const instr = Array.isArray(cpu.instructions) && cpu.instructions.length > 0
-      ? cpu.instructions.join(', ')
-      : '—';
-    const techRows = [
-      ['Sistema operativo', hw.os_label || hw.os_platform || '—'],
-      ['Processore', cpu.name || '—'],
-      ['Core / Thread', `${cpu.physical_cores || '?'} core / ${cpu.logical_threads || '?'} thread`],
-      ['Architettura', cpu.architecture || '—'],
-      ['Istruzioni CPU', instr],
-      ['Scheda grafica', gpuText],
-      ['Percorso disco', disk.path || '—'],
-    ];
-    detectedRuntimes.concat(detectedHarnesses).forEach((d) => {
-      if (Array.isArray(d.detected_paths) && d.detected_paths.length > 0) {
-        techRows.push([`Percorso ${d.name}`, d.detected_paths[0]]);
-      }
-    });
-    techRows.forEach(([k, v]) => {
-      const tr = el('tr');
-      tr.appendChild(el('th', '', k));
-      tr.appendChild(el('td', 'mypc-tech-code', v));
-      tbody.appendChild(tr);
-    });
-    table.appendChild(tbody);
-    techBody.appendChild(table);
-    techDetails.appendChild(techBody);
-    page.appendChild(techDetails);
 
     container.appendChild(page);
   }
