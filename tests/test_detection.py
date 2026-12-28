@@ -97,11 +97,11 @@ class DetectionRegistryTests(unittest.TestCase):
             ignored.parent.mkdir(parents=True)
             ignored.write_bytes(b"0" * (2 * 1024 * 1024))
 
-            # Ignored browser/system folder & generic .bin noise
+            # Ignored browser/system folder & generic .bin noise (including runneradmin-style paths)
             browser = root / "CCleaner Browser" / "User Data" / "OnDeviceHeadSuggestModel" / "suggest.bin"
             browser.parent.mkdir(parents=True)
             browser.write_bytes(b"0" * (2 * 1024 * 1024))
-            generic_bin = root / "misc" / "firmware_dump.bin"
+            generic_bin = root / "runneradmin" / "misc" / "firmware_dump.bin"
             generic_bin.parent.mkdir(parents=True)
             generic_bin.write_bytes(b"0" * (2 * 1024 * 1024))
 

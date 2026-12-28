@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.12-beta.4] — 2026-12-28 *(Beta)*
+### Fixed
+- **Windows CI scanner false positive (`bonsai/detection/detector.py`):** replaced full-path substring matching for `.bin` model hints with word-boundary regex matching against filename and immediate parent folder only, preventing paths like `runneradmin` from matching `"ner"`.
+
 ## [0.2.12-beta.3] — 2026-12-28 *(Beta)*
 ### Added
 - **Hybrid 74-entry runtime & harness registry (`bonsai/detection/`):** declarative registry covering 37 external inference engines and 37 agent harnesses, plus strict zero-false-positive detection and offline disk model discovery.

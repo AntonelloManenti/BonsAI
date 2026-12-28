@@ -17,6 +17,7 @@ from __future__ import annotations
 import contextlib
 import importlib.metadata
 import os
+import re
 import shutil
 import sqlite3
 import sys
@@ -100,20 +101,9 @@ _SKIP_PATH_SUBSTRINGS: tuple[str, ...] = (
     "microsoft/gamedvr",
 )
 
-_BIN_MODEL_HINTS: tuple[str, ...] = (
-    "model",
-    "pytorch",
-    "weight",
-    "ggml",
-    "embed",
-    "adapter",
-    "lora",
-    "whisper",
-    "paddle",
-    "ocr",
-    "pii",
-    "ner",
-    "rerank",
+_BIN_MODEL_HINT_RE = re.compile(
+    r"(?<![a-z0-9])(model|pytorch|weights?|ggml|embed(?:ding|dings)?|adapter|lora|whisper|paddle|ocr|pii|ner|rerank(?:er)?)(?![a-z0-9])",
+    re.IGNORECASE,
 )
 
 _IGNORE_BINARY_HINTS: tuple[str, ...] = (
@@ -349,9 +339,10 @@ def _is_likely_model_file(path: Path) -> bool:
     ext = path.suffix.lower()
     if ext != ".bin":
         return True
-    name_low = path.name.lower()
-    parent_low = str(path.parent).replace("\\", "/").lower()
-    return any(hint in name_low or hint in parent_low for hint in _BIN_MODEL_HINTS)
+    # Match word-bounded AI hints against filename and immediate parent folder only
+    # (never full path, so usernames like "runneradmin" never match "ner").
+    candidate_text = f"{path.name} {path.parent.name}"
+    return bool(_BIN_MODEL_HINT_RE.search(candidate_text))
 
 
 def _scan_generic_model_dir(
