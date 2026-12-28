@@ -260,6 +260,8 @@ class SemVerAndChannelTests(unittest.TestCase):
                 return_value=Path(tmp) / "BonsAI-Beta" / "inno_update.log",
             ),
         ):
+            expected_log = Path(tmp) / "BonsAI-Beta" / "update.log"
+            expected_inno_log = Path(tmp) / "BonsAI-Beta" / "inno_update.log"
             inst = Path(tmp) / "BonsAI-Beta-Setup.exe"
             inst.write_bytes(b"fake-beta-installer")
             install_dir = Path(tmp) / "Programs" / "BonsAI Beta"
@@ -280,8 +282,8 @@ class SemVerAndChannelTests(unittest.TestCase):
             self.assertIn('if /i "%%~A"=="%OLDPID%"', text)
             self.assertIn("ping -n 2 127.0.0.1", text)
             self.assertIn('start /wait "" "%INST%" /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /LOG="%INNO_LOG%"', text)
-            self.assertIn(r"BonsAI-Beta\update.log", text)
-            self.assertIn(r"BonsAI-Beta\inno_update.log", text)
+            self.assertIn(f'set "LOG={expected_log}"', text)
+            self.assertIn(f'set "INNO_LOG={expected_inno_log}"', text)
             self.assertIn('set "APP_EXE_NAME=BonsAI Beta.exe"', text)
             self.assertIn('start "" "%APP_EXE%"', text)
             self.assertIn('Installer exit code: %RC%', text)
