@@ -33,6 +33,7 @@ from bonsai.detection.catalog_manager import (
     start_catalog_install,
     sync_catalog_v2,
 )
+from bonsai.detection.home_router import get_home_status, run_home_request
 from bonsai.hardware import get_hardware_profile, get_status_snapshot
 from bonsai.i18n_manager import download_language, list_languages, load_language_dict
 from bonsai.identity import load_app_identity
@@ -137,6 +138,14 @@ class HomeActivityClickRequest(BaseModel):
     activity_id: str
 
 
+class HomeRunRequest(BaseModel):
+    prompt: str = ""
+    activity_id: str | None = None
+    extra_text: str = ""
+    target_language: str = ""
+    history: list[dict[str, str]] = []
+
+
 class MyModelsOpenFolderRequest(BaseModel):
     path: str
 
@@ -221,6 +230,24 @@ def api_home_activity_stats() -> JSONResponse:
 @app.post("/api/home/activity-click")
 def api_home_activity_click(payload: HomeActivityClickRequest) -> JSONResponse:
     return JSONResponse(record_home_activity_click(payload.activity_id))
+
+
+@app.get("/api/home/status")
+def api_home_status(activity_id: str = Query("")) -> JSONResponse:
+    return JSONResponse(get_home_status(activity_id=activity_id or None))
+
+
+@app.post("/api/home/run")
+def api_home_run(payload: HomeRunRequest) -> JSONResponse:
+    return JSONResponse(
+        run_home_request(
+            prompt=payload.prompt,
+            activity_id=payload.activity_id,
+            extra_text=payload.extra_text,
+            target_language=payload.target_language,
+            history=payload.history,
+        )
+    )
 
 
 @app.get("/api/inventory")

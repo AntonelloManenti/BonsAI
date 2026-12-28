@@ -79,12 +79,12 @@ class HomeAndChannelTests(unittest.TestCase):
 
         self.assertIn("Ciao! Cosa facciamo oggi?", home_js)
         self.assertNotIn("con l'AI", home_js)
-        self.assertNotIn("→", home_js)
-        self.assertIn(
-            "Questa funzione è attualmente in sviluppo. Presto BonsAI analizzerà la tua richiesta e ti porterà automaticamente allo strumento giusto.",
-            home_js,
-        )
-        self.assertIn("Questa attività è bloccata perché attualmente in sviluppo.", home_js)
+        self.assertNotIn("→", home_js.replace("←", ""))
+        self.assertIn("Sto preparando il modello…", home_js)
+        self.assertIn("Ferma / Scarica dalla RAM", home_js)
+        self.assertIn("Apri Catalogo", home_js)
+        self.assertIn("Riprova", home_js)
+        self.assertNotIn("attualmente in sviluppo", home_js)
 
         for label in (
             "Riassumi PDF o contratti",

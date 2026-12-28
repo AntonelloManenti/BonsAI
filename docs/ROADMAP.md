@@ -292,3 +292,11 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Unlocked and built `ui/sections/catalog/catalog.js` + `.catalog-*` styles in `ui/shell.css` (tokens only, zero chat/prompt/`Usa` button); bumped `?v=3` in `index.html` to prevent stale browser caching. `Home` actions remain locked.
   - Added `tests/test_catalog_v2.py` and updated `tests/test_home_ui.py`, `PROJECT_MAP.md`, and `docs/ROADMAP.md`.
 - **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).
+
+### 2026-12-28 — Session 33 (Unlock Operational `Home` Hub — All 4 Modules Live on `dev`)
+- **Changes made:**
+  - Created `bonsai/detection/home_router.py` (deterministic best-model selection per task, transparent Ollama auto-start + polling, low-RAM hint, zero-stacktrace friendly errors, and `needs_catalog` fallback).
+  - Exposed `GET /api/home/status` and `POST /api/home/run` in `bonsai/server.py` and bundled `bonsai.detection.home_router` in `bonsai.spec`.
+  - Unlocked all 14 activity cards and the free-text prompt bar in `ui/sections/home/home.js` with a clean zero-noise operational workspace (task-specific language/text area, model label, **`Ferma / Scarica dalla RAM`**, calm low-RAM notice, **`Apri Catalogo`** empty state, **`Riprova`** on error). Styled via `theme/tokens.css` only in `ui/shell.css`; bumped `?v=4` in `index.html`.
+  - Added `tests/test_home_router.py` and updated `tests/test_home_ui.py`, `PROJECT_MAP.md`, and `docs/ROADMAP.md`.
+- **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).
