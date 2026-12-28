@@ -9,10 +9,8 @@
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-D64033)
 
 <p align="center">
-  <img src="assets/brand/bonsai-readme-hero.png" alt="BonsAI — Small Models, Local Power" width="320" />
+  <img src="assets/brand/bonsai-readme-hero.jpeg" alt="BonsAI — Small Models, Local Power" width="100%" />
 </p>
-
-A simple, lightweight desktop app that lets anyone discover, manage, and use open-source AI models directly on their own computer — privately, offline, and with no paid cloud subscriptions.
 
 ## Preview Board
 <p align="center">

@@ -51,12 +51,12 @@ All visual properties are centralized in [`theme/tokens.css`](../theme/tokens.cs
 
 ## 3. Brand Asset Protection & Logo Usage Rules (`assets/brand/`)
 
-1. **`bonsai-readme-hero.png`** — Official full-color hero bonsai illustration (`Bons / SMALL MODELS`, `AI / LOCAL POWER`). Displayed centered below the badges in `README.md` and `README_ITA.md`.
+1. **`bonsai-readme-hero.jpeg`** — Official full-color README hero banner (`Readme_03.jpeg`, featuring the bonsai illustration, intro copy, and key feature highlights). Displayed centered at full width (`width="100%"`) immediately below the badges in `README.md` and `README_ITA.md` with no duplicate text underneath.
 2. **`bonsai-site-logo.png`** — Official monochrome circular site/app logo (`SMALL MODELS • LOCAL POWER`) with transparent background. Rendered via CSS `mask-image` in the app header, hero, and Brand Kit Check tile.
 3. **`bai-monogram.svg` / `bonsai-mark.svg` / `bonsai-seal.svg`** — Secondary/legacy SVG brand marks.
 
 **Permanent Protection Rule (non-negotiable):**
-- The 3 official brand images — **(1)** `assets/brand/bonsai-readme-hero.png`, **(2)** `assets/brand/bonsai-site-logo.png`, and **(3)** `docs/reference/preview-board.png` / existing brand reference board — must **NEVER** be modified, redrawn, overwritten, or replaced unless explicitly requested by the user.
+- The 3 official brand images — **(1)** `assets/brand/bonsai-readme-hero.jpeg`, **(2)** `assets/brand/bonsai-site-logo.png`, and **(3)** `docs/reference/preview-board.png` / existing brand reference board — must **NEVER** be modified, redrawn, overwritten, or regenerated automatically unless explicitly requested by the user.
 - **Protected Preview Board assets:** `docs/reference/preview-home.jpeg` and `docs/reference/preview-my-pc.jpeg` are **protected Preview Board assets**: they must **NEVER** be modified, regenerated, or overwritten during future automated README updates (only replaced manually by the user).
 
 **Automatic Palette Adaptation (`bonsai-site-logo.png` only):**

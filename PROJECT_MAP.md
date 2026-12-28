@@ -104,7 +104,7 @@ BonsAI/
     │   ├── bai-monogram.svg     # Pure typographic BAI monogram (#142E1F)
     │   ├── bonsai-mark.svg      # Bonsai silhouette with veined foliage and pot (#142E1F)
     │   ├── bonsai-seal.svg      # Circular seal BAI • LOCAL AI • SMALL MODELS (legacy)
-    │   ├── bonsai-readme-hero.png # Protected README hero illustration (full color)
+    │   ├── bonsai-readme-hero.jpeg # Protected README hero banner (Readme_03.jpeg)
     │   ├── bonsai-site-logo.png   # Protected monochrome site/app logo (CSS-mask adaptive)
     │   ├── bonsai-icon-1024.png # Official app icon (transparent 1024×1024 PNG)
     │   ├── bonsai-icon-512.png  # Official app icon (transparent 512×512 PNG, Linux/favicon)

@@ -323,3 +323,10 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Updated only the `## Preview Board` section in `README.md` and `README_ITA.md` to display both images side-by-side (`width="49%"`), leaving all other 6 sections, badges, hero logo, and download links unchanged.
   - Added the permanent protection rule for `docs/reference/preview-home.jpeg` and `docs/reference/preview-my-pc.jpeg` in `AGENTS.md` and `docs/DESIGN.md`; updated `PROJECT_MAP.md` (119 lines).
 - **Next step:** Commit and push changes to `origin/dev`.
+
+### 2026-12-28 — Session 35 (README Hero Banner Replacement with `Readme_03.jpeg` on `dev`)
+- **Changes made:**
+  - Saved untouched user-supplied `Readme_03.jpeg` as `assets/brand/bonsai-readme-hero.jpeg` (verified byte-for-byte via SHA256) and removed the superseded `assets/brand/bonsai-readme-hero.png`.
+  - Updated `README.md` and `README_ITA.md` to display `assets/brand/bonsai-readme-hero.jpeg` centered at `width="100%"` below the badges and removed the duplicate intro paragraph before `## Preview Board`, leaving `## Preview Board`, preview images, and all other sections untouched.
+  - Confirmed permanent protection of `assets/brand/bonsai-readme-hero.jpeg` in `AGENTS.md` and `docs/DESIGN.md`; updated `PROJECT_MAP.md` (119 lines).
+- **Next step:** Commit and push changes to `origin/dev`.
