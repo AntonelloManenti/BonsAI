@@ -78,5 +78,11 @@ Mantieni rigorosamente separati:
 - **Modifiche chirurgiche:** usa patch/diff mirati evitando di riscrivere file interi se bastano poche righe.
 - **Output sintetico:** riporta solo il riepilogo essenziale (file modificati, cosa è cambiato, eventuali errori), senza stampare interi file o log verbosi se non richiesti.
 
+### Regola operativa: Test rapidi, isolati e dentro `.venv`
+- **Ambiente corretto obbligatorio:** esegui i test Python **sempre** dentro il virtual environment del progetto (`.venv\Scripts\python.exe` su Windows, `.venv/bin/python` su macOS/Linux), mai col Python globale di sistema.
+- **Test mirati ed esecuzione sincrona:** lancia solo i file di test pertinenti al modulo modificato (evitando suite globali inutili) e preferisci esecuzione sincrona con output immediato invece di task in background.
+- **Unit test puri e istantanei (< 1s):** gli unit test **non devono mai** fare chiamate HTTP/rete reali (es. Ollama/LM Studio/GitHub), scansioni reali del disco, interrogazioni PowerShell/OS lente o scrivere su DB SQLite di produzione. Mocka sempre I/O, rete, hardware (`psutil`/report) e usa SQLite in memoria (`:memory:`) o directory temporanee isolate (`tempfile`).
+- **Separazione integrazione:** eventuali verifiche reali sul PC (rete/motori/disco) vanno eseguite solo come test di integrazione separati o su esplicita richiesta dell'utente.
+
 ## Trigger "Stato progetto / Ripresa"
 Se l'utente chiede a che punto siamo, cosa manca o come riprendere, rispondi in **sola lettura** basandoti su `docs/ROADMAP.md`, `PROJECT_MAP.md` e `git status`, senza modificare alcun file.
