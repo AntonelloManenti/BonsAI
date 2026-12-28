@@ -92,8 +92,10 @@ def _resolve_app_icon() -> str | None:
 
 
 def _run_desktop(port: int | None = None) -> int:
+    import os
     import webview
     from bonsai.identity import load_app_identity
+    from bonsai.updater import updater
 
     ident = load_app_identity()
     backend = LocalBackend(port=port)
@@ -114,10 +116,22 @@ def _run_desktop(port: int | None = None) -> int:
         # Cleanly stop the local server when the native window closes
         window.events.closed += backend.stop
 
+        def _graceful_updater_exit() -> None:
+            backend.stop()
+            try:
+                window.destroy()
+            except Exception:
+                pass
+            time.sleep(0.2)
+            os._exit(0)
+
+        updater.set_shutdown_callback(_graceful_updater_exit)
+
         # Prefer WebView2 on Windows and WKWebView on macOS when available
         gui = "edgechromium" if sys.platform == "win32" else ("cocoa" if sys.platform == "darwin" else None)
         webview.start(gui=gui, debug=False, icon=_resolve_app_icon())
     finally:
+        updater.set_shutdown_callback(None)
         backend.stop()
     return 0
 

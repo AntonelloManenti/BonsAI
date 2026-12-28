@@ -396,3 +396,11 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Updated canonical README rules in `AGENTS.md` and `docs/skills/release_protocol.md`: vertical stacked `Preview Board` (`width="100%"`, never side-by-side), zero descriptive text under `Stable Release`, and fixed immutable `Beta Release` copy without `(make_latest: false)` or `Terracotta Clay` (CI `make_latest: false` remains unchanged).
   - Applied updates to `README.md` and `README_ITA.md` on both `dev` (Beta) and `main` (Stable), keeping all protected brand/preview images untouched and updating `main`'s Beta link to `v0.2.12-beta.9`.
 - **Next step:** Continue development on `dev`.
+
+### 2026-12-28 — Session 45 (Urgent Beta-Only Updater Hardening & Windows Relaunch `v0.2.12-beta.10` on `dev`)
+- **Changes made:**
+  - Hardened `bonsai/updater.py` for strict Beta channel isolation: enforced `/releases` endpoint only (rejects `/releases/latest`), required both `prerelease == True` and `"-beta"` in `tag_name`, blocked any fallback to `BonsAI-Setup.exe` or `html_url`, and blocked non-Beta asset downloads pre-flight.
+  - Fixed Windows detached auto-updater (`bonsai/updater.py`, `app.py`, `installer/bonsai.iss`): validated downloaded `.exe` (exists, size `> 0`, ends with `.exe`, contains `Beta`), wrote `%TEMP%\bonsai_beta_update_<pid>.cmd` with exact PID wait (max 18s), synchronous `start /wait "" ... /LOG="%LOCALAPPDATA%\BonsAI-Beta\inno_update.log"`, `%ERRORLEVEL%` logging to `%LOCALAPPDATA%\BonsAI-Beta\update.log`, explicit relaunch of `"<install_dir>\BonsAI Beta.exe"` if not already running, and self-deletion; spawned with `DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW` and `DEVNULL` streams; wired clean `pywebview` + `127.0.0.1` server shutdown hook after valid PID return.
+  - Added mocked unit tests in `tests/test_updater.py` (14/14 passing in `.venv`).
+  - Bumped beta version to `0.2.12-beta.10` in `version.json`, `bonsai/__init__.py`, and `installer/bonsai.iss`; updated `CHANGELOG.md`, `README.md`, `README_ITA.md`, and `docs/ROADMAP.md` (protected images and `main` untouched).
+- **Next step:** Commit on `dev`, push `origin dev`, and push annotated tag `v0.2.12-beta.10` (`prerelease: true`, `make_latest: false`).

@@ -142,37 +142,173 @@ class SemVerAndChannelTests(unittest.TestCase):
             self.assertEqual(resp.status_code, 200)
             self.assertFalse(resp.json()["update_available"])
 
+    def test_beta_channel_ignores_stable_and_mismatched_prereleases(self) -> None:
+        releases = [
+            # Higher version stable release must ALWAYS be ignored on beta channel
+            {
+                "tag_name": "v0.2.17",
+                "prerelease": False,
+                "body": "Newer stable",
+                "assets": [{"name": "BonsAI-Setup.exe", "browser_download_url": "https://example.com/s17.exe"}],
+            },
+            # prerelease=True WITHOUT -beta in tag must be ignored
+            {
+                "tag_name": "v0.2.18-rc.1",
+                "prerelease": True,
+                "body": "Non-beta prerelease",
+                "assets": [{"name": "BonsAI-Setup.exe", "browser_download_url": "https://example.com/rc1.exe"}],
+            },
+            # -beta in tag WITH prerelease=False must be ignored
+            {
+                "tag_name": "v0.2.12-beta.11",
+                "prerelease": False,
+                "body": "Non-prerelease beta tag",
+                "assets": [{"name": "BonsAI-Beta-Setup.exe", "browser_download_url": "https://example.com/bad.exe"}],
+            },
+            # Valid beta prerelease
+            {
+                "tag_name": "v0.2.12-beta.10",
+                "prerelease": True,
+                "body": "Valid beta 10",
+                "assets": [{"name": "BonsAI-Beta-Setup.exe", "browser_download_url": "https://example.com/b10.exe"}],
+            },
+        ]
+        res = select_latest_release(releases, current_version="0.2.12-beta.9", channel="beta", platform="win32")
+        self.assertTrue(res["update_available"])
+        self.assertEqual(res["latest_version"], "0.2.12-beta.10")
+        self.assertEqual(res["tag_name"], "v0.2.12-beta.10")
+        self.assertEqual(res["asset_name"], "BonsAI-Beta-Setup.exe")
+        self.assertEqual(res["download_url"], "https://example.com/b10.exe")
+
+        # When only a higher stable release exists, beta stays idle
+        res_only_stable = select_latest_release(
+            [releases[0]],
+            current_version="0.2.12-beta.10",
+            channel="beta",
+            platform="win32",
+        )
+        self.assertFalse(res_only_stable["update_available"])
+        self.assertEqual(res_only_stable["asset_name"], "")
+        self.assertEqual(res_only_stable["download_url"], "")
+
+    def test_beta_channel_never_falls_back_to_stable_asset(self) -> None:
+        releases = [
+            {
+                "tag_name": "v0.2.12-beta.10",
+                "prerelease": True,
+                "html_url": "https://github.com/AntonelloManenti/BonsAI/releases/tag/v0.2.12-beta.10",
+                "body": "Beta missing beta exe",
+                "assets": [
+                    {"name": "BonsAI-Setup.exe", "browser_download_url": "https://example.com/BonsAI-Setup.exe"},
+                ],
+            }
+        ]
+        res = select_latest_release(releases, current_version="0.2.12-beta.9", channel="beta", platform="win32")
+        self.assertFalse(res["update_available"])
+        self.assertTrue(res["missing_beta_asset"])
+        self.assertEqual(res["asset_name"], "")
+        self.assertEqual(res["download_url"], "")
+
+    def test_beta_channel_rejects_releases_latest_endpoint(self) -> None:
+        from bonsai.updater import UpdateManager
+
+        mgr = UpdateManager()
+        with tempfile.TemporaryDirectory() as tmp:
+            vfile = Path(tmp) / "version.json"
+            vfile.write_text(json.dumps({"version": "0.2.12-beta.9", "channel": "beta"}), encoding="utf-8")
+            settings_path = Path(tmp) / "settings.json"
+            res = mgr.check(
+                version_file=vfile,
+                settings_path=settings_path,
+                api_url="https://api.github.com/repos/AntonelloManenti/BonsAI/releases/latest",
+            )
+            self.assertFalse(res["update_available"])
+            self.assertIn("/releases/latest", res["error"])
+
+    def test_beta_download_blocks_non_beta_asset(self) -> None:
+        from bonsai.updater import UpdateManager
+
+        mgr = UpdateManager()
+        with patch(
+            "bonsai.updater.load_app_identity",
+            return_value={"channel": "beta", "is_beta": True, "app_name": "BonsAI Beta"},
+        ):
+            res = mgr.start_download_and_install(
+                download_url="https://example.com/BonsAI-Setup.exe",
+                asset_name="BonsAI-Setup.exe",
+            )
+        self.assertFalse(res["ok"])
+        self.assertFalse(res["started"])
+        self.assertEqual(res["status"], "error")
+
     def test_windows_update_cmd_uses_exact_pid_and_bounded_wait(self) -> None:
         from bonsai.updater import UpdateManager
 
         mgr = UpdateManager()
-        with tempfile.TemporaryDirectory() as tmp:
-            inst = Path(tmp) / "BonsAI-Setup.exe"
-            inst.write_bytes(b"fake")
-            cmd_path = mgr._build_windows_update_cmd(inst, pid=32084, max_wait_seconds=12)
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch(
+                "bonsai.updater.load_app_identity",
+                return_value={"channel": "beta", "is_beta": True, "app_name": "BonsAI Beta", "data_dir_name": "BonsAI-Beta"},
+            ),
+            patch(
+                "bonsai.updater.get_update_log_path",
+                return_value=Path(tmp) / "BonsAI-Beta" / "update.log",
+            ),
+            patch(
+                "bonsai.updater.get_inno_update_log_path",
+                return_value=Path(tmp) / "BonsAI-Beta" / "inno_update.log",
+            ),
+        ):
+            inst = Path(tmp) / "BonsAI-Beta-Setup.exe"
+            inst.write_bytes(b"fake-beta-installer")
+            install_dir = Path(tmp) / "Programs" / "BonsAI Beta"
+            cmd_path = mgr._build_windows_update_cmd(
+                inst,
+                pid=32084,
+                max_wait_seconds=18,
+                channel="beta",
+                install_dir=install_dir,
+                script_dir=Path(tmp),
+            )
+            self.assertEqual(cmd_path.name, "bonsai_beta_update_32084.cmd")
             text = cmd_path.read_text(encoding="utf-8")
             self.assertNotIn("find /I", text)
             self.assertNotIn("timeout /t", text)
-            self.assertIn("MAX_TRIES=12", text)
+            self.assertIn("MAX_TRIES=18", text)
             self.assertIn("/FO CSV /NH", text)
             self.assertIn('if /i "%%~A"=="%OLDPID%"', text)
             self.assertIn("ping -n 2 127.0.0.1", text)
-            self.assertIn("/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /launch=1", text)
+            self.assertIn('start /wait "" "%INST%" /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /LOG="%INNO_LOG%"', text)
+            self.assertIn(r"BonsAI-Beta\update.log", text)
+            self.assertIn(r"BonsAI-Beta\inno_update.log", text)
+            self.assertIn('set "APP_EXE_NAME=BonsAI Beta.exe"', text)
+            self.assertIn('start "" "%APP_EXE%"', text)
+            self.assertIn('Installer exit code: %RC%', text)
             self.assertIn('del /f /q "%~f0"', text)
-            self.assertIn("update.log", text)
 
-    def test_spawn_detached_windows_passes_create_no_window(self) -> None:
+    def test_spawn_detached_windows_passes_create_no_window_and_returns_pid(self) -> None:
         import subprocess
+        from unittest.mock import MagicMock
         from bonsai.updater import UpdateManager
 
         mgr = UpdateManager()
+        fake_proc = MagicMock()
+        fake_proc.pid = 4242
         with tempfile.TemporaryDirectory() as tmp:
-            with patch("bonsai.updater.subprocess.Popen") as popen_mock:
-                with patch.object(subprocess, "CREATE_NO_WINDOW", 0x08000000, create=True):
-                    mgr._spawn_detached_windows(["cmd.exe", "/c", "echo"], cwd=Path(tmp))
+            with patch("bonsai.updater.subprocess.Popen", return_value=fake_proc) as popen_mock:
+                with (
+                    patch.object(subprocess, "CREATE_NO_WINDOW", 0x08000000, create=True),
+                    patch.object(subprocess, "DETACHED_PROCESS", 0x00000008, create=True),
+                    patch.object(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200, create=True),
+                ):
+                    proc = mgr._spawn_detached_windows(["cmd.exe", "/c", "echo"], cwd=Path(tmp))
+                self.assertEqual(proc.pid, 4242)
                 self.assertTrue(popen_mock.called)
                 kwargs = popen_mock.call_args.kwargs
                 self.assertTrue(kwargs["creationflags"] & 0x08000000)
+                self.assertTrue(kwargs["creationflags"] & 0x00000008)
+                self.assertTrue(kwargs["creationflags"] & 0x00000200)
                 self.assertEqual(kwargs["stdin"], subprocess.DEVNULL)
                 self.assertEqual(kwargs["stdout"], subprocess.DEVNULL)
                 self.assertEqual(kwargs["stderr"], subprocess.DEVNULL)

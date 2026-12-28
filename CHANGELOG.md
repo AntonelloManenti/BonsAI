@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.12-beta.10] — 2026-12-28 *(Beta)*
+### Fixed
+- **Strict Beta-only updater channel isolation (`bonsai/updater.py`):** enforced `/releases` endpoint only (rejecting `/releases/latest` on `beta`), required **both** `prerelease == True` **and** `"-beta"` in `tag_name`, and blocked any fallback to `BonsAI-Setup.exe` or `html_url` when a Beta release lacks a `Beta`-named asset. Added pre-download defense blocking any non-Beta asset name or URL on the Beta channel.
+- **Definitive Windows detached auto-updater and relaunch (`bonsai/updater.py`, `app.py`, `installer/bonsai.iss`):** validated downloaded `.exe` size (`> 0`), extension, and `Beta` filename before launching `%TEMP%\bonsai_beta_update_<pid>.cmd` with `DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW` and `DEVNULL` streams. The script waits up to 18s for the exact old PID, runs Inno Setup synchronously with `start /wait "" ... /LOG="%LOCALAPPDATA%\BonsAI-Beta\inno_update.log"`, logs `%ERRORLEVEL%` to `%LOCALAPPDATA%\BonsAI-Beta\update.log`, explicitly relaunches `"<install_dir>\BonsAI Beta.exe"` if not already running, and self-deletes. Registered clean `pywebview` + `127.0.0.1` server shutdown hook after `subprocess.Popen` returns a valid PID.
+
 ## [0.2.12-beta.9] — 2026-12-28 *(Beta)*
 ### Added
 - **Home file attachments across all 14 activities (`ui/sections/home/home.js`, `ui/shell.css`):** added explicit `accepted_inputs` and `file_types` configuration for every Home card, Drag & Drop upload zones (`Allega file`, `Allega immagine o PDF`, `Allega audio`), and removable attachment chips with image thumbnail previews.

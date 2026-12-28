@@ -30,6 +30,10 @@ def get_update_log_path() -> Path:
     return get_user_data_dir() / "update.log"
 
 
+def get_inno_update_log_path() -> Path:
+    return get_user_data_dir() / "inno_update.log"
+
+
 def _log_update(message: str) -> None:
     """Append a timestamped diagnostic line to user data update.log (best effort)."""
     try:
@@ -39,6 +43,10 @@ def _log_update(message: str) -> None:
         with log_path.open("a", encoding="utf-8") as fh:
             fh.write(f"[{ts}] {message}\n")
             fh.flush()
+            try:
+                os.fsync(fh.fileno())
+            except OSError:
+                pass
     except OSError:
         pass
 
@@ -254,6 +262,22 @@ def _summarize_release_notes(body: str, max_lines: int = 8) -> str:
     return "\n".join(lines)
 
 
+def _resolve_beta_api_url(api_url: str, channel: str) -> str:
+    """Enforce that Beta builds query exclusively /releases (never /releases/latest)."""
+    clean_url = str(api_url or GITHUB_RELEASES_API).strip()
+    if str(channel).strip().lower() == "beta":
+        if "/releases/latest" in clean_url.lower():
+            raise ValueError(
+                "Beta channel is strictly forbidden from querying /releases/latest; "
+                "use /releases exclusively."
+            )
+        if not clean_url.rstrip("/").lower().endswith("/releases"):
+            raise ValueError(
+                f"Beta channel must query the /releases endpoint exclusively (got {clean_url!r})."
+            )
+    return clean_url
+
+
 def select_latest_release(
     releases: list[dict[str, Any]],
     current_version: str,
@@ -269,6 +293,7 @@ def select_latest_release(
 
     best_release: dict[str, Any] | None = None
     best_version: str = ""
+    best_tag: str = ""
 
     for rel in releases:
         if not isinstance(rel, dict) or rel.get("draft"):
@@ -278,23 +303,31 @@ def select_latest_release(
         if parsed is None:
             continue
 
-        is_pre = bool(rel.get("prerelease")) or parsed.is_prerelease
-        if normalized_channel == "stable" and is_pre:
-            continue
-        # Strict isolation: Beta builds must only update to Beta pre-releases
-        # (never download a Stable installer into the side-by-side Beta channel).
-        if normalized_channel == "beta" and not is_pre:
-            continue
+        rel_prerelease = rel.get("prerelease") is True
+        has_beta_tag = "-beta" in tag.lower()
+        is_any_pre = rel_prerelease or parsed.is_prerelease or has_beta_tag
+
+        if normalized_channel == "stable":
+            if is_any_pre:
+                continue
+        else:
+            # Strict Beta-only isolation:
+            # BOTH prerelease == True AND "-beta" in tag_name are mandatory.
+            # Never accept a stable tag (even with a higher version number).
+            if not (rel_prerelease and has_beta_tag):
+                continue
 
         if best_release is None or compare_semver(parsed.normalized, best_version) > 0:
             best_release = rel
             best_version = parsed.normalized
+            best_tag = tag
 
     if best_release is None:
         return {
             "update_available": False,
             "current_version": current_version,
             "latest_version": current_version,
+            "tag_name": "",
             "channel": normalized_channel,
             "release_notes": "",
             "download_url": "",
@@ -309,19 +342,28 @@ def select_latest_release(
 
     assets = best_release.get("assets") if isinstance(best_release.get("assets"), list) else []
     asset_name, download_url = _select_asset(assets, platform=platform, channel=normalized_channel)
-    if not download_url:
+    missing_asset = False
+    if normalized_channel == "beta":
+        # Strict Beta asset enforcement: NEVER fall back to html_url or stable assets.
+        if not asset_name or "beta" not in asset_name.lower() or not download_url:
+            asset_name = ""
+            download_url = ""
+            missing_asset = True
+    elif not download_url:
         download_url = str(best_release.get("html_url") or "")
 
     return {
-        "update_available": bool(is_newer and not is_skipped),
+        "update_available": bool(is_newer and not is_skipped and not missing_asset),
         "current_version": current_version,
         "latest_version": best_version,
+        "tag_name": best_tag,
         "channel": normalized_channel,
         "release_notes": _summarize_release_notes(str(best_release.get("body") or "")),
         "download_url": download_url,
         "asset_name": asset_name,
         "published_at": str(best_release.get("published_at") or ""),
         "skipped": is_skipped,
+        "missing_beta_asset": missing_asset if normalized_channel == "beta" else False,
     }
 
 
@@ -344,6 +386,11 @@ class UpdateManager:
         }
         self._last_check: dict[str, Any] | None = None
         self._worker: threading.Thread | None = None
+        self._shutdown_callback: Callable[[], None] | None = None
+
+    def set_shutdown_callback(self, callback: Callable[[], None] | None) -> None:
+        """Register the desktop shutdown hook (stop 127.0.0.1 server + close pywebview)."""
+        self._shutdown_callback = callback
 
     def _set_state(self, **kwargs: Any) -> dict[str, Any]:
         with self._lock:
@@ -367,12 +414,13 @@ class UpdateManager:
 
         self._set_state(status="checking", error="")
         try:
+            endpoint_url = _resolve_beta_api_url(api_url, info["channel"])
             headers = {
                 "Accept": "application/vnd.github+json",
                 "User-Agent": f"BonsAI-Updater/{info['version']}",
             }
             with httpx.Client(timeout=CHECK_TIMEOUT_S, follow_redirects=True) as client:
-                resp = client.get(api_url, headers=headers)
+                resp = client.get(endpoint_url, headers=headers)
                 resp.raise_for_status()
                 releases = resp.json()
             if not isinstance(releases, list):
@@ -384,6 +432,13 @@ class UpdateManager:
                 channel=info["channel"],
                 platform=sys.platform,
                 skipped_version=skipped,
+            )
+            _log_update(
+                f"check channel={info['channel']} current={info['version']} "
+                f"endpoint={endpoint_url} tag={result.get('tag_name') or 'none'} "
+                f"asset={result.get('asset_name') or 'none'} "
+                f"update_available={result['update_available']} "
+                f"missing_beta_asset={result.get('missing_beta_asset', False)}"
             )
             if result["update_available"]:
                 self._last_check = result
@@ -469,25 +524,56 @@ class UpdateManager:
             raise OSError("Downloaded installer file is missing or empty.")
         return target_path
 
+    def _resolve_windows_install_dir(self, app_name: str) -> Path:
+        if getattr(sys, "frozen", False):
+            return Path(sys.executable).resolve().parent
+        local_app_data = os.environ.get("LOCALAPPDATA")
+        if local_app_data:
+            return Path(local_app_data) / "Programs" / app_name
+        return Path.home() / app_name
+
     def _build_windows_update_cmd(
         self,
         installer_path: Path,
         pid: int,
-        max_wait_seconds: int = 12,
+        max_wait_seconds: int = 18,
+        *,
+        channel: str | None = None,
+        install_dir: Path | None = None,
+        app_exe_name: str | None = None,
+        script_dir: Path | None = None,
     ) -> Path:
-        """Create a silent detached .cmd helper that waits for exact PID exit (bounded) and runs Inno Setup."""
+        """Create a silent detached .cmd helper in %TEMP% that waits for exact PID exit,
+        runs Inno Setup synchronously with /LOG, logs %ERRORLEVEL%, relaunches the app, and self-deletes."""
+        ident = load_app_identity()
+        active_channel = str(channel or ident.get("channel") or "stable").strip().lower()
+        is_beta = active_channel == "beta"
+        app_name = "BonsAI Beta" if is_beta else "BonsAI"
+        exe_name = app_exe_name or ("BonsAI Beta.exe" if is_beta else "BonsAI.exe")
+        target_install_dir = install_dir or self._resolve_windows_install_dir(app_name)
+        app_exe_path = target_install_dir / exe_name
+
         log_path = get_update_log_path()
-        cmd_path = installer_path.parent / "run_bonsai_update.cmd"
-        safe_max = max(5, min(30, int(max_wait_seconds)))
+        inno_log_path = get_inno_update_log_path()
+        target_dir = script_dir or Path(tempfile.gettempdir())
+        target_dir.mkdir(parents=True, exist_ok=True)
+        prefix = "bonsai_beta_update_" if is_beta else "bonsai_update_"
+        cmd_path = target_dir / f"{prefix}{int(pid)}.cmd"
+        safe_max = max(15, min(20, int(max_wait_seconds)))
+
         lines = [
             "@echo off",
             "setlocal enableextensions",
             f'set "LOG={log_path}"',
+            f'set "INNO_LOG={inno_log_path}"',
             f'set "INST={installer_path}"',
+            f'set "APP_EXE={app_exe_path}"',
+            f'set "APP_EXE_NAME={exe_name}"',
+            f'set "CHANNEL={active_channel}"',
             f'set "OLDPID={int(pid)}"',
             "set /a TRIES=0",
             f"set /a MAX_TRIES={safe_max}",
-            'echo [%DATE% %TIME%] Helper started, waiting for exact PID %OLDPID% (max %MAX_TRIES%s) >> "%LOG%"',
+            'echo [%DATE% %TIME%] Helper started channel=%CHANNEL% old_pid=%OLDPID% installer="%INST%" app_exe="%APP_EXE%" (max %MAX_TRIES%s) >> "%LOG%"',
             ":waitloop",
             'set "PID_FOUND="',
             'for /f "tokens=2 delims=," %%A in (\'tasklist /FI "PID eq %OLDPID%" /FO CSV /NH 2^>nul\') do (',
@@ -504,68 +590,119 @@ class UpdateManager:
             ")",
             'echo [%DATE% %TIME%] Exact PID %OLDPID% exited after %TRIES%s >> "%LOG%"',
             ":runinstaller",
-            'echo [%DATE% %TIME%] Launching "%INST%" >> "%LOG%"',
-            '"%INST%" /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /launch=1',
+            'echo [%DATE% %TIME%] Running installer synchronously: "%INST%" >> "%LOG%"',
+            'start /wait "" "%INST%" /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /LOG="%INNO_LOG%"',
             'set "RC=%ERRORLEVEL%"',
-            'echo [%DATE% %TIME%] Installer exited with code %RC% >> "%LOG%"',
+            'echo [%DATE% %TIME%] Installer exit code: %RC% >> "%LOG%"',
+            'if exist "%APP_EXE%" (',
+            '  set "APP_FOUND="',
+            '  for /f "tokens=1 delims=," %%B in (\'tasklist /FI "IMAGENAME eq %APP_EXE_NAME%" /FO CSV /NH 2^>nul\') do (',
+            '    if /i "%%~B"=="%APP_EXE_NAME%" set "APP_FOUND=1"',
+            "  )",
+            "  if not defined APP_FOUND (",
+            '    echo [%DATE% %TIME%] Relaunching "%APP_EXE%" >> "%LOG%"',
+            '    start "" "%APP_EXE%"',
+            "  ) else (",
+            '    echo [%DATE% %TIME%] "%APP_EXE_NAME%" already running after install >> "%LOG%"',
+            "  )",
+            ") else (",
+            '  echo [%DATE% %TIME%] ERROR: executable not found at "%APP_EXE%" >> "%LOG%"',
+            ")",
             'del /f /q "%INST%" >nul 2>&1',
             'del /f /q "%~f0" >nul 2>&1',
         ]
         cmd_path.write_text("\r\n".join(lines) + "\r\n", encoding="utf-8")
         return cmd_path
 
-    def _spawn_detached_windows(self, args: list[str], cwd: Path) -> None:
+    def _spawn_detached_windows(self, args: list[str], cwd: Path) -> subprocess.Popen[Any]:
         base_flags = 0
         for flag_name in ("DETACHED_PROCESS", "CREATE_NEW_PROCESS_GROUP", "CREATE_NO_WINDOW"):
             base_flags |= int(getattr(subprocess, flag_name, 0))
-        breakaway = int(getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0))
-        try:
-            subprocess.Popen(
-                args,
-                cwd=str(cwd),
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                close_fds=True,
-                creationflags=base_flags | breakaway,
+        proc = subprocess.Popen(
+            args,
+            cwd=str(cwd),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            close_fds=True,
+            creationflags=base_flags,
+        )
+        if not getattr(proc, "pid", None) or int(proc.pid) <= 0:
+            raise OSError("Failed to obtain a valid PID for detached Windows update script.")
+        return proc
+
+    def _validate_windows_installer(self, installer_path: Path, channel: str) -> int:
+        if not installer_path.is_file():
+            raise OSError(f"Downloaded installer file not found: {installer_path}")
+        size_bytes = installer_path.stat().st_size
+        if size_bytes <= 0:
+            raise OSError(f"Downloaded installer file is empty: {installer_path}")
+        name_lower = installer_path.name.lower()
+        if not name_lower.endswith(".exe"):
+            raise OSError(f"Downloaded installer must end with .exe (got {installer_path.name!r}).")
+        if str(channel).strip().lower() == "beta" and "beta" not in name_lower:
+            raise OSError(
+                f"Beta channel refused non-Beta installer asset: {installer_path.name!r}."
             )
-        except OSError as exc:
-            _log_update(f"CREATE_BREAKAWAY_FROM_JOB denied ({exc}); retrying without breakaway flag.")
-            subprocess.Popen(
-                args,
-                cwd=str(cwd),
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                close_fds=True,
-                creationflags=base_flags,
-            )
+        return size_bytes
 
     def _launch_installer_and_exit(
         self,
         installer_path: Path,
         on_exit: Callable[[], None] | None = None,
+        *,
+        tag_name: str = "",
+        asset_url: str = "",
     ) -> None:
         ident = load_app_identity()
         app_name = str(ident.get("app_name") or "BonsAI")
+        channel = str(ident.get("channel") or "stable").strip().lower()
         pid = os.getpid()
-        _log_update(f"Preparing detached update helper for {app_name} (platform={sys.platform}, pid={pid}, asset={installer_path.name})")
+        size_bytes = installer_path.stat().st_size if installer_path.is_file() else 0
 
         if sys.platform == "win32":
-            cmd_path = self._build_windows_update_cmd(installer_path, pid)
-            self._spawn_detached_windows(["cmd.exe", "/c", str(cmd_path)], cwd=installer_path.parent)
-            _log_update(f"Spawned Windows update helper: {cmd_path}")
+            size_bytes = self._validate_windows_installer(installer_path, channel=channel)
+            cmd_path = self._build_windows_update_cmd(installer_path, pid, channel=channel)
+            _log_update(
+                f"Launching detached Windows updater channel={channel} tag={tag_name or 'unknown'} "
+                f"url={asset_url or 'unknown'} asset={installer_path.name} size_bytes={size_bytes} "
+                f"old_pid={pid} script={cmd_path}"
+            )
+            proc = self._spawn_detached_windows(
+                ["cmd.exe", "/c", str(cmd_path)],
+                cwd=cmd_path.parent,
+            )
+            _log_update(
+                f"Spawned detached Windows updater channel={channel} old_pid={pid} "
+                f"cmd_pid={proc.pid} script={cmd_path}"
+            )
         elif sys.platform == "darwin":
+            _log_update(
+                f"Preparing detached update helper for {app_name} "
+                f"(channel={channel}, tag={tag_name or 'unknown'}, url={asset_url or 'unknown'}, "
+                f"size_bytes={size_bytes}, platform={sys.platform}, pid={pid}, asset={installer_path.name})"
+            )
             self._launch_macos_updater(installer_path, app_name, pid)
         else:
+            _log_update(
+                f"Preparing detached update helper for {app_name} "
+                f"(channel={channel}, tag={tag_name or 'unknown'}, url={asset_url or 'unknown'}, "
+                f"size_bytes={size_bytes}, platform={sys.platform}, pid={pid}, asset={installer_path.name})"
+            )
             self._launch_linux_updater(installer_path, app_name, pid)
 
-        # Give the HTTP response a brief moment to flush before exiting cleanly
+        exit_cb = on_exit or self._shutdown_callback
+
+        # Give the HTTP response a brief moment to flush before closing server + pywebview
         def _delayed_exit() -> None:
             time.sleep(0.8)
-            _log_update("Exiting old BonsAI process so updater can install and relaunch.")
-            if on_exit is not None:
-                on_exit()
+            _log_update(f"Closing {app_name} (old_pid={pid}) cleanly after spawning updater.")
+            if exit_cb is not None:
+                try:
+                    exit_cb()
+                except Exception as exc:  # noqa: BLE001 - ensure old process always terminates
+                    _log_update(f"Shutdown callback error ({exc}); forcing exit.")
+                    os._exit(0)
             else:
                 os._exit(0)
 
@@ -694,13 +831,18 @@ rm -f "$ARCHIVE" "$0"
                     "fallback_required": False,
                 }
 
+        ident = load_app_identity()
+        active_channel = str(ident.get("channel") or "stable").strip().lower()
+        is_beta = active_channel == "beta"
         url = (download_url or (self._last_check or {}).get("download_url") or "").strip()
         name = (asset_name or (self._last_check or {}).get("asset_name") or "").strip()
+        tag_name = str((self._last_check or {}).get("tag_name") or "").strip()
 
         if not url or not name:
             latest = self.check()
             url = str(latest.get("download_url") or url)
             name = str(latest.get("asset_name") or name)
+            tag_name = str(latest.get("tag_name") or tag_name)
 
         if not url or not name:
             msg = "Nessun asset compatibile trovato per questo sistema operativo."
@@ -715,6 +857,19 @@ rm -f "$ARCHIVE" "$0"
             }
 
         safe_name = Path(name).name
+        if is_beta and ("beta" not in safe_name.lower() or "beta" not in url.lower()):
+            msg = f"Aggiornamento bloccato: il canale Beta rifiuta asset non-Beta ({safe_name})."
+            _log_update(f"BLOCKED non-beta asset download: channel={active_channel} asset={safe_name} url={url}")
+            self._set_state(status="error", error=msg, message=msg, fallback_required=False)
+            return {
+                "ok": False,
+                "started": False,
+                "status": "error",
+                "message": msg,
+                "download_url": "",
+                "asset_name": safe_name,
+                "fallback_required": False,
+            }
         self._set_state(
             status="downloading",
             progress=0,
@@ -733,6 +888,11 @@ rm -f "$ARCHIVE" "$0"
                     tmp_dir = Path(tempfile.mkdtemp(prefix="bonsai-update-"))
                     target_path = tmp_dir / safe_name
                     self._download_file(url, target_path)
+                    size_bytes = self._validate_windows_installer(target_path, channel=active_channel)
+                    _log_update(
+                        f"Downloaded Windows installer channel={active_channel} tag={tag_name or 'unknown'} "
+                        f"url={url} asset={safe_name} size_bytes={size_bytes} path={target_path}"
+                    )
                     self._set_state(
                         status="ready",
                         progress=100,
@@ -740,7 +900,12 @@ rm -f "$ARCHIVE" "$0"
                         error="",
                         fallback_required=False,
                     )
-                    self._launch_installer_and_exit(target_path, on_exit=on_exit)
+                    self._launch_installer_and_exit(
+                        target_path,
+                        on_exit=on_exit,
+                        tag_name=tag_name,
+                        asset_url=url,
+                    )
                 elif sys.platform == "darwin" and safe_name.lower().endswith(".dmg") and getattr(sys, "frozen", False):
                     tmp_dir = Path(tempfile.mkdtemp(prefix="bonsai-update-"))
                     target_path = tmp_dir / safe_name
@@ -752,7 +917,12 @@ rm -f "$ARCHIVE" "$0"
                         error="",
                         fallback_required=False,
                     )
-                    self._launch_installer_and_exit(target_path, on_exit=on_exit)
+                    self._launch_installer_and_exit(
+                        target_path,
+                        on_exit=on_exit,
+                        tag_name=tag_name,
+                        asset_url=url,
+                    )
                 elif sys.platform.startswith("linux") and safe_name.lower().endswith(".tar.gz") and getattr(sys, "frozen", False):
                     tmp_dir = Path(tempfile.mkdtemp(prefix="bonsai-update-"))
                     target_path = tmp_dir / safe_name
@@ -764,7 +934,12 @@ rm -f "$ARCHIVE" "$0"
                         error="",
                         fallback_required=False,
                     )
-                    self._launch_installer_and_exit(target_path, on_exit=on_exit)
+                    self._launch_installer_and_exit(
+                        target_path,
+                        on_exit=on_exit,
+                        tag_name=tag_name,
+                        asset_url=url,
+                    )
                 else:
                     downloads_dir = Path.home() / "Downloads"
                     downloads_dir.mkdir(parents=True, exist_ok=True)
