@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.12-beta.8] — 2026-12-28 *(Beta)*
+### Added
+- **Specialist-First auto-extensible Home router (`bonsai/detection/specialty_router.py`, `bonsai/detection/home_router.py`):** declarative `SPECIALTY_REGISTRY` (11 specialties) and `USE_CASE_REGISTRY` (all 14 Home activities) with hard cross-domain exclusions (`coder`/`ocr`/`asr`/`pii`/`vision`), live `psutil` context injection for PC optimization, and `repeat_penalty = 1.15`.
+- **Catalog aligned with `specialty_registry` (`bonsai/detection/catalog_manager.py`, `ui/sections/catalog/catalog.js`):** dynamic specialty filter pills, `Consigliati per il tuo PC` highlight section with missing-task badges, live free-RAM compatibility scoring, and Home deep-link filtering.
+- **Redesigned sidebar Live Monitor (`bonsai/services/monitor.py`, `theme/tokens.css`, `ui/shell.css`, `ui/shell.js`):** backend-computed traffic-light health verdict (`PC OK` / `Attenzione: RAM bassa` / `CPU sotto sforzo` / `VRAM quasi piena` / `Risorse al limite`), real PC RAM bar (`RAM: X.X / Y.Y GB (Z.Z GB liberi)`), separate `AI in RAM` secondary row, CPU and GPU/VRAM status lines, and concise engine indicator.
+### Docs
+- Added permanent fast isolated `.venv` testing rule in `AGENTS.md`.
+- Updated localized EN/IT README hero banners and side-by-side Preview Board images (`README.md`, `README_ITA.md`) and marked all 6 localized assets as protected.
+
 ## [0.2.12-beta.7] — 2026-12-28 *(Beta)*
 ### Added
 - **In-app Uninstall for Beta & Stable (`POST /api/system/uninstall`, `index.html`, `ui/shell.js`):** removed the `channel == "stable"` restriction so **BonsAI Beta** also shows **`Disinstalla BonsAI Beta`** in Settings with an explicit confirmation modal clarifying that only the Beta edition is removed (never touching side-by-side Stable or external/Ollama models).

@@ -363,3 +363,9 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Updated `README.md` (EN) and `README_ITA.md` (IT) hero banners (`width="100%"`, centered) and side-by-side `## Preview Board` images (`width="49%"`) without altering any other sections.
   - Marked all 6 localized `*-en.jpeg` and `*-it.jpeg` images as protected official assets in `AGENTS.md` and `docs/DESIGN.md`, and updated `PROJECT_MAP.md`.
 - **Next step:** Verify rendered READMEs on GitHub (`dev` and `main`).
+
+### 2026-12-28 — Session 40 (Beta Pre-release `v0.2.12-beta.8` on `dev`)
+- **Changes made:**
+  - Bumped beta version to **`0.2.12-beta.8`** (`channel: "beta"`) in `version.json`, `bonsai/__init__.py`, and `installer/bonsai.iss`.
+  - Updated `CHANGELOG.md`, `README.md`, and `README_ITA.md` (badges, beta download link, current status — all 6 protected localized images untouched) and `docs/ROADMAP.md`.
+- **Next step:** Commit, push `dev`, and push annotated tag **`v0.2.12-beta.8`** to trigger GitHub Actions pre-release build (`prerelease: true`, `make_latest: false`).
