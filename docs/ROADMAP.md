@@ -229,3 +229,13 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Hardened `bonsai/scanner.py` against `OSError` when reading restricted VS Code settings paths on Windows.
   - Added unit tests in `tests/test_home_ui.py`; updated `bonsai.spec` to bundle `ui/` and updated `bonsai/server.py` to mount `/ui`.
 - **Next step:** Release `v0.2.12-beta.2` (`dev`) and `v0.2.12` (`main`).
+
+### 2026-12-28 — Session 25 (Hybrid Engine Model, 74-Entry Registry & Operational `Il mio PC` Module on `dev`)
+- **Changes made:**
+  - Documented the official hybrid engine strategy (**built-in BonsAI `llama.cpp` engine** + optional external engine/harness detection) in `docs/PRODUCT_SPEC.md` and exported `RuntimeAdapter` alias in `bonsai/adapters/base.py`.
+  - Created declarative data-driven registry `bonsai/detection/registry.py` covering **74 entries** (37 external inference engines + 37 agent harnesses) with zero scattered `if/else` detection logic.
+  - Created strict cross-platform detector & offline model scanner `bonsai/detection/detector.py` (exact binary/app/package/extension checks, exact process/HTTP health checks, offline disk model discovery for stopped runtimes, standalone orphan model scanner for `.gguf`, `.onnx`, `.pdmodel`, `.safetensors`, `.bin`, `.pt`, `.pth`, `.mlmodel`, `.exl2`, built-in engine status, SQLite cache).
+  - Exposed `/api/my-pc`, `/api/my-pc/scan`, `/api/my-pc/runtime/{id}/start`, and `/api/my-pc/runtime/{id}/stop` in `bonsai/server.py` and bundled `bonsai.detection` in `bonsai.spec`.
+  - Unlocked and built the beginner-friendly `Il mio PC` module (`ui/sections/my_pc/my_pc.js`, styled via `theme/tokens.css` only in `ui/shell.css`) while keeping `I miei modelli`, `Catalogo`, and `Home` actions locked.
+  - Added `tests/test_detection.py` and updated `tests/test_home_ui.py`, `PROJECT_MAP.md`, and `docs/ROADMAP.md`.
+- **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).

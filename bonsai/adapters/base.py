@@ -92,3 +92,7 @@ class BaseRuntimeAdapter(ABC):
     @abstractmethod
     def uninstall_item(self, item: InstalledItem) -> ActionResult:
         """Safely remove the selected model or runtime."""
+
+
+# Public alias for the unified hybrid runtime adapter contract
+RuntimeAdapter = BaseRuntimeAdapter

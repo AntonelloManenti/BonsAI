@@ -1,0 +1,697 @@
+"""Strict cross-platform detector for runtimes, harnesses, and offline models.
+
+Guarantees:
+- Zero false positives: "installed" requires a verified binary, desktop app,
+  Python package, global Node package, or VS Code extension.
+- "running" requires an exact process executable match and/or a live HTTP
+  health endpoint response on the dedicated port.
+- Offline disk discovery keeps runtime-managed models visible even when their
+  engine is stopped ("Pronto — motore spento").
+- Standalone orphan model scanner detects .gguf, .onnx, .pdmodel, .safetensors,
+  .bin, .pt, .pth, .mlmodel, .exl2 while skipping system/venv/browser caches.
+- SQLite caching keeps startup instantaneous on 8 GB RAM PCs.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import importlib.metadata
+import os
+import shutil
+import sqlite3
+import sys
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import httpx
+import psutil
+
+from bonsai.detection.registry import REGISTRY, RegistryEntry
+from bonsai.hardware import get_hardware_profile
+from bonsai.hardware.common import bytes_to_gb
+from bonsai.identity import get_user_data_dir
+from bonsai.settings import load_settings
+
+STANDALONE_EXTENSIONS: frozenset[str] = frozenset(
+    {
+        ".gguf",
+        ".onnx",
+        ".pdmodel",
+        ".safetensors",
+        ".bin",
+        ".pt",
+        ".pth",
+        ".mlmodel",
+        ".exl2",
+    }
+)
+
+_MIN_MODEL_BYTES = 1 * 1024 * 1024  # 1 MB threshold skips helper configs/stubs
+_MAX_SCAN_DEPTH = 4
+_MAX_RUNTIME_MODEL_DEPTH = 4
+
+_SKIP_DIR_NAMES: frozenset[str] = frozenset(
+    {
+        ".git",
+        "node_modules",
+        "__pycache__",
+        ".venv",
+        "venv",
+        "site-packages",
+        "windows",
+        "system32",
+        "syswow64",
+        "cache",
+        "code cache",
+        "gpucache",
+        "browsercache",
+        "google",
+        "chrome",
+        "edge",
+        "firefox",
+        "temp",
+        "tmp",
+        "crashpad",
+        "program files",
+        "program files (x86)",
+    }
+)
+
+_IGNORE_BINARY_HINTS: tuple[str, ...] = (
+    "pytorch_model",  # Valid model if > 1 MB, kept explicitly below
+)
+
+
+def _expand_path(raw: str) -> Path:
+    expanded = os.path.expandvars(os.path.expanduser(raw))
+    return Path(expanded)
+
+
+def _safe_is_file(path: Path) -> bool:
+    try:
+        return path.is_file()
+    except OSError:
+        return False
+
+
+def _safe_is_dir(path: Path) -> bool:
+    try:
+        return path.is_dir()
+    except OSError:
+        return False
+
+
+def _safe_exists(path: Path) -> bool:
+    try:
+        return path.exists()
+    except OSError:
+        return False
+
+
+def _collect_running_process_names() -> set[str]:
+    """Return lowercase exact executable basenames for currently running processes."""
+    names: set[str] = set()
+    self_pid = os.getpid()
+    parent_pid = os.getppid()
+    try:
+        for proc in psutil.process_iter(["pid", "name", "exe"]):
+            try:
+                pid = proc.info.get("pid")
+                if pid in (self_pid, parent_pid):
+                    continue
+                name = str(proc.info.get("name") or "").strip().lower()
+                if name:
+                    names.add(name)
+                exe = str(proc.info.get("exe") or "").strip()
+                if exe:
+                    names.add(Path(exe.replace("\\", "/")).name.lower())
+            except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
+                continue
+    except OSError:
+        pass
+    return names
+
+
+def _collect_installed_python_packages() -> set[str]:
+    pkgs: set[str] = set()
+    try:
+        for dist in importlib.metadata.distributions():
+            name = dist.metadata.get("Name") if dist.metadata else None
+            if name:
+                pkgs.add(name.strip().lower().replace("_", "-"))
+    except Exception:
+        pass
+    return pkgs
+
+
+def _collect_global_node_packages() -> dict[str, Path]:
+    """Scan standard global npm/pnpm node_modules roots (no subprocesses)."""
+    roots: list[Path] = []
+    if sys.platform == "win32":
+        appdata = os.environ.get("APPDATA")
+        if appdata:
+            roots.append(Path(appdata) / "npm" / "node_modules")
+        localapp = os.environ.get("LOCALAPPDATA")
+        if localapp:
+            roots.append(Path(localapp) / "pnpm" / "global")
+    else:
+        roots.extend(
+            [
+                Path("/usr/local/lib/node_modules"),
+                Path("/usr/lib/node_modules"),
+                Path.home() / ".npm-global" / "lib" / "node_modules",
+                Path.home() / ".nvm" / "versions" / "node",
+            ]
+        )
+
+    found: dict[str, Path] = {}
+    for root in roots:
+        if not _safe_is_dir(root):
+            continue
+        try:
+            for item in root.iterdir():
+                if not _safe_is_dir(item):
+                    continue
+                if item.name.startswith("@"):
+                    for sub in item.iterdir():
+                        if _safe_is_dir(sub):
+                            found[f"{item.name}/{sub.name}".lower()] = sub
+                else:
+                    found[item.name.lower()] = item
+        except OSError:
+            continue
+    return found
+
+
+def _collect_vscode_extensions() -> dict[str, Path]:
+    """List installed VS Code / Cursor / Windsurf extension folders by ID prefix."""
+    roots = (
+        Path.home() / ".vscode" / "extensions",
+        Path.home() / ".vscode-insiders" / "extensions",
+        Path.home() / ".cursor" / "extensions",
+        Path.home() / ".windsurf" / "extensions",
+    )
+    found: dict[str, Path] = {}
+    for root in roots:
+        if not _safe_is_dir(root):
+            continue
+        try:
+            for item in root.iterdir():
+                if not _safe_is_dir(item):
+                    continue
+                low = item.name.lower()
+                # Strip trailing -version suffix
+                parts = low.rsplit("-", 1)
+                ext_id = parts[0] if len(parts) == 2 and parts[1][:1].isdigit() else low
+                found[ext_id] = item
+        except OSError:
+            continue
+    return found
+
+
+def _probe_http_health(port: int, endpoint: str) -> bool:
+    if not port or not endpoint:
+        return False
+    ep = endpoint if endpoint.startswith("/") else f"/{endpoint}"
+    url = f"http://127.0.0.1:{port}{ep}"
+    try:
+        with httpx.Client(timeout=0.35, trust_env=False) as client:
+            resp = client.get(url)
+            return 200 <= resp.status_code < 300
+    except httpx.HTTPError:
+        return False
+
+
+def _estimate_model_type(path: Path) -> str:
+    """Friendly non-technical label inferred from path and filename."""
+    text = str(path).lower()
+    if "ocr" in text or "paddle" in text or path.suffix.lower() == ".pdmodel":
+        return "OCR"
+    if "pii" in text or "rizzo" in text or "anonym" in text or "ner" in text:
+        return "Privacy / PII"
+    if "embed" in text or "bge" in text or "minilm" in text or "e5-" in text:
+        return "Embedding"
+    if "whisper" in text or "tts" in text or "voice" in text or "audio" in text or "piper" in text:
+        return "Audio / Voce"
+    if "clip" in text or "yolo" in text or "vision" in text or "llava" in text or "flux" in text or "sdxl" in text:
+        return "Visione / Immagini"
+    if "rerank" in text:
+        return "Reranker"
+    if path.suffix.lower() in {".gguf", ".exl2", ".safetensors", ".mlmodel"}:
+        return "Modello testo"
+    return "Modello locale"
+
+
+def _scan_ollama_manifests(dirs: list[Path]) -> list[dict[str, Any]]:
+    models: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    env_dir = os.environ.get("OLLAMA_MODELS")
+    candidates = list(dirs)
+    if env_dir:
+        candidates.insert(0, Path(env_dir) / "manifests")
+
+    for root in candidates:
+        if not _safe_is_dir(root):
+            continue
+        try:
+            for manifest_file in root.rglob("*"):
+                if not _safe_is_file(manifest_file):
+                    continue
+                try:
+                    rel = manifest_file.relative_to(root).parts
+                except ValueError:
+                    continue
+                if len(rel) < 3:
+                    continue
+                tag = rel[-1]
+                model_name = rel[-2]
+                full_name = f"{model_name}:{tag}"
+                if full_name in seen:
+                    continue
+                seen.add(full_name)
+                size_bytes = 0
+                try:
+                    raw = json.loads(manifest_file.read_text(encoding="utf-8"))
+                    if isinstance(raw, dict):
+                        for layer in raw.get("layers", []):
+                            if isinstance(layer, dict):
+                                size_bytes += int(layer.get("size") or 0)
+                        cfg = raw.get("config")
+                        if isinstance(cfg, dict):
+                            size_bytes += int(cfg.get("size") or 0)
+                except (OSError, ValueError, TypeError):
+                    pass
+                models.append(
+                    {
+                        "id": f"ollama:{full_name}",
+                        "name": full_name,
+                        "runtime_id": "ollama",
+                        "runtime_label": "Ollama",
+                        "disk_gb": round(bytes_to_gb(size_bytes), 2),
+                        "format": "Ollama",
+                        "estimated_type": "Modello testo",
+                        "path": str(manifest_file),
+                        "folder": str(manifest_file.parent),
+                    }
+                )
+        except OSError:
+            continue
+    return models
+
+
+def _scan_generic_model_dir(
+    root: Path,
+    max_depth: int,
+    runtime_id: str | None = None,
+    runtime_label: str | None = None,
+    skip_dirs: frozenset[str] = _SKIP_DIR_NAMES,
+) -> list[dict[str, Any]]:
+    if not _safe_is_dir(root):
+        return []
+    found: list[dict[str, Any]] = []
+    seen_paths: set[str] = set()
+    root_depth = len(root.parts)
+
+    for dirpath, dirnames, filenames in os.walk(str(root), topdown=True, onerror=lambda _e: None):
+        cur = Path(dirpath)
+        depth = len(cur.parts) - root_depth
+        if depth >= max_depth:
+            dirnames[:] = []
+        else:
+            dirnames[:] = [
+                d for d in dirnames
+                if d.lower() not in skip_dirs and not d.startswith(".")
+            ]
+
+        for fname in filenames:
+            ext = Path(fname).suffix.lower()
+            if ext not in STANDALONE_EXTENSIONS:
+                continue
+            fpath = cur / fname
+            key = str(fpath).lower()
+            if key in seen_paths:
+                continue
+            try:
+                st = fpath.stat()
+            except OSError:
+                continue
+            if st.st_size < _MIN_MODEL_BYTES:
+                continue
+            seen_paths.add(key)
+            found.append(
+                {
+                    "id": f"{runtime_id or 'standalone'}:{fpath.name}:{st.st_size}",
+                    "name": fpath.stem if len(fpath.stem) <= 60 else fpath.stem[:57] + "…",
+                    "file_name": fpath.name,
+                    "runtime_id": runtime_id or "standalone",
+                    "runtime_label": runtime_label or "Standalone",
+                    "disk_gb": round(bytes_to_gb(st.st_size), 2),
+                    "format": ext.lstrip(".").upper(),
+                    "estimated_type": _estimate_model_type(fpath),
+                    "path": str(fpath),
+                    "folder": str(fpath.parent),
+                }
+            )
+    return found
+
+
+def _default_orphan_scan_dirs(custom_dirs: list[str]) -> list[Path]:
+    home = Path.home()
+    candidates = [
+        home / ".cache" / "huggingface" / "hub",
+        home / ".paddleocr",
+        home / ".paddlex",
+        home / ".local" / "share",
+        home / "Models",
+        home / "Downloads",
+        home / "Documents" / "AI",
+    ]
+    if sys.platform == "win32":
+        local_app = os.environ.get("LOCALAPPDATA")
+        if local_app:
+            candidates.append(Path(local_app))
+    for raw in custom_dirs:
+        if raw and raw.strip():
+            candidates.append(_expand_path(raw))
+
+    unique: list[Path] = []
+    seen: set[str] = set()
+    for p in candidates:
+        k = str(p).lower()
+        if k not in seen and _safe_is_dir(p):
+            seen.add(k)
+            unique.append(p)
+    return unique
+
+
+def detect_builtin_engine_status() -> dict[str, Any]:
+    """Check whether BonsAI's built-in llama.cpp engine binary is already available."""
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent.parent))
+    data_dir = get_user_data_dir()
+    candidates = [
+        base / "runtime" / "llama-server.exe",
+        base / "runtime" / "llama-server",
+        data_dir / "runtime" / "llama-server.exe",
+        data_dir / "runtime" / "llama-server",
+    ]
+    for c in candidates:
+        if _safe_is_file(c):
+            return {
+                "id": "bonsai-builtin",
+                "name": "Motore BonsAI (integrato)",
+                "engine": "llama.cpp",
+                "ready": True,
+                "status_label": "Pronto",
+                "path": str(c),
+                "description": "Motore locale gestito direttamente da BonsAI per modelli GGUF.",
+            }
+    return {
+        "id": "bonsai-builtin",
+        "name": "Motore BonsAI (integrato)",
+        "engine": "llama.cpp",
+        "ready": False,
+        "status_label": "Da scaricare al primo utilizzo",
+        "path": "",
+        "description": "Si prepara automaticamente la prima volta che avvii un modello senza motori esterni.",
+    }
+
+
+def _build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
+    mem = profile_dict.get("memory") or {}
+    gpu = profile_dict.get("gpu") or {}
+    total_ram = float(mem.get("total_gb") or 0.0)
+    gpu_detected = bool(gpu.get("detected"))
+    vram_gb = float(gpu.get("vram_gb") or 0.0)
+
+    if total_ram >= 24.0 or (gpu_detected and vram_gb >= 8.0):
+        tier = "advanced"
+        headline = "Il tuo PC è pronto per modelli avanzati"
+        detail = "Hai memoria e potenza sufficienti anche per assistenti più completi e analisi veloci."
+    elif total_ram >= 12.0 or (gpu_detected and vram_gb >= 4.0):
+        tier = "medium"
+        headline = "Il tuo PC è pronto per modelli medi"
+        detail = "Puoi usare comodamente assistenti quotidiani per testi, documenti e traduzioni offline."
+    else:
+        tier = "light"
+        headline = "Il tuo PC è pronto per modelli leggeri"
+        detail = "Consigliamo modelli compatti e veloci per lasciare sempre memoria libera al sistema."
+
+    return {
+        "tier": tier,
+        "headline": headline,
+        "detail": detail,
+    }
+
+
+def _detect_entry(
+    entry: RegistryEntry,
+    platform_key: str,
+    running_procs: set[str],
+    py_pkgs: set[str],
+    node_pkgs: dict[str, Path],
+    vscode_exts: dict[str, Path],
+    check_http: bool = True,
+) -> dict[str, Any]:
+    detected_paths: list[str] = []
+    evidence: list[str] = []
+
+    # 1. Check CLI binaries on PATH
+    for bin_name in entry.binary_names:
+        resolved = shutil.which(bin_name)
+        if resolved:
+            detected_paths.append(resolved)
+            evidence.append("cli")
+
+    # 2. Check standard desktop application paths
+    for raw_path in entry.app_paths.get(platform_key, ()):
+        candidate = _expand_path(raw_path)
+        if _safe_exists(candidate):
+            detected_paths.append(str(candidate))
+            evidence.append("app")
+
+    # 3. Check installed Python packages
+    for pkg in entry.python_packages:
+        norm = pkg.strip().lower().replace("_", "-")
+        if norm in py_pkgs:
+            evidence.append(f"python:{pkg}")
+
+    # 4. Check installed global Node packages
+    for pkg in entry.node_packages:
+        hit = node_pkgs.get(pkg.strip().lower())
+        if hit is not None:
+            detected_paths.append(str(hit))
+            evidence.append(f"node:{pkg}")
+
+    # 5. Check installed VS Code / Cursor / Windsurf extensions
+    for ext_id in entry.vscode_extensions:
+        hit = vscode_exts.get(ext_id.strip().lower())
+        if hit is not None:
+            detected_paths.append(str(hit))
+            evidence.append(f"vscode:{ext_id}")
+
+    installed = len(evidence) > 0
+
+    # Strict running check: exact process executable name OR real HTTP health signature
+    running = False
+    proc_match = any(p.lower() in running_procs for p in entry.process_names)
+    if proc_match:
+        running = True
+    elif check_http and installed and entry.default_ports and entry.health_endpoint:
+        for port in entry.default_ports:
+            if _probe_http_health(port, entry.health_endpoint):
+                running = True
+                break
+
+    # Deduplicate detected paths preserving order
+    unique_paths: list[str] = []
+    seen_p: set[str] = set()
+    for p in detected_paths:
+        k = p.lower()
+        if k not in seen_p:
+            seen_p.add(k)
+            unique_paths.append(p)
+
+    return {
+        "id": entry.id,
+        "name": entry.name,
+        "category": entry.category,
+        "subcategory": entry.subcategory,
+        "description": entry.description,
+        "installed": installed,
+        "running": running,
+        "status_label": ("Acceso" if running else "Spento") if installed else "Non installato",
+        "controllable": entry.controllable,
+        "adapter_id": entry.adapter_id,
+        "detected_paths": unique_paths,
+        "evidence": evidence,
+        "default_ports": list(entry.default_ports),
+    }
+
+
+def _db_path() -> Path:
+    return get_user_data_dir() / "inventory.db"
+
+
+_FALLBACK_DB_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "inventory.db"
+
+
+def _connect_cache_db() -> sqlite3.Connection:
+    target = _db_path()
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(str(target), timeout=5.0)
+    except OSError:
+        _FALLBACK_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(str(_FALLBACK_DB_PATH), timeout=5.0)
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS my_pc_cache (
+            cache_key TEXT PRIMARY KEY,
+            payload_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )
+        """
+    )
+    return conn
+
+
+def _read_my_pc_cache() -> dict[str, Any] | None:
+    try:
+        with contextlib.closing(_connect_cache_db()) as conn:
+            row = conn.execute(
+                "SELECT payload_json, updated_at FROM my_pc_cache WHERE cache_key = 'snapshot'"
+            ).fetchone()
+            if row:
+                data = json.loads(row[0])
+                if isinstance(data, dict):
+                    data["cached"] = True
+                    data["scanned_at"] = row[1]
+                    return data
+    except (sqlite3.Error, ValueError, OSError):
+        pass
+    return None
+
+
+def _write_my_pc_cache(payload: dict[str, Any]) -> None:
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    payload["scanned_at"] = now
+    payload["cached"] = False
+    try:
+        with contextlib.closing(_connect_cache_db()) as conn:
+            conn.execute(
+                """
+                INSERT INTO my_pc_cache (cache_key, payload_json, updated_at)
+                VALUES ('snapshot', ?, ?)
+                ON CONFLICT(cache_key) DO UPDATE SET
+                    payload_json = excluded.payload_json,
+                    updated_at = excluded.updated_at
+                """,
+                (json.dumps(payload), now),
+            )
+            conn.commit()
+    except (sqlite3.Error, OSError):
+        pass
+
+
+def get_my_pc_snapshot(force_scan: bool = False) -> dict[str, Any]:
+    """Return full My PC diagnostics, detected engines/harnesses, and offline models."""
+    if not force_scan:
+        cached = _read_my_pc_cache()
+        if cached is not None:
+            # Refresh live hardware/RAM readout even when serving cached disk scan
+            profile_dict = get_hardware_profile().to_dict()
+            cached["hardware"] = profile_dict
+            cached["summary"] = _build_pc_summary(profile_dict)
+            cached["builtin_engine"] = detect_builtin_engine_status()
+            return cached
+
+    platform_key = sys.platform if sys.platform in ("win32", "darwin") else "linux"
+    profile_dict = get_hardware_profile().to_dict()
+    settings = load_settings()
+    custom_dirs: list[str] = list(settings.get("custom_scan_dirs") or [])
+
+    running_procs = _collect_running_process_names()
+    py_pkgs = _collect_installed_python_packages()
+    node_pkgs = _collect_global_node_packages()
+    vscode_exts = _collect_vscode_extensions()
+
+    detected_runtimes: list[dict[str, Any]] = []
+    other_runtimes: list[dict[str, Any]] = []
+    detected_harnesses: list[dict[str, Any]] = []
+    other_harnesses: list[dict[str, Any]] = []
+    runtime_models: list[dict[str, Any]] = []
+    runtime_model_paths: set[str] = set()
+
+    for entry in REGISTRY:
+        item = _detect_entry(
+            entry=entry,
+            platform_key=platform_key,
+            running_procs=running_procs,
+            py_pkgs=py_pkgs,
+            node_pkgs=node_pkgs,
+            vscode_exts=vscode_exts,
+        )
+
+        # Offline disk model scan for supported runtimes (visible even when engine is stopped)
+        if entry.category == "runtime" and entry.model_dirs.get(platform_key):
+            dirs = [_expand_path(d) for d in entry.model_dirs.get(platform_key, ())]
+            if entry.id == "ollama":
+                found_models = _scan_ollama_manifests(dirs)
+            else:
+                found_models = []
+                for d in dirs:
+                    found_models.extend(
+                        _scan_generic_model_dir(
+                            root=d,
+                            max_depth=_MAX_RUNTIME_MODEL_DEPTH,
+                            runtime_id=entry.id,
+                            runtime_label=entry.name,
+                        )
+                    )
+            for m in found_models:
+                m["status_label"] = "Pronto — motore attivo" if item["running"] else "Pronto — motore spento"
+                runtime_models.append(m)
+                runtime_model_paths.add(str(m.get("path", "")).lower())
+
+        if entry.category == "runtime":
+            if item["installed"]:
+                detected_runtimes.append(item)
+            else:
+                other_runtimes.append(item)
+        else:
+            if item["installed"]:
+                detected_harnesses.append(item)
+            else:
+                other_harnesses.append(item)
+
+    # Standalone orphan model scanner (OCR, PII, embedding, GGUF, ONNX, etc.)
+    orphan_models: list[dict[str, Any]] = []
+    seen_orphan_paths: set[str] = set()
+    for scan_dir in _default_orphan_scan_dirs(custom_dirs):
+        for m in _scan_generic_model_dir(root=scan_dir, max_depth=_MAX_SCAN_DEPTH):
+            key = str(m.get("path", "")).lower()
+            if key in runtime_model_paths or key in seen_orphan_paths:
+                continue
+            seen_orphan_paths.add(key)
+            m["status_label"] = "Trovato su disco"
+            orphan_models.append(m)
+
+    payload: dict[str, Any] = {
+        "summary": _build_pc_summary(profile_dict),
+        "hardware": profile_dict,
+        "builtin_engine": detect_builtin_engine_status(),
+        "detected_runtimes": detected_runtimes,
+        "detected_harnesses": detected_harnesses,
+        "runtime_models": runtime_models,
+        "orphan_models": orphan_models,
+        "other_runtimes": other_runtimes,
+        "other_harnesses": other_harnesses,
+        "custom_scan_dirs": custom_dirs,
+        "total_supported_count": len(REGISTRY),
+        "scanned_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "cached": False,
+    }
+    _write_my_pc_cache(payload)
+    return payload

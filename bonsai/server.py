@@ -21,6 +21,7 @@ from bonsai.adapters import (
 )
 from bonsai.advisor import recommend_for_task
 from bonsai.catalog import install_catalog_entry, query_catalog, sync_catalog
+from bonsai.detection import get_my_pc_snapshot
 from bonsai.hardware import get_hardware_profile, get_status_snapshot
 from bonsai.i18n_manager import download_language, list_languages, load_language_dict
 from bonsai.identity import load_app_identity
@@ -193,6 +194,36 @@ def api_inventory() -> JSONResponse:
 @app.post("/api/inventory/scan")
 def api_inventory_scan() -> JSONResponse:
     return JSONResponse(get_full_inventory(force_scan=True))
+
+
+@app.get("/api/my-pc")
+def api_my_pc() -> JSONResponse:
+    return JSONResponse(get_my_pc_snapshot(force_scan=False))
+
+
+@app.post("/api/my-pc/scan")
+def api_my_pc_scan() -> JSONResponse:
+    return JSONResponse(get_my_pc_snapshot(force_scan=True))
+
+
+@app.post("/api/my-pc/runtime/{runtime_id}/start")
+def api_my_pc_runtime_start(runtime_id: str) -> JSONResponse:
+    adapter = get_adapter(runtime_id)
+    if adapter is None:
+        raise HTTPException(status_code=404, detail=f"Motore non controllabile: {runtime_id}")
+    result = adapter.start()
+    snapshot = get_my_pc_snapshot(force_scan=True)
+    return JSONResponse({**result.to_dict(), "snapshot": snapshot})
+
+
+@app.post("/api/my-pc/runtime/{runtime_id}/stop")
+def api_my_pc_runtime_stop(runtime_id: str) -> JSONResponse:
+    adapter = get_adapter(runtime_id)
+    if adapter is None:
+        raise HTTPException(status_code=404, detail=f"Motore non controllabile: {runtime_id}")
+    result = adapter.stop()
+    snapshot = get_my_pc_snapshot(force_scan=True)
+    return JSONResponse({**result.to_dict(), "snapshot": snapshot})
 
 
 @app.get("/api/i18n/languages")

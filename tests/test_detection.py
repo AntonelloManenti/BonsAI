@@ -1,0 +1,120 @@
+"""Unit tests for the declarative runtime/harness registry and strict detector."""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from bonsai.adapters.base import BaseRuntimeAdapter, RuntimeAdapter
+from bonsai.detection import (
+    REGISTRY,
+    STANDALONE_EXTENSIONS,
+    get_entries_by_category,
+    get_entry,
+)
+from bonsai.detection.detector import (
+    _estimate_model_type,
+    _scan_generic_model_dir,
+    _scan_ollama_manifests,
+)
+
+
+class DetectionRegistryTests(unittest.TestCase):
+    def test_runtime_adapter_alias_matches_base(self) -> None:
+        self.assertIs(RuntimeAdapter, BaseRuntimeAdapter)
+
+    def test_registry_has_full_coverage(self) -> None:
+        runtimes = get_entries_by_category("runtime")
+        harnesses = get_entries_by_category("harness")
+        self.assertGreaterEqual(len(REGISTRY), 65)
+        self.assertGreaterEqual(len(runtimes), 35)
+        self.assertGreaterEqual(len(harnesses), 35)
+
+        ids = [e.id for e in REGISTRY]
+        self.assertEqual(len(ids), len(set(ids)), "Duplicate entry IDs in registry")
+
+        for expected in (
+            "colibri",
+            "ds4",
+            "ktransformers",
+            "airllm",
+            "powerinfer",
+            "llama-cpp",
+            "mlx",
+            "exllamav2",
+            "ollama",
+            "lm-studio",
+            "jan",
+            "gpt4all",
+            "anythingllm",
+            "vllm",
+            "sglang",
+            "opencode",
+            "claude-code",
+            "codex-cli",
+            "gemini-cli",
+            "aider",
+            "cline",
+            "roo-code",
+            "continue-dev",
+            "openhands",
+            "openclaw",
+            "letta",
+            "langgraph",
+            "pydantic-ai",
+            "smolagents",
+            "crewai",
+            "browser-use",
+            "gpt-researcher",
+            "livekit-pipecat",
+        ):
+            self.assertIsNotNone(get_entry(expected), f"Missing entry: {expected}")
+
+    def test_standalone_extensions_cover_required_formats(self) -> None:
+        for ext in (".gguf", ".onnx", ".pdmodel", ".safetensors", ".bin", ".pt", ".pth", ".mlmodel", ".exl2"):
+            self.assertIn(ext, STANDALONE_EXTENSIONS)
+
+    def test_estimate_model_type_labels(self) -> None:
+        self.assertEqual(_estimate_model_type(Path("C:/models/paddleocr/det.onnx")), "OCR")
+        self.assertEqual(_estimate_model_type(Path("C:/models/rizzo_pii/model.onnx")), "Privacy / PII")
+        self.assertEqual(_estimate_model_type(Path("C:/models/qwen2.5-3b-instruct.gguf")), "Modello testo")
+
+    def test_generic_scanner_finds_models_and_skips_junk(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # Valid model (> 1 MB)
+            valid = root / "paddleocr" / "det_model.onnx"
+            valid.parent.mkdir(parents=True)
+            valid.write_bytes(b"0" * (2 * 1024 * 1024))
+            # Too small (< 1 MB)
+            tiny = root / "tiny.onnx"
+            tiny.write_bytes(b"0" * 1024)
+            # Ignored folder
+            ignored = root / "node_modules" / "pkg" / "big.bin"
+            ignored.parent.mkdir(parents=True)
+            ignored.write_bytes(b"0" * (2 * 1024 * 1024))
+
+            found = _scan_generic_model_dir(root, max_depth=3)
+            self.assertEqual(len(found), 1)
+            self.assertEqual(found[0]["estimated_type"], "OCR")
+            self.assertEqual(found[0]["format"], "ONNX")
+
+    def test_offline_ollama_manifest_discovery(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "manifests"
+            manifest = root / "registry.ollama.ai" / "library" / "qwen2.5" / "3b"
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text(
+                json.dumps({"layers": [{"size": 1024 * 1024 * 100}]}),
+                encoding="utf-8",
+            )
+            found = _scan_ollama_manifests([root])
+            self.assertEqual(len(found), 1)
+            self.assertEqual(found[0]["name"], "qwen2.5:3b")
+            self.assertEqual(found[0]["runtime_id"], "ollama")
+
+
+if __name__ == "__main__":
+    unittest.main()

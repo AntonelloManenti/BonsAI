@@ -33,7 +33,7 @@ BonsAI/
 │   ├── shell.js              # Central router, channel identity (Stable/Beta), Settings, updater
 │   └── sections/
 │       ├── home/home.js      # Home hub: prompt bar, 14 activities, persistent dynamic sort
-│       ├── my_pc/my_pc.js    # My PC module (locked while in development)
+│       ├── my_pc/my_pc.js    # My PC module (live RAM/disk, engines, harnesses, offline models)
 │       ├── my_models/my_models.js  # My Models module (locked while in development)
 │       └── catalog/catalog.js      # Catalog module (locked while in development)
 ├── bonsai/
@@ -46,6 +46,10 @@ BonsAI/
 │   ├── scanner.py            # 5-category scanner + offline SQLite cache + safe key check
 │   ├── i18n_manager.py       # Optional languages (en default, on-demand download from GitHub)
 │   ├── updater.py            # GitHub Releases update check/download + SemVer
+│   ├── detection/            # Declarative 74-entry registry + strict offline detector
+│   │   ├── __init__.py       # Exports REGISTRY, get_my_pc_snapshot, STANDALONE_EXTENSIONS
+│   │   ├── registry.py       # 37 external runtimes + 37 agent harnesses (data-driven)
+│   │   └── detector.py       # Strict binary/process/HTTP detector + orphan model scanner
 │   ├── adapters/             # Isolated connectors for Ollama, LM Studio, llama.cpp, colibri
 │   │   ├── __init__.py       # Adapter registry + compute_uninstall_impact (cascading alerts)
 │   │   ├── base.py           # BaseRuntimeAdapter interface, InstalledItem, ActionResult
@@ -70,6 +74,7 @@ BonsAI/
 │   ├── test_i18n_manager.py  # Unit tests for optional languages and on-demand download
 │   ├── test_scanner.py       # Unit tests for 5-category scanner, LM Studio, and offline Ollama
 │   ├── test_home_ui.py       # Unit tests for modular Home, Stable/Beta identity, and activity sort
+│   ├── test_detection.py     # Unit tests for 74-entry registry, strict detector, and offline scan
 │   └── test_updater.py       # Unit tests for SemVer, channels, skip, and updater endpoints
 ├── docs/
 │   ├── PRODUCT_SPEC.md       # Single source of truth: product specification and architecture
