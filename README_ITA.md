@@ -14,8 +14,11 @@
 
 ## Preview Board
 <p align="center">
-  <img src="docs/reference/preview-home.jpeg" alt="Anteprima Home di BonsAI" width="49%" />
-  <img src="docs/reference/preview-my-pc.jpeg" alt="Anteprima Il mio PC di BonsAI" width="49%" />
+  <img src="docs/reference/preview-home.jpeg" alt="Anteprima Home di BonsAI" width="100%" />
+</p>
+<br />
+<p align="center">
+  <img src="docs/reference/preview-my-pc.jpeg" alt="Anteprima Il mio PC di BonsAI" width="100%" />
 </p>
 
 ## Downloads
