@@ -268,3 +268,11 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Integrated the only missing non-path details directly into **`Hardware per l'AI`** (`bonsai/detection/detector.py` + `my_pc.js` + `shell.css`): integrated GPU VRAM (`VRAM condivisa`), full CPU instructions list (`AVX2, ... presenti — velocizzano i modelli su CPU`), and a subtle `Sistema operativo` footer line.
   - Updated `tests/test_home_ui.py` to verify zero `Dettagli tecnici` / `detected_paths` inside `my_pc.js`.
 - **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).
+
+### 2026-12-28 — Session 30 (Indicative Model Examples & 3-Row Essential Bottom Card in `Il mio PC` on `dev`)
+- **Changes made:**
+  - Enriched `build_pc_summary()` in `bonsai/detection/detector.py` with tier-specific indicative model examples in `can_do` and explicit *slow* vs *do NOT use* examples in `cannot_do`.
+  - Added `_build_simple_environment()` (refreshed live on every `/api/system/report` call) returning the 3 essential rows: installed engines/agents names, installed models count + preview, and live RAM/active-engine status.
+  - Replaced the bottom cards in `ui/sections/my_pc/my_pc.js` with a single clean 3-row summary card (`Motori già installati trovati`, `Modelli già installati trovati` + `Gestisci modelli`, `Attivo ora in RAM`).
+  - Updated `ui/shell.css`, `tests/test_home_ui.py`, and `tests/test_detection.py`.
+- **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).

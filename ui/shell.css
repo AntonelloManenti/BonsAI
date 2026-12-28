@@ -1121,6 +1121,57 @@ a:focus-visible {
   color: var(--color-deep-moss);
 }
 
+.mypc-simple-env {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: var(--space-2) var(--space-5);
+}
+
+.mypc-simple-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-card-border-soft);
+  flex-wrap: wrap;
+}
+
+.mypc-simple-row:last-child {
+  border-bottom: none;
+}
+
+.mypc-simple-row__content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 220px;
+  flex: 1;
+}
+
+.mypc-simple-row__label {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--color-deep-moss);
+}
+
+.mypc-simple-row__value {
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.mypc-simple-row__value--active {
+  font-weight: var(--weight-semibold);
+  color: var(--color-deep-moss);
+}
+
+.mypc-simple-row__btn {
+  flex-shrink: 0;
+}
+
 .mypc-alert {
   margin-top: var(--space-3);
   padding: var(--space-3) var(--space-4);

@@ -251,94 +251,47 @@
       page.appendChild(verdictGrid);
     }
 
-    // ---------- 4. Local AI Environment (Compact + link to My Models) ----------
-    const envSec = el('section', 'mypc-section');
-    envSec.appendChild(el('h2', 'mypc-section__title', 'Ambiente AI locale'));
-    const envList = el('div', 'mypc-list');
+    // ---------- 4. Essential 3-Row Local AI Summary ----------
+    const env = snap.simple_environment || {};
+    const simpleCard = el('section', 'mypc-card mypc-simple-env');
+    simpleCard.setAttribute('aria-label', 'Riepilogo rapido AI locale');
 
-    // Built-in BonsAI engine
-    const builtin = snap.builtin_engine || {};
-    const builtinRow = el('article', 'mypc-row mypc-row--highlight');
-    const bInfo = el('div', 'mypc-row__info');
-    bInfo.appendChild(el('h3', 'mypc-row__title', builtin.name || 'Motore BonsAI (integrato)'));
-    bInfo.appendChild(el('p', 'mypc-row__desc', builtin.description || 'Motore locale gestito da BonsAI.'));
-    const bActions = el('div', 'mypc-row__actions');
-    bActions.appendChild(
-      createStatusBadge(builtin.status_label || 'Da scaricare al primo utilizzo', builtin.ready ? 'ok' : 'warn')
-    );
-    builtinRow.appendChild(bInfo);
-    builtinRow.appendChild(bActions);
-    envList.appendChild(builtinRow);
+    const rowEngines = el('div', 'mypc-simple-row');
+    const engTextWrap = el('div', 'mypc-simple-row__content');
+    engTextWrap.appendChild(el('span', 'mypc-simple-row__label', 'Motori già installati trovati'));
+    engTextWrap.appendChild(el('span', 'mypc-simple-row__value', env.installed_engines_text || 'Nessuno'));
+    rowEngines.appendChild(engTextWrap);
 
-    // Installed external engines & harnesses only
-    const detectedRuntimes = Array.isArray(snap.detected_runtimes) ? snap.detected_runtimes : [];
-    const detectedHarnesses = Array.isArray(snap.detected_harnesses) ? snap.detected_harnesses : [];
-
-    detectedRuntimes.forEach((rt) => {
-      const row = el('article', 'mypc-row');
-      const info = el('div', 'mypc-row__info');
-      info.appendChild(el('h3', 'mypc-row__title', rt.name));
-      info.appendChild(el('p', 'mypc-row__desc', rt.description || rt.subcategory));
-      const rActions = el('div', 'mypc-row__actions');
-      rActions.appendChild(createStatusBadge(rt.running ? 'Acceso' : 'Spento', rt.running ? 'ok' : 'idle'));
-
-      if (rt.controllable && rt.adapter_id) {
-        const btn = el('button', rt.running ? 'btn' : 'btn btn--primary', rt.running ? 'Ferma' : 'Avvia');
-        btn.type = 'button';
-        btn.addEventListener('click', async () => {
-          btn.disabled = true;
-          btn.textContent = rt.running ? 'Arresto…' : 'Avvio…';
-          await toggleRuntime(rt.adapter_id, rt.running ? 'stop' : 'start', container, ctx);
-        });
-        rActions.appendChild(btn);
-      }
-
-      row.appendChild(info);
-      row.appendChild(rActions);
-      envList.appendChild(row);
-    });
-
-    detectedHarnesses.forEach((h) => {
-      const row = el('article', 'mypc-row');
-      const info = el('div', 'mypc-row__info');
-      info.appendChild(el('h3', 'mypc-row__title', h.name));
-      info.appendChild(el('p', 'mypc-row__desc', `${h.subcategory} — ${h.description}`));
-      const hActions = el('div', 'mypc-row__actions');
-      hActions.appendChild(createStatusBadge(h.running ? 'Acceso' : 'Installato', h.running ? 'ok' : 'idle'));
-      row.appendChild(info);
-      row.appendChild(hActions);
-      envList.appendChild(row);
-    });
-
-    // Single compact link row pointing to My Models (no duplicated model cards)
-    const modelsSummary = snap.models_summary || {};
-    const runtimeCount = Number(modelsSummary.runtime_count ?? (snap.runtime_models || []).length);
-    const orphanCount = Number(modelsSummary.orphan_count ?? (snap.orphan_models || []).length);
-    const summaryText = modelsSummary.message || (
-      runtimeCount + orphanCount > 0
-        ? `Trovati ${runtimeCount + orphanCount} modelli locali sul disco.`
-        : 'Nessun modello locale rilevato al momento sul disco.'
-    );
-
-    const modelsLinkRow = el('article', 'mypc-row mypc-row--models-link');
-    const mInfo = el('div', 'mypc-row__info');
-    mInfo.appendChild(el('h3', 'mypc-row__title', 'Modelli sul tuo PC'));
-    mInfo.appendChild(el('p', 'mypc-row__desc', summaryText));
-    const mActions = el('div', 'mypc-row__actions');
-    const manageBtn = el('button', 'btn btn--cta', 'Gestisci modelli');
+    const rowModels = el('div', 'mypc-simple-row');
+    const modTextWrap = el('div', 'mypc-simple-row__content');
+    modTextWrap.appendChild(el('span', 'mypc-simple-row__label', 'Modelli già installati trovati'));
+    modTextWrap.appendChild(el('span', 'mypc-simple-row__value', env.installed_models_text || 'Nessuno'));
+    rowModels.appendChild(modTextWrap);
+    const manageBtn = el('button', 'btn btn--cta mypc-simple-row__btn', 'Gestisci modelli');
     manageBtn.type = 'button';
     manageBtn.addEventListener('click', () => {
       if (ctx && typeof ctx.navigate === 'function') {
         ctx.navigate('my_models');
       }
     });
-    mActions.appendChild(manageBtn);
-    modelsLinkRow.appendChild(mInfo);
-    modelsLinkRow.appendChild(mActions);
-    envList.appendChild(modelsLinkRow);
+    rowModels.appendChild(manageBtn);
 
-    envSec.appendChild(envList);
-    page.appendChild(envSec);
+    const rowActive = el('div', 'mypc-simple-row');
+    const actTextWrap = el('div', 'mypc-simple-row__content');
+    actTextWrap.appendChild(el('span', 'mypc-simple-row__label', 'Attivo ora in RAM'));
+    actTextWrap.appendChild(
+      el(
+        'span',
+        env.has_active_now ? 'mypc-simple-row__value mypc-simple-row__value--active' : 'mypc-simple-row__value',
+        env.active_now_text || 'Nessun modello o motore AI è attualmente attivo in RAM'
+      )
+    );
+    rowActive.appendChild(actTextWrap);
+
+    simpleCard.appendChild(rowEngines);
+    simpleCard.appendChild(rowModels);
+    simpleCard.appendChild(rowActive);
+    page.appendChild(simpleCard);
 
     container.appendChild(page);
   }

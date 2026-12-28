@@ -29,7 +29,7 @@ import httpx
 import psutil
 
 from bonsai.detection.registry import REGISTRY, RegistryEntry
-from bonsai.hardware import get_hardware_profile
+from bonsai.hardware import get_hardware_profile, get_status_snapshot
 from bonsai.hardware.common import bytes_to_gb
 from bonsai.identity import get_user_data_dir
 from bonsai.settings import load_settings
@@ -620,7 +620,12 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
         can_do.append("Usare modelli medi e avanzati (~7B–14B e oltre) in locale")
         if dedicated_gpu:
             can_do.append(f"Accelerare le risposte con la GPU dedicata ({vram_gb:.1f} GB VRAM)")
-        cannot_do.append("Modelli giganti (70B+) restano molto impegnativi su un solo PC")
+        can_do.append(
+            "Esempi adatti (a titolo di esempio): Qwen 2.5 14B, Mistral Small, DeepSeek R1 14B/32B, Llama 3.1 8B"
+        )
+        cannot_do.append(
+            "Da NON usare su un solo PC: modelli giganti da 70B+ (es. Llama 70B, DeepSeek 70B) restano troppo pesanti o lenti"
+        )
     elif dedicated_gpu and total_ram >= 12.0 and vram_gb >= 4.0:
         tier = "medium"
         headline = "Il tuo PC gestisce bene modelli leggeri e medi"
@@ -630,7 +635,15 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
         )
         can_do.append("Usare modelli leggeri e medi (~3B–9B parametri)")
         can_do.append(f"Accelerare le risposte con la GPU dedicata ({vram_gb:.1f} GB VRAM)")
-        cannot_do.append("Modelli grandi (13B–14B+/30B+) possono saturare RAM o VRAM")
+        can_do.append(
+            "Esempi adatti (a titolo di esempio): Qwen 2.5 7B, Llama 3.1 8B, Mistral 7B, Gemma 2 9B, Phi-3 Mini"
+        )
+        cannot_do.append(
+            "Girano ma lentamente: modelli da 13B–14B (es. Qwen 2.5 14B) possono riempire la VRAM e rallentare il sistema"
+        )
+        cannot_do.append(
+            "Da NON usare su questo PC: modelli grandi da 30B o 70B+ (es. Qwen 32B, DeepSeek 32B/70B, Llama 70B)"
+        )
     elif total_ram > 10.0:
         tier = "light"
         headline = "Il tuo PC gestisce bene i modelli leggeri (fino a ~4B)"
@@ -640,8 +653,15 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
             "sensibilmente lenti e occupano molta memoria."
         )
         can_do.append("Usare modelli leggeri (1B–4B parametri) in modo fluido su CPU")
-        cannot_do.append("Senza GPU dedicata, i modelli medi (7B–9B) risultano sensibilmente lenti")
-        cannot_do.append("Modelli grandi (13B–14B+ / 30B+) rischiano rallentamenti estremi, swap o crash")
+        can_do.append(
+            "Esempi adatti (a titolo di esempio): Gemma 2 2B, Llama 3.2 3B, Qwen 2.5 3B, Phi-3 Mini, SmolLM2 1.7B"
+        )
+        cannot_do.append(
+            "Girano ma molto lentamente: modelli medi da 7B–9B (es. Qwen 2.5 7B, Llama 3.1 8B, Qwen 3.5 9B) su sola CPU sono sensibilmente lenti e occupano molta memoria"
+        )
+        cannot_do.append(
+            "Da NON usare su questo PC: modelli grandi da 13B–14B, 30B o 70B+ (es. Qwen 14B/32B, DeepSeek 32B/70B, Llama 70B) superano la memoria disponibile o bloccano il sistema"
+        )
     else:
         tier = "ultra-light"
         headline = "Il tuo PC è adatto solo a modelli molto leggeri (1B–2B)"
@@ -650,7 +670,15 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
             "si usano modelli compatti per attività brevi; i modelli medi non sono consigliati."
         )
         can_do.append("Usare modelli molto leggeri (1B–2B parametri) per testi brevi")
-        cannot_do.append("I modelli medi (7B–9B) e grandi (13B+) non sono consigliati su 8 GB di RAM")
+        can_do.append(
+            "Esempi adatti (a titolo di esempio): SmolLM2 1.7B, Qwen 2.5 1.5B, Gemma 2 2B, Llama 3.2 1B"
+        )
+        cannot_do.append(
+            "Girano ma molto lentamente: modelli da 3B–4B (es. Llama 3.2 3B, Phi-3 Mini) possono saturare la RAM libera"
+        )
+        cannot_do.append(
+            "Da NON usare su questo PC: modelli medi o grandi da 7B, 14B, 30B o 70B+ (es. Llama 3.1 8B, Qwen 7B/14B/32B, DeepSeek 32B/70B)"
+        )
 
     if not dedicated_gpu:
         cannot_do.append(
@@ -845,16 +873,91 @@ def _write_my_pc_cache(payload: dict[str, Any]) -> None:
         pass
 
 
+def _build_simple_environment(
+    detected_runtimes: list[dict[str, Any]],
+    detected_harnesses: list[dict[str, Any]],
+    runtime_models: list[dict[str, Any]],
+    orphan_models: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Build the 3-row concise summary for the bottom card of My PC."""
+    # 1. Installed engines/agents (names only)
+    installed_names = [str(r.get("name")) for r in detected_runtimes if r.get("name")]
+    installed_names.extend(str(h.get("name")) for h in detected_harnesses if h.get("name"))
+    engines_text = ", ".join(installed_names) if installed_names else "Nessuno"
+
+    # 2. Installed models (count + concise preview of names)
+    all_models = list(runtime_models) + list(orphan_models)
+    total_models = len(all_models)
+    if total_models == 0:
+        models_text = "Nessuno"
+    else:
+        preview_names = [str(m.get("name")) for m in all_models[:3] if m.get("name")]
+        suffix = ", …" if total_models > 3 else ""
+        label_word = "modello" if total_models == 1 else "modelli"
+        models_text = (
+            f"{total_models} {label_word} ({', '.join(preview_names)}{suffix})"
+            if preview_names
+            else f"{total_models} {label_word}"
+        )
+
+    # 3. Currently active in RAM (live check)
+    active_parts: list[str] = []
+    try:
+        status_snap = get_status_snapshot().to_dict()
+        loaded = status_snap.get("loaded_models") or []
+        for lm in loaded:
+            name = str(lm.get("name") or "").strip()
+            size_gb = float(lm.get("size_gb") or 0.0)
+            if name:
+                active_parts.append(f"{name} ({size_gb:.1f} GB)" if size_gb > 0 else name)
+        running_services = [
+            str(s.get("name")) for s in (status_snap.get("services") or []) if s.get("running") and s.get("name")
+        ]
+    except Exception:
+        running_services = []
+
+    if not running_services:
+        running_services = [
+            str(r.get("name")) for r in detected_runtimes if r.get("running") and r.get("name")
+        ]
+
+    if active_parts:
+        active_now_text = f"In RAM ora: {', '.join(active_parts)}"
+        if running_services:
+            active_now_text += f" • Motori attivi: {', '.join(running_services)}"
+        has_active_now = True
+    elif running_services:
+        active_now_text = f"Motori attivi ora: {', '.join(running_services)} (nessun modello caricato in RAM)"
+        has_active_now = True
+    else:
+        active_now_text = "Nessun modello o motore AI è attualmente attivo in RAM"
+        has_active_now = False
+
+    return {
+        "installed_engines_text": engines_text,
+        "installed_models_text": models_text,
+        "active_now_text": active_now_text,
+        "has_active_now": has_active_now,
+        "total_models_count": total_models,
+    }
+
+
 def get_my_pc_snapshot(force_scan: bool = False) -> dict[str, Any]:
     """Return full My PC diagnostics, detected engines/harnesses, and offline models."""
     if not force_scan:
         cached = _read_my_pc_cache()
         if cached is not None:
-            # Refresh live hardware/RAM readout even when serving cached disk scan
+            # Refresh live hardware/RAM readout and active-in-RAM status
             profile_dict = get_hardware_profile().to_dict()
             cached["hardware"] = profile_dict
             cached["summary"] = _build_pc_summary(profile_dict)
             cached["builtin_engine"] = detect_builtin_engine_status()
+            cached["simple_environment"] = _build_simple_environment(
+                cached.get("detected_runtimes") or [],
+                cached.get("detected_harnesses") or [],
+                cached.get("runtime_models") or [],
+                cached.get("orphan_models") or [],
+            )
             return cached
 
     platform_key = sys.platform if sys.platform in ("win32", "darwin") else "linux"
@@ -952,6 +1055,12 @@ def get_my_pc_snapshot(force_scan: bool = False) -> dict[str, Any]:
             "total_count": total_models,
             "message": models_msg,
         },
+        "simple_environment": _build_simple_environment(
+            detected_runtimes,
+            detected_harnesses,
+            runtime_models,
+            orphan_models,
+        ),
         "runtime_models": runtime_models,
         "orphan_models": orphan_models,
         "other_runtimes": other_runtimes,

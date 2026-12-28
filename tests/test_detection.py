@@ -153,6 +153,9 @@ class DetectionRegistryTests(unittest.TestCase):
         self.assertEqual(light_16gb_integrated["gpu_status_label"], "No — nessuna GPU dedicata")
         self.assertTrue(light_16gb_integrated["has_avx2_or_neon"])
         self.assertEqual(light_16gb_integrated["low_ram_warning"], "")
+        self.assertTrue(any("Gemma 2 2B" in s for s in light_16gb_integrated["can_do"]))
+        self.assertTrue(any("7B–9B" in s for s in light_16gb_integrated["cannot_do"]))
+        self.assertTrue(any("Da NON usare" in s for s in light_16gb_integrated["cannot_do"]))
 
         medium_dedicated = build_pc_summary(
             {
