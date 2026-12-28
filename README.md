@@ -13,16 +13,18 @@
 </p>
 
 ## Preview Board
+
 <p align="center">
-  <img src="docs/reference/preview-home-en.jpeg" alt="BonsAI Home Preview" width="49%" />
-  <img src="docs/reference/preview-my-pc-en.jpeg" alt="BonsAI My PC Preview" width="49%" />
+  <img src="docs/reference/preview-home-en.jpeg" alt="BonsAI Home Preview" width="100%" />
+</p>
+
+<p align="center">
+  <img src="docs/reference/preview-my-pc-en.jpeg" alt="BonsAI My PC Preview" width="100%" />
 </p>
 
 ## Downloads
 
 ### Stable Release (`Latest` — `v0.2.16`)
-
-Uses the official standard icon (`Deep Moss`) and includes the **Settings** panel (version info, automatic/manual update checks, and repository links).
 
 | Platform | Direct Download |
 | :--- | :--- |
@@ -32,7 +34,7 @@ Uses the official standard icon (`Deep Moss`) and includes the **Settings** pane
 
 ### Beta Release (`Pre-release` — `v0.2.12-beta.9`)
 
-Can be **installed side-by-side with the Stable version** — separate data directory and `AppId`, distinct Terracotta Clay icon, visible `BETA` badge in the header, and a **Settings** panel configured for the beta update channel (`make_latest: false`).
+Can be installed side-by-side with the Stable version — separate data directory and AppId, distinct icon, visible BETA badge in the header, and a Settings panel configured for the beta update channel.
 
 | Platform | Direct Download |
 | :--- | :--- |

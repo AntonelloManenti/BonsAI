@@ -390,3 +390,9 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Bumped beta version to **`0.2.12-beta.9`** (`channel: "beta"`) in `version.json`, `bonsai/__init__.py`, and `installer/bonsai.iss`.
   - Updated `CHANGELOG.md`, `README.md`, and `README_ITA.md` (symmetric download tables synced to Stable `v0.2.16` and Beta `v0.2.12-beta.9`; protected brand/preview images untouched).
 - **Next step:** Push `dev` and annotated tag **`v0.2.12-beta.9`** to trigger GitHub Actions pre-release build (`prerelease: true`, `make_latest: false`).
+
+### 2026-12-28 — Session 44 (Canonical README Rules Update on `dev` & `main`)
+- **Changes made:**
+  - Updated canonical README rules in `AGENTS.md` and `docs/skills/release_protocol.md`: vertical stacked `Preview Board` (`width="100%"`, never side-by-side), zero descriptive text under `Stable Release`, and fixed immutable `Beta Release` copy without `(make_latest: false)` or `Terracotta Clay` (CI `make_latest: false` remains unchanged).
+  - Applied updates to `README.md` and `README_ITA.md` on both `dev` (Beta) and `main` (Stable), keeping all protected brand/preview images untouched and updating `main`'s Beta link to `v0.2.12-beta.9`.
+- **Next step:** Continue development on `dev`.
