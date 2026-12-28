@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.12-beta.3] — 2026-12-28 *(Beta)*
+### Added
+- **Hybrid 74-entry runtime & harness registry (`bonsai/detection/`):** declarative registry covering 37 external inference engines and 37 agent harnesses, plus strict zero-false-positive detection and offline disk model discovery.
+- **Operational `Il mio PC` module (`my_pc`):** honest GPU/RAM/CPU/AVX2 verdict (`GET /api/system/report`) distinguishing integrated vs dedicated GPUs, dynamic low-free-RAM alert, concrete indicative model examples, and essential 3-row live environment summary.
+- **Operational `I miei modelli` module (`my_models`):** manage, unload from RAM, open folder, and safely uninstall models (no `Usa`/chat button), with mandatory safety lock blocking single-file deletion of models owned by third-party apps.
+- **Operational `Catalogo` module (`catalog`):** offline-first SQLite `catalog_v2` cache with honest compatibility badges (`Consigliato` / `Al limite` / `Non adatto`), installed cross-check, disk validation, and background install progress.
+- **Operational `Home` hub (`home`):** zero-noise workspace and local chat with automatic best-model routing (`POST /api/home/run`), transparent Ollama auto-start, contextual task controls, low-RAM hint, and `Ferma / Scarica dalla RAM`.
+### Fixed
+- Added `Cache-Control: no-store` middleware in `bonsai/server.py` and versioned UI assets in `index.html` to prevent stale browser caching.
+- Clarified integrated GPU wording as `fino a X.X GB condivisi con la RAM`.
+
 ## [0.2.12] — 2026-12-28 *(Stable)*
 ### Added
 - **Modular 4-section UI architecture (`ui/sections/`):** separated `home`, `my_pc`, `my_models`, and `catalog` behind a lightweight navigation shell (`ui/shell.js`, `ui/shell.css`) powered exclusively by `theme/tokens.css`.
