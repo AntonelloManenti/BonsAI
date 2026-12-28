@@ -106,6 +106,107 @@ def get_loaded_models_readonly(ollama_running: bool = False) -> list[LoadedModel
     return loaded
 
 
+# RAM / CPU / VRAM health thresholds (single source of truth in backend)
+RAM_DANGER_FREE_GB = 1.5
+RAM_WARN_FREE_GB = 3.5
+CPU_WARN_PERCENT = 75
+CPU_DANGER_PERCENT = 90
+VRAM_WARN_PERCENT = 75.0
+VRAM_DANGER_PERCENT = 92.0
+
+
+def compute_live_monitor_health(
+    *,
+    ram_total_gb: float,
+    ram_available_gb: float,
+    ram_ai_gb: float,
+    cpu_percent: float,
+    gpu_detected: bool,
+    gpu_dedicated: bool,
+    gpu_vram_gb: float | None,
+) -> dict[str, object]:
+    """Deterministically compute traffic-light status levels and labels."""
+    if ram_total_gb > 0 and ram_available_gb < RAM_DANGER_FREE_GB:
+        ram_status = "danger"
+    elif ram_total_gb > 0 and ram_available_gb < RAM_WARN_FREE_GB:
+        ram_status = "warn"
+    else:
+        ram_status = "ok"
+
+    cpu_int = int(round(max(0.0, float(cpu_percent))))
+    if cpu_int > CPU_DANGER_PERCENT:
+        cpu_status = "danger"
+        cpu_status_label = "Sotto sforzo"
+    elif cpu_int > CPU_WARN_PERCENT:
+        cpu_status = "warn"
+        cpu_status_label = "Alta"
+    else:
+        cpu_status = "ok"
+        cpu_status_label = "OK"
+
+    vram_status = "ok"
+    vram_status_label = ""
+    vram_used_gb: float | None = None
+    vram_total_gb: float | None = None
+    gpu_mode = "none"
+    gpu_text = "GPU: Solo CPU"
+
+    if gpu_detected:
+        if gpu_dedicated and gpu_vram_gb and gpu_vram_gb > 0:
+            gpu_mode = "dedicated"
+            vram_total_gb = round(float(gpu_vram_gb), 1)
+            vram_used_gb = round(min(max(0.0, float(ram_ai_gb)), vram_total_gb), 1)
+            vram_pct = (vram_used_gb / vram_total_gb) * 100.0 if vram_total_gb > 0 else 0.0
+            if vram_pct >= VRAM_DANGER_PERCENT:
+                vram_status = "danger"
+                vram_status_label = "Piena"
+            elif vram_pct >= VRAM_WARN_PERCENT:
+                vram_status = "warn"
+                vram_status_label = "Quasi piena"
+            else:
+                vram_status = "ok"
+                vram_status_label = "OK"
+            gpu_text = f"VRAM: {vram_used_gb:.1f} / {vram_total_gb:.1f} GB • {vram_status_label}"
+        else:
+            gpu_mode = "integrated"
+            if gpu_vram_gb and gpu_vram_gb > 0:
+                cap = round(float(gpu_vram_gb), 1)
+                gpu_text = f"GPU: Integrata (max {cap:.1f} GB cond.)"
+            else:
+                gpu_text = "GPU: Integrata (memoria cond.)"
+
+    if "danger" in (ram_status, cpu_status, vram_status):
+        health_level = "danger"
+        health_label = "Risorse al limite"
+    elif ram_status == "warn":
+        health_level = "warn"
+        health_label = "Attenzione: RAM bassa"
+    elif cpu_status == "warn":
+        health_level = "warn"
+        health_label = "CPU sotto sforzo"
+    elif vram_status == "warn":
+        health_level = "warn"
+        health_label = "VRAM quasi piena"
+    else:
+        health_level = "ok"
+        health_label = "PC OK"
+
+    return {
+        "health_level": health_level,
+        "health_label": health_label,
+        "ram_status": ram_status,
+        "cpu_status": cpu_status,
+        "cpu_status_label": cpu_status_label,
+        "cpu_text": f"CPU: {cpu_int}% • {cpu_status_label}",
+        "gpu_mode": gpu_mode,
+        "gpu_text": gpu_text,
+        "vram_status": vram_status,
+        "vram_status_label": vram_status_label,
+        "vram_used_gb": vram_used_gb,
+        "vram_total_gb": vram_total_gb,
+    }
+
+
 def get_live_monitor_snapshot() -> dict[str, object]:
     """Lightweight non-blocking live AI & resource snapshot for sidebar polling."""
     # Lazy imports avoid circular dependency with bonsai.hardware.__init__
@@ -145,11 +246,15 @@ def get_live_monitor_snapshot() -> dict[str, object]:
             vram_gb = round(float(gpu.vram_gb), 1)
             vram_label = f"fino a {vram_gb:.1f} GB cond."
 
-    # Real resource thresholds matching My PC verdict
-    if mem.total_gb >= 14.0:
-        ram_danger_thr, ram_warn_thr = 2.0, 3.5
-    else:
-        ram_danger_thr, ram_warn_thr = 1.5, 2.5
+    health = compute_live_monitor_health(
+        ram_total_gb=mem.total_gb,
+        ram_available_gb=mem.available_gb,
+        ram_ai_gb=ram_ai_gb,
+        cpu_percent=cpu_percent,
+        gpu_detected=bool(gpu.detected),
+        gpu_dedicated=bool(gpu.dedicated),
+        gpu_vram_gb=gpu.vram_gb,
+    )
 
     alerts: list[dict[str, str]] = []
     sidebar_dots: dict[str, list[dict[str, str]]] = {
@@ -159,7 +264,7 @@ def get_live_monitor_snapshot() -> dict[str, object]:
         "catalog": [],
     }
 
-    if mem.available_gb > 0 and mem.available_gb < ram_danger_thr:
+    if health["ram_status"] == "danger":
         msg = (
             f"RAM libera critica ({mem.available_gb:.1f} GB). "
             "Chiudi app pesanti o spegni il modello e riprova con uno più leggero."
@@ -168,7 +273,7 @@ def get_live_monitor_snapshot() -> dict[str, object]:
         sidebar_dots["my_pc"].append({"level": "danger", "tooltip": f"RAM libera critica: {mem.available_gb:.1f} GB"})
         if loaded_models:
             sidebar_dots["my_models"].append({"level": "danger", "tooltip": "Modello attivo con RAM libera critica"})
-    elif mem.available_gb > 0 and mem.available_gb < ram_warn_thr:
+    elif health["ram_status"] == "warn":
         msg = (
             f"Attenzione: RAM libera {mem.available_gb:.1f} GB (bassa). "
             "Chiudi app pesanti per evitare rallentamenti."
@@ -183,13 +288,19 @@ def get_live_monitor_snapshot() -> dict[str, object]:
     elif disk.free_gb > 0 and disk.free_gb < 20.0:
         sidebar_dots["my_pc"].append({"level": "warn", "tooltip": f"Spazio disco limitato ({disk.free_gb:.1f} GB)"})
 
-    if cpu_percent >= 90 and loaded_models:
+    if health["cpu_status"] == "danger" and loaded_models:
         alerts.append(
             {
                 "level": "warn",
                 "message": "CPU molto carica. Attendi il completamento o usa un modello più leggero.",
             }
         )
+
+    if loaded_models:
+        names = ", ".join(m.name for m in loaded_models)
+        ai_ram_text = f"AI in RAM: {ram_ai_gb:.1f} GB ({names})"
+    else:
+        ai_ram_text = "AI in RAM: 0.0 GB (nessun modello)"
 
     active = bool(running_services or loaded_models)
     return {
@@ -199,7 +310,7 @@ def get_live_monitor_snapshot() -> dict[str, object]:
                 "id": s.id,
                 "name": s.name,
                 "status": "running",
-                "status_label": "in ascolto",
+                "status_label": "attivo",
             }
             for s in running_services
         ],
@@ -215,6 +326,7 @@ def get_live_monitor_snapshot() -> dict[str, object]:
         ],
         "ram_ai_gb": ram_ai_gb,
         "ram_ai_percent": int(ram_ai_percent),
+        "ai_ram_text": ai_ram_text,
         "ram_total_gb": mem.total_gb,
         "ram_used_gb": mem.used_gb,
         "ram_available_gb": mem.available_gb,
@@ -225,4 +337,5 @@ def get_live_monitor_snapshot() -> dict[str, object]:
         "vram_label": vram_label,
         "alerts": alerts,
         "sidebar_dots": sidebar_dots,
+        **health,
     }

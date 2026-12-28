@@ -450,13 +450,25 @@
   let monitorUnloadBusy = false;
 
   const monitorBox = document.getElementById('sidebar-live-monitor');
-  const monitorEngineEl = document.getElementById('monitor-engine');
-  const monitorModelEl = document.getElementById('monitor-model');
+  const monitorHealthDotEl = document.getElementById('monitor-health-dot');
+  const monitorHealthLabelEl = document.getElementById('monitor-health-label');
   const monitorRamEl = document.getElementById('monitor-ram');
+  const monitorRamFreeEl = document.getElementById('monitor-ram-free');
   const monitorRamFillEl = document.getElementById('monitor-ram-fill');
-  const monitorMetricsEl = document.getElementById('monitor-metrics');
+  const monitorAiRamEl = document.getElementById('monitor-ai-ram');
+  const monitorCpuEl = document.getElementById('monitor-cpu');
+  const monitorGpuEl = document.getElementById('monitor-gpu');
+  const monitorEngineEl = document.getElementById('monitor-engine');
   const monitorAlertEl = document.getElementById('monitor-alert');
   const monitorUnloadBtn = document.getElementById('btn-monitor-unload');
+
+  function applyStatusClass(el, level) {
+    if (!el) return;
+    const norm = level === 'danger' ? 'danger' : (level === 'warn' ? 'warn' : 'ok');
+    el.classList.toggle('is-ok', norm === 'ok');
+    el.classList.toggle('is-warn', norm === 'warn');
+    el.classList.toggle('is-danger', norm === 'danger');
+  }
 
   function renderSidebarDots(dotsMap) {
     const map = dotsMap && typeof dotsMap === 'object' ? dotsMap : {};
@@ -515,42 +527,65 @@
     const engines = Array.isArray(data.engines) ? data.engines : [];
     const loaded = Array.isArray(data.loaded_models) ? data.loaded_models : [];
 
-    if (monitorEngineEl) {
-      monitorEngineEl.textContent = engines.length > 0
-        ? engines.map((e) => `${e.name} (${e.status_label || 'in ascolto'})`).join(', ')
-        : '—';
+    // 1. Header health verdict (traffic-light level computed in backend)
+    const healthLevel = String(data.health_level || 'ok');
+    const healthLabel = String(data.health_label || 'PC OK');
+    applyStatusClass(monitorHealthDotEl, healthLevel);
+    applyStatusClass(monitorHealthLabelEl, healthLevel);
+    if (monitorHealthLabelEl) {
+      monitorHealthLabelEl.textContent = healthLabel;
     }
 
-    if (monitorModelEl) {
-      if (loaded.length > 0) {
-        monitorModelEl.textContent = loaded
-          .map((m) => `${m.name} (${m.status_label || 'Attivo'})`)
-          .join(', ');
-      } else {
-        monitorModelEl.textContent = 'Nessun modello caricato';
-      }
-    }
-
-    const ramAi = Number(data.ram_ai_gb || 0);
+    // 2. Real PC RAM in absolute values + bar color driven by backend ram_status
+    const ramUsed = Number(data.ram_used_gb || 0);
     const ramTot = Number(data.ram_total_gb || 0);
-    const ramPct = Math.min(100, Math.max(0, Number(data.ram_ai_percent || 0)));
+    const ramFree = Number(data.ram_available_gb || 0);
+    const ramPct = ramTot > 0
+      ? Math.min(100, Math.max(0, Math.round(Number(data.ram_percent != null ? data.ram_percent : (ramUsed / ramTot) * 100))))
+      : 0;
     if (monitorRamEl) {
       monitorRamEl.textContent = ramTot > 0
-        ? `${ramAi.toFixed(1)} GB / ${ramTot.toFixed(1)} GB (${ramPct}%)`
-        : `${ramAi.toFixed(1)} GB`;
+        ? `RAM: ${ramUsed.toFixed(1)} / ${ramTot.toFixed(1)} GB`
+        : 'RAM: —';
+    }
+    if (monitorRamFreeEl) {
+      monitorRamFreeEl.textContent = ramTot > 0
+        ? `(${ramFree.toFixed(1)} GB liberi)`
+        : '';
     }
     if (monitorRamFillEl) {
       monitorRamFillEl.style.width = `${ramPct}%`;
-      const hasDanger = Array.isArray(data.alerts) && data.alerts.some((a) => a.level === 'danger');
-      const hasWarn = Array.isArray(data.alerts) && data.alerts.some((a) => a.level === 'warn');
-      monitorRamFillEl.classList.toggle('is-danger', hasDanger);
-      monitorRamFillEl.classList.toggle('is-warn', !hasDanger && hasWarn);
+      applyStatusClass(monitorRamFillEl, String(data.ram_status || 'ok'));
     }
 
-    if (monitorMetricsEl) {
-      const parts = [`CPU: ${Number(data.cpu_percent || 0)}%`];
-      if (data.vram_label) parts.push(`VRAM: ${data.vram_label}`);
-      monitorMetricsEl.textContent = parts.join(' | ');
+    // Secondary row: active AI models in RAM
+    if (monitorAiRamEl) {
+      monitorAiRamEl.textContent = data.ai_ram_text
+        ? String(data.ai_ram_text)
+        : (loaded.length > 0
+          ? `AI in RAM: ${Number(data.ram_ai_gb || 0).toFixed(1)} GB (${loaded.map((m) => m.name).join(', ')})`
+          : 'AI in RAM: 0.0 GB (nessun modello)');
+    }
+
+    // 3. CPU and GPU/VRAM with health status computed in backend
+    if (monitorCpuEl) {
+      monitorCpuEl.textContent = data.cpu_text
+        ? String(data.cpu_text)
+        : `CPU: ${Number(data.cpu_percent || 0)}% • OK`;
+      applyStatusClass(monitorCpuEl, String(data.cpu_status || 'ok'));
+    }
+    if (monitorGpuEl) {
+      monitorGpuEl.textContent = data.gpu_text
+        ? String(data.gpu_text)
+        : (data.vram_label ? `GPU: ${data.vram_label}` : 'GPU: Solo CPU');
+      applyStatusClass(monitorGpuEl, String(data.vram_status || 'ok'));
+    }
+
+    // 4. Active engine (concise)
+    if (monitorEngineEl) {
+      monitorEngineEl.textContent = engines.length > 0
+        ? engines.map((e) => `${e.name} (${e.status_label || 'attivo'})`).join(', ')
+        : '—';
     }
 
     if (monitorAlertEl) {

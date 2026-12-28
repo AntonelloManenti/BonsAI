@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 from bonsai.identity import load_app_identity
+from bonsai.services.monitor import compute_live_monitor_health
 from bonsai.settings import (
     get_home_activity_stats,
     load_settings,
@@ -143,6 +144,93 @@ class HomeAndChannelTests(unittest.TestCase):
         self.assertNotIn(">BETA<", index_html)
         # Ensure zero hardcoded hex colors in ui/shell.css
         self.assertEqual(re.findall(r"#[0-9A-Fa-f]{3,8}\b", shell_css), [])
+
+        # Live sidebar monitor structure and copy
+        self.assertIn("monitor-health-dot", index_html)
+        self.assertIn("monitor-health-label", index_html)
+        self.assertIn("monitor-ram-free", index_html)
+        self.assertIn("monitor-ai-ram", index_html)
+        self.assertIn("monitor-cpu", index_html)
+        self.assertIn("monitor-gpu", index_html)
+        self.assertIn("AI in RAM: 0.0 GB (nessun modello)", index_html)
+
+    def test_live_monitor_health_verdicts_and_gpu_modes(self) -> None:
+        # Healthy PC with integrated GPU
+        ok = compute_live_monitor_health(
+            ram_total_gb=15.7,
+            ram_available_gb=8.2,
+            ram_ai_gb=0.0,
+            cpu_percent=18,
+            gpu_detected=True,
+            gpu_dedicated=False,
+            gpu_vram_gb=2.0,
+        )
+        self.assertEqual(ok["health_level"], "ok")
+        self.assertEqual(ok["health_label"], "PC OK")
+        self.assertEqual(ok["ram_status"], "ok")
+        self.assertEqual(ok["cpu_text"], "CPU: 18% • OK")
+        self.assertEqual(ok["gpu_text"], "GPU: Integrata (max 2.0 GB cond.)")
+
+        # Low free RAM (< 3.5 GB) -> warn
+        low_ram = compute_live_monitor_health(
+            ram_total_gb=16.0,
+            ram_available_gb=2.8,
+            ram_ai_gb=2.1,
+            cpu_percent=30,
+            gpu_detected=True,
+            gpu_dedicated=False,
+            gpu_vram_gb=2.0,
+        )
+        self.assertEqual(low_ram["health_level"], "warn")
+        self.assertEqual(low_ram["health_label"], "Attenzione: RAM bassa")
+        self.assertEqual(low_ram["ram_status"], "warn")
+
+        # Critical free RAM (< 1.5 GB) -> danger
+        crit_ram = compute_live_monitor_health(
+            ram_total_gb=16.0,
+            ram_available_gb=1.1,
+            ram_ai_gb=4.0,
+            cpu_percent=40,
+            gpu_detected=False,
+            gpu_dedicated=False,
+            gpu_vram_gb=None,
+        )
+        self.assertEqual(crit_ram["health_level"], "danger")
+        self.assertEqual(crit_ram["health_label"], "Risorse al limite")
+        self.assertEqual(crit_ram["ram_status"], "danger")
+        self.assertEqual(crit_ram["gpu_text"], "GPU: Solo CPU")
+
+        # High CPU (> 75%) -> warn
+        high_cpu = compute_live_monitor_health(
+            ram_total_gb=16.0,
+            ram_available_gb=9.0,
+            ram_ai_gb=1.0,
+            cpu_percent=82,
+            gpu_detected=True,
+            gpu_dedicated=True,
+            gpu_vram_gb=8.0,
+        )
+        self.assertEqual(high_cpu["health_level"], "warn")
+        self.assertEqual(high_cpu["health_label"], "CPU sotto sforzo")
+        self.assertEqual(high_cpu["cpu_status"], "warn")
+        self.assertEqual(high_cpu["cpu_text"], "CPU: 82% • Alta")
+        self.assertEqual(high_cpu["gpu_text"], "VRAM: 1.0 / 8.0 GB • OK")
+
+        # Dedicated GPU nearly full / full + CPU > 90%
+        vram_full = compute_live_monitor_health(
+            ram_total_gb=32.0,
+            ram_available_gb=16.0,
+            ram_ai_gb=7.5,
+            cpu_percent=95,
+            gpu_detected=True,
+            gpu_dedicated=True,
+            gpu_vram_gb=8.0,
+        )
+        self.assertEqual(vram_full["health_level"], "danger")
+        self.assertEqual(vram_full["health_label"], "Risorse al limite")
+        self.assertEqual(vram_full["cpu_text"], "CPU: 95% • Sotto sforzo")
+        self.assertEqual(vram_full["vram_status"], "danger")
+        self.assertEqual(vram_full["gpu_text"], "VRAM: 7.5 / 8.0 GB • Piena")
 
 
 if __name__ == "__main__":

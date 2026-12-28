@@ -348,3 +348,11 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Updated `ui/sections/catalog/catalog.js`, `ui/shell.css` (tokens only, zero hardcoded hex), and bumped cache-busting query strings to `?v=7` in `index.html`: dynamic specialty filter pills from `SPECIALTY_REGISTRY`, **`Consigliati per il tuo PC`** highlight section with **`Ti manca per: [nome attività]`** badge on manual open, automatic `specialty` + `recommended` filtering when deep-linked from Home (with graceful fallback to `all`), and no chat/`Usa` buttons.
   - Expanded `tests/test_catalog_v2.py` to verify `specialty`/`role_summary` completeness, full `USE_CASE_REGISTRY` filterability, and live free-RAM sorting for missing-task specialists.
 - **Next step:** Review modified files and test results; await confirmation to commit on `dev` (Beta only).
+
+### 2026-12-28 — Session 38 (Clear Traffic-Light Sidebar Live Monitor on `dev` / Beta)
+- **Changes made:**
+  - Added deterministic `compute_live_monitor_health()` in `bonsai/services/monitor.py` with centralized thresholds (`RAM` free `< 3.5 GB` warn / `< 1.5 GB` danger, `CPU` `> 75%` warn / `> 90%` danger, dedicated `VRAM` `>= 75%` warn / `>= 92%` danger), overall traffic-light header verdict (`PC OK` / `Attenzione: RAM bassa` / `CPU sotto sforzo` / `VRAM quasi piena` / `Risorse al limite`), dedicated vs integrated GPU formatting, `ai_ram_text`, and concise `attivo` engine label while preserving all existing API fields.
+  - Added semantic `--status-ok`, `--status-warn`, and `--status-danger` token aliases in `theme/tokens.css` (zero hardcoded hex colors in `ui/shell.css`).
+  - Redesigned the sidebar monitor box in `index.html`, `ui/shell.css`, and `ui/shell.js` (bumped cache-busting query strings to `?v=8`): traffic-light header verdict, real PC RAM (`RAM: X.X / Y.Y GB (Z.Z GB liberi)`) with dynamic bar color, separate `AI in RAM` secondary row, CPU and GPU/VRAM health lines, and concise `Motore:` line.
+  - Added `test_live_monitor_health_verdicts_and_gpu_modes` and live monitor markup assertions in `tests/test_home_ui.py`.
+- **Next step:** Review modified files and test results; await confirmation to commit on `dev` (Beta only).

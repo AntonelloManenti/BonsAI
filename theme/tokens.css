@@ -139,6 +139,9 @@
   --color-sidebar-danger-bg: rgba(214, 64, 51, 0.18);
   --color-sidebar-danger-border: rgba(214, 64, 51, 0.55);
   --color-live-green: #69C27B;
+  --status-ok: var(--color-live-green);
+  --status-warn: var(--color-warm-ochre);
+  --status-danger: var(--color-terracotta-clay);
   --focus-ring-soft: 0 0 0 2px rgba(20, 46, 31, 0.16);
   --radius-card-soft: 12px;
   --radius-pill-nav: 10px;
