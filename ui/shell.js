@@ -45,7 +45,7 @@
     if (noticeModal) noticeModal.classList.add('is-open');
   }
 
-  function navigate(sectionId) {
+  function navigate(sectionId, navOptions) {
     const sections = window.BonsAISections || {};
     const mod = sections[sectionId] || sections.home;
     if (!mod || !container) return;
@@ -61,6 +61,7 @@
       navigate,
       showNotice,
       showToast,
+      navOptions: navOptions || null,
     });
 
     if (mod.lockedMessage) {

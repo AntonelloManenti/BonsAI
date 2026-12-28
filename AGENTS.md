@@ -44,6 +44,7 @@ Mantieni rigorosamente separati:
 - **Adapter runtime:** un connettore isolato per ogni motore (`Ollama`, `LM Studio`, `llama.cpp`, `colibri`).
 - **Catalogo e cache locale:** tassonomia open-source, sync leggero e persistenza offline (JSON o SQLite).
 - **Logica deterministica di raccomandazione e ordinamento:** matrice trasparente `task × quantizzazione × RAM × motore`.
+- **Router Specialist-First auto-estensibile (vincolante):** ogni nuovo caso d'uso / card attività aggiunto alla `Home` (`ui/sections/home/home.js`) **deve** essere registrato in `USE_CASE_REGISTRY` (`bonsai/detection/specialty_router.py`) con il relativo `preferred_specialty` (e opzionale `secondary_specialty` / `needs_local_context`), così il router si aggiorna automaticamente rispettando isolamenti di dominio (`coder`, `ocr`, `asr`, `pii`, `vision`) e RAM libera reale.
 
 ## Zero hardcoding grafico
 - Vietato hardcodare colori hex, famiglie di font, spaziature o stili di bordo nei componenti o negli script UI.

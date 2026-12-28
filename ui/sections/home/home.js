@@ -363,6 +363,9 @@
     const modelLabel = document.createElement('span');
     modelLabel.className = 'home-ws__model-label';
     modelLabel.textContent = 'Sto preparando il modello…';
+    const specialistNote = document.createElement('span');
+    specialistNote.className = 'home-ws__specialist-note';
+    specialistNote.style.display = 'none';
     const unloadBtn = document.createElement('button');
     unloadBtn.type = 'button';
     unloadBtn.className = 'btn';
@@ -383,6 +386,7 @@
       }
     });
     statusWrap.appendChild(modelLabel);
+    statusWrap.appendChild(specialistNote);
     statusWrap.appendChild(unloadBtn);
 
     topBar.appendChild(backBtn);
@@ -397,6 +401,7 @@
     ws.appendChild(ramHintEl);
 
     // Optional empty-state when no model is installed
+    let pendingCatalogFilter = null;
     const emptyBox = document.createElement('div');
     emptyBox.className = 'home-ws__empty';
     emptyBox.style.display = 'none';
@@ -407,11 +412,53 @@
     goCatBtn.className = 'btn btn--cta';
     goCatBtn.textContent = 'Apri Catalogo';
     goCatBtn.addEventListener('click', () => {
-      if (typeof navigate === 'function') navigate('catalog');
+      if (typeof navigate === 'function') navigate('catalog', pendingCatalogFilter);
     });
     emptyBox.appendChild(emptyMsg);
     emptyBox.appendChild(goCatBtn);
     ws.appendChild(emptyBox);
+
+    function applySpecialistBanner(data) {
+      if (!data) return;
+      if (data.needs_catalog) {
+        emptyBox.style.display = '';
+        pendingCatalogFilter = data.catalog_filter || null;
+        if (data.missing_message) {
+          emptyMsg.textContent = data.missing_message;
+        }
+        goCatBtn.textContent = data.specialty_label
+          ? `Apri Catalogo (${data.specialty_label})`
+          : 'Apri Catalogo';
+        modelLabel.textContent = data.specialty_label
+          ? `Specialista mancante: ${data.specialty_label}`
+          : 'Nessun modello installato';
+        specialistNote.style.display = 'none';
+        unloadBtn.style.display = 'none';
+        return;
+      }
+
+      emptyBox.style.display = 'none';
+      const modelObj = typeof data.model === 'object' && data.model
+        ? data.model
+        : (data.model ? { name: data.model, runtime_id: data.runtime_id || 'ollama', specialty_label: data.specialty_label, reason: data.reason } : null);
+      if (modelObj) {
+        currentModel = modelObj;
+        const specLbl = modelObj.specialty_label || data.specialty_label || '';
+        modelLabel.textContent = specLbl
+          ? `Risponde (${specLbl}): ${modelObj.name}`
+          : `Risponde: ${modelObj.name}`;
+        const noteText = modelObj.reason || data.reason || '';
+        if (noteText) {
+          specialistNote.textContent = noteText;
+          specialistNote.title = noteText;
+          specialistNote.style.display = '';
+          modelLabel.title = noteText;
+        } else {
+          specialistNote.style.display = 'none';
+        }
+        unloadBtn.style.display = '';
+      }
+    }
 
     // Optional task-specific controls (Translate language / Paste text)
     let langSelect = null;
@@ -528,16 +575,12 @@
         }
 
         if (data.needs_catalog) {
-          emptyBox.style.display = '';
-          modelLabel.textContent = 'Nessun modello installato';
-          unloadBtn.style.display = 'none';
+          applySpecialistBanner(data);
           return;
         }
 
         if (data.model) {
-          currentModel = { name: data.model, runtime_id: data.runtime_id || 'ollama' };
-          modelLabel.textContent = `Risponde: ${data.model}`;
-          unloadBtn.style.display = '';
+          applySpecialistBanner(data);
         }
 
         if (data.ok) {
@@ -579,15 +622,7 @@
             ramHintEl.textContent = st.low_ram_hint;
             ramHintEl.style.display = '';
           }
-          if (st.needs_catalog) {
-            emptyBox.style.display = '';
-            modelLabel.textContent = 'Nessun modello installato';
-            unloadBtn.style.display = 'none';
-          } else if (st.model) {
-            currentModel = st.model;
-            modelLabel.textContent = `Risponde: ${st.model.name}`;
-            unloadBtn.style.display = '';
-          }
+          applySpecialistBanner(st);
         })
         .catch(() => { /* ignore offline */ });
     }

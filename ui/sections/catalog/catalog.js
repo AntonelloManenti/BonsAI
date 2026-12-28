@@ -14,6 +14,7 @@
     q: '',
     compat: 'all',
     use: 'all',
+    specialty: 'all',
     sort: 'compatibility',
   };
 
@@ -370,6 +371,7 @@
     });
     useSel.addEventListener('change', () => {
       filters.use = useSel.value;
+      filters.specialty = 'all';
       fetchCatalog(container, ctx);
     });
 
@@ -421,6 +423,7 @@
         q: filters.q || '',
         compat: filters.compat || 'all',
         use: filters.use || 'all',
+        specialty: filters.specialty || 'all',
         sort: filters.sort || 'compatibility',
       });
       const resp = await fetch(`/api/catalog-v2?${params.toString()}`, { cache: 'no-store' });
@@ -441,6 +444,10 @@
   window.BonsAISections.catalog = {
     id: 'catalog',
     render(container, ctx) {
+      if (ctx && ctx.navOptions) {
+        if (ctx.navOptions.use) filters.use = String(ctx.navOptions.use);
+        if (ctx.navOptions.specialty) filters.specialty = String(ctx.navOptions.specialty);
+      }
       renderShell(container, ctx);
       if (window.location.protocol.startsWith('http')) {
         fetchCatalog(container, ctx).then(() => {

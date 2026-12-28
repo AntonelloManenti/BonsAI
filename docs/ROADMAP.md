@@ -330,3 +330,13 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Updated `README.md` and `README_ITA.md` to display `assets/brand/bonsai-readme-hero.jpeg` centered at `width="100%"` below the badges and removed the duplicate intro paragraph before `## Preview Board`, leaving `## Preview Board`, preview images, and all other sections untouched.
   - Confirmed permanent protection of `assets/brand/bonsai-readme-hero.jpeg` in `AGENTS.md` and `docs/DESIGN.md`; updated `PROJECT_MAP.md` (119 lines).
 - **Next step:** Commit and push changes to `origin/dev`.
+
+### 2026-12-28 — Session 36 (Specialist-First Auto-Extensible Router on `dev` / Beta)
+- **Changes made:**
+  - Created `bonsai/detection/specialty_router.py` with two declarative registries: `SPECIALTY_REGISTRY` (11 specialties with model classification, catalog recommendations, allowed fallbacks, and hard cross-domain exclusions for `coder`/`ocr`/`asr`/`pii`/`vision`) and `USE_CASE_REGISTRY` (all 14 real Home activities from `ui/sections/home/home.js`).
+  - Updated `bonsai/detection/home_router.py` to delegate to `specialty_router`, inject real deterministic `psutil` context for `optimize_pc` (forbidding direct disk actions), and pass `options.repeat_penalty = 1.15` to Ollama `/api/chat`.
+  - Updated `bonsai/detection/catalog_manager.py`, `bonsai/server.py`, and `bonsai.spec` to support `specialty` filtering and future auto-resolved use cases.
+  - Updated `ui/shell.js`, `ui/sections/home/home.js`, `ui/sections/catalog/catalog.js`, and `ui/shell.css` (tokens only) for transparent specialist labeling, missing-specialist Catalog deep-link filtering, and tooltips.
+  - Added the permanent `USE_CASE_REGISTRY` registration rule to `AGENTS.md` and `docs/PRODUCT_SPEC.md`.
+  - Added `tests/test_specialty_router.py` covering all 14 real Home activities, hard exclusions, real `psutil` context injection, OCR/vision/ASR isolation, future auto-resolution, low RAM (`< 1.5 GB`), and `repeat_penalty`.
+- **Next step:** Review summary and confirm commit on `dev` (Beta only, no merge to `main`).

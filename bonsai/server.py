@@ -149,6 +149,9 @@ class HomeRunRequest(BaseModel):
     extra_text: str = ""
     target_language: str = ""
     history: list[dict[str, str]] = []
+    title: str = ""
+    description: str = ""
+    preferred_specialty: str | None = None
 
 
 class MyModelsOpenFolderRequest(BaseModel):
@@ -238,8 +241,20 @@ def api_home_activity_click(payload: HomeActivityClickRequest) -> JSONResponse:
 
 
 @app.get("/api/home/status")
-def api_home_status(activity_id: str = Query("")) -> JSONResponse:
-    return JSONResponse(get_home_status(activity_id=activity_id or None))
+def api_home_status(
+    activity_id: str = Query(""),
+    title: str = Query(""),
+    description: str = Query(""),
+    preferred_specialty: str = Query(""),
+) -> JSONResponse:
+    return JSONResponse(
+        get_home_status(
+            activity_id=activity_id or None,
+            title=title,
+            description=description,
+            preferred_specialty=preferred_specialty or None,
+        )
+    )
 
 
 @app.post("/api/home/run")
@@ -251,6 +266,9 @@ def api_home_run(payload: HomeRunRequest) -> JSONResponse:
             extra_text=payload.extra_text,
             target_language=payload.target_language,
             history=payload.history,
+            title=payload.title,
+            description=payload.description,
+            preferred_specialty=payload.preferred_specialty,
         )
     )
 
@@ -295,9 +313,10 @@ def api_catalog_v2(
     q: str = Query(""),
     compat: str = Query("all"),
     use: str = Query("all"),
+    specialty: str = Query("all"),
     sort: str = Query("compatibility"),
 ) -> JSONResponse:
-    return JSONResponse(query_catalog_v2(q=q, compat=compat, use=use, sort_by=sort))
+    return JSONResponse(query_catalog_v2(q=q, compat=compat, use=use, specialty=specialty, sort_by=sort))
 
 
 @app.post("/api/catalog-v2/sync")

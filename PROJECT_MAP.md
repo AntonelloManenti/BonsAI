@@ -52,7 +52,8 @@ BonsAI/
 │   │   ├── detector.py       # Strict binary/process/HTTP detector + orphan model scanner
 │   │   ├── models_manager.py # Ownership lock, open-folder, and safe uninstall helpers
 │   │   ├── catalog_manager.py # Offline SQLite catalog V2, compat scoring, async download
-│   │   └── home_router.py    # Zero-noise auto model selector & local runner for Home
+│   │   └── home_router.py    # Specialist-first auto model selector & local runner for Home
+│   │   └── specialty_router.py # Declarative SPECIALTY/USE_CASE registries & psutil context
 │   ├── adapters/             # Isolated connectors for Ollama, LM Studio, llama.cpp, colibri
 │   │   ├── __init__.py       # Adapter registry + compute_uninstall_impact (cascading alerts)
 │   │   ├── base.py           # BaseRuntimeAdapter interface, InstalledItem, ActionResult
@@ -80,7 +81,7 @@ BonsAI/
 │   ├── test_detection.py     # Unit tests for 74-entry registry, strict detector, and offline scan
 │   ├── test_my_models.py     # Unit tests for ownership safety lock and uninstall rules
 │   ├── test_catalog_v2.py    # Unit tests for Catalog V2 honest compatibility scoring
-│   ├── test_home_router.py   # Unit tests for Home automatic best-model selection
+│   ├── test_home_router.py   # Unit tests for Home automatic best-model selection & specialty router
 │   └── test_updater.py       # Unit tests for SemVer, channels, skip, and updater endpoints
 ├── docs/
 │   ├── PRODUCT_SPEC.md       # Single source of truth: product specification and architecture

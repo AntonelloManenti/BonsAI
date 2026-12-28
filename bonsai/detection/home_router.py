@@ -1,8 +1,10 @@
-"""Automatic model router and task-aware local runner for the Home hub.
+"""Automatic Specialist-First model router and local runner for the Home hub.
 
 Keeps Home zero-noise: users never pick ports, engines, or quantizations.
-BonsAI selects the best installed local model, starts its engine if stopped,
-and executes the request locally with friendly error messages.
+BonsAI resolves the Task Spec -> Specialty -> Specialist Model via the
+declarative registries in `bonsai.detection.specialty_router`, injects real
+deterministic PC metrics when `needs_local_context` is True, and applies
+anti-loop `repeat_penalty` on local generation.
 """
 
 from __future__ import annotations
@@ -15,23 +17,21 @@ import httpx
 from bonsai.adapters import get_adapter
 from bonsai.detection.detector import build_pc_summary
 from bonsai.detection.models_manager import get_my_models_payload
-from bonsai.hardware import get_hardware_profile
+from bonsai.detection.specialty_router import (
+    DEFAULT_REPEAT_PENALTY,
+    LOW_RAM_CRITICAL_GB,
+    SPECIALTY_REGISTRY,
+    USE_CASE_REGISTRY,
+    collect_local_system_context,
+    resolve_use_case_spec,
+    select_specialist_model,
+)
+from bonsai.hardware import get_hardware_profile, get_status_snapshot
 
+# Backward-compatible export of prompts derived from USE_CASE_REGISTRY
 TASK_SYSTEM_PROMPTS: dict[str, str] = {
-    "summarize_pdf": "Riassumi il testo in modo chiaro, conciso e con punti elenco facili da leggere.",
-    "ask_files": "Rispondi in modo chiaro e diretto basandoti esclusivamente sul testo fornito.",
-    "extract_data": "Estrai cifre, date, nomi e tabelle principali dal testo in forma ordinata.",
-    "rewrite_improve": "Riscrivi il testo migliorandone chiarezza, tono e correttezza grammaticale.",
-    "translate_offline": "Traduci fedelmente il testo nella lingua richiesta, mantenendo un tono naturale.",
-    "brainstorming": "Proponi idee concrete, strutturate e una scaletta chiara e subito utilizzabile.",
-    "write_debug_code": "Aiuta a scrivere o correggere codice con esempi puliti e spiegazioni brevi.",
-    "generate_queries": "Genera il comando o la query richiesta in modo corretto e spiegala in una riga.",
-    "transcribe_meetings": "Riordina e pulisci gli appunti della riunione evidenziando argomenti e decisioni.",
-    "create_minutes": "Crea un verbale ordinato con sintesi, decisioni prese e prossimi passi.",
-    "ocr_photo_text": "Aiuta a pulire, riordinare e correggere il testo estratto da foto o documenti.",
-    "describe_images": "Fornisci una descrizione chiara e ordinata utile per catalogare contenuti.",
-    "optimize_pc": "Dai consigli semplici e pratici per liberare memoria RAM e velocizzare il computer.",
-    "customize_apps": "Suggerisci configurazioni semplici e flussi pratici adatti a utenti non tecnici.",
+    uc_id: str(uc.get("system_prompt") or "")
+    for uc_id, uc in USE_CASE_REGISTRY.items()
 }
 
 
@@ -39,75 +39,115 @@ def select_best_model_for_task(
     activity_id: str | None = None,
     managed_models: list[dict[str, Any]] | None = None,
     profile_dict: dict[str, Any] | None = None,
+    other_models: list[dict[str, Any]] | None = None,
+    *,
+    title: str = "",
+    description: str = "",
+    prompt: str = "",
+    preferred_specialty: str | None = None,
 ) -> dict[str, Any] | None:
-    """Deterministically pick the best already-installed local model for a task."""
+    """Deterministically pick the best already-installed specialist model for a task."""
     if managed_models is None:
-        managed_models = get_my_models_payload(force_scan=False).get("managed_models") or []
+        inv = get_my_models_payload(force_scan=False)
+        managed_models = inv.get("managed_models") or []
+        if other_models is None:
+            other_models = inv.get("other_models") or []
     if profile_dict is None:
         profile_dict = get_hardware_profile().to_dict()
 
-    # Only Ollama models can run directly via the built-in local /api/chat runner today
-    runnable = [m for m in managed_models if str(m.get("runtime_id") or "").lower() == "ollama"]
-    if not runnable:
-        return None
-
-    total_ram = float((profile_dict.get("memory") or {}).get("total_gb") or 0.0)
-    act = str(activity_id or "").strip().lower()
-
-    def _score(m: dict[str, Any]) -> tuple[int, float]:
-        name = str(m.get("name") or "").lower()
-        disk_gb = float(m.get("disk_gb") or 0.0)
-        score = 0
-        if m.get("loaded_in_ram"):
-            score += 50  # Prefer already loaded model for instant reply
-        if act in ("write_debug_code", "generate_queries") and "coder" in name:
-            score += 40
-        if act == "translate_offline" and ("qwen" in name or "gemma" in name):
-            score += 20
-        if act in ("summarize_pdf", "ask_files", "rewrite_improve") and (
-            "llama3.2" in name or "gemma2" in name or "qwen2.5" in name
-        ):
-            score += 15
-        # Favor compact models on <= 16 GB RAM PCs
-        if total_ram <= 18.0 and disk_gb <= 3.0:
-            score += 20
-        elif total_ram <= 18.0 and disk_gb > 6.0:
-            score -= 30
-        return (score, -disk_gb)
-
-    runnable.sort(key=_score, reverse=True)
-    return runnable[0]
+    spec = resolve_use_case_spec(
+        activity_id,
+        title=title,
+        description=description,
+        prompt=prompt,
+        preferred_specialty=preferred_specialty,
+    )
+    decision = select_specialist_model(
+        spec,
+        managed_models=managed_models,
+        other_models=other_models or [],
+        profile_dict=profile_dict,
+    )
+    return decision.get("selected")
 
 
-def get_home_status(activity_id: str | None = None) -> dict[str, Any]:
-    """Return lightweight status for Home: chosen model, low-RAM hint, no-models flag."""
+def get_home_status(
+    activity_id: str | None = None,
+    *,
+    title: str = "",
+    description: str = "",
+    prompt: str = "",
+    preferred_specialty: str | None = None,
+) -> dict[str, Any]:
+    """Return specialist-first readiness status for Home."""
     profile_dict = get_hardware_profile().to_dict()
     pc_summary = build_pc_summary(profile_dict)
     inv = get_my_models_payload(force_scan=False)
     managed = inv.get("managed_models") or []
-    best = select_best_model_for_task(activity_id=activity_id, managed_models=managed, profile_dict=profile_dict)
+    other = inv.get("other_models") or []
+
+    use_case_spec = resolve_use_case_spec(
+        activity_id,
+        title=title,
+        description=description,
+        prompt=prompt,
+        preferred_specialty=preferred_specialty,
+    )
+    decision = select_specialist_model(
+        use_case_spec,
+        managed_models=managed,
+        other_models=other,
+        profile_dict=profile_dict,
+    )
 
     low_ram_hint = ""
-    if pc_summary.get("low_ram_warning"):
+    if decision.get("low_ram_critical"):
+        low_ram_hint = (
+            f"Memoria libera molto bassa ({decision['available_ram_gb']:.1f} GB < "
+            f"{LOW_RAM_CRITICAL_GB:.1f} GB): chiudi qualche programma prima di avviare il modello."
+        )
+    elif pc_summary.get("low_ram_warning"):
         low_ram_hint = "Memoria quasi piena: chiudi qualche scheda del browser per risposte più veloci."
 
-    if best is None:
+    chosen = decision.get("selected")
+    if chosen is None:
         return {
             "ready": False,
             "needs_catalog": True,
+            "specialist_missing": bool(decision.get("specialist_missing", True)),
+            "missing_message": str(decision.get("missing_message") or ""),
+            "specialty": decision["specialty"],
+            "specialty_label": decision["specialty_label"],
+            "secondary_specialty": decision.get("secondary_specialty"),
+            "catalog_filter": decision["catalog_filter"],
+            "recommended_catalog_ids": decision["recommended_catalog_ids"],
+            "standalone_specialists": decision["standalone_specialists"],
+            "available_ram_gb": decision["available_ram_gb"],
+            "low_ram_critical": decision["low_ram_critical"],
+            "auto_resolved": use_case_spec["auto_resolved"],
+            "fallback_classification": use_case_spec["fallback_classification"],
+            "resolution_reason": use_case_spec["resolution_reason"],
             "model": None,
             "low_ram_hint": low_ram_hint,
         }
+
     return {
         "ready": True,
         "needs_catalog": False,
-        "model": {
-            "name": best["name"],
-            "runtime_id": best["runtime_id"],
-            "runtime_label": best["runtime_label"],
-            "loaded_in_ram": bool(best.get("loaded_in_ram")),
-            "engine_running": bool(best.get("engine_running")),
-        },
+        "specialist_missing": False,
+        "missing_message": "",
+        "specialty": decision["specialty"],
+        "specialty_label": decision["specialty_label"],
+        "secondary_specialty": decision.get("secondary_specialty"),
+        "catalog_filter": decision["catalog_filter"],
+        "recommended_catalog_ids": decision["recommended_catalog_ids"],
+        "standalone_specialists": decision["standalone_specialists"],
+        "available_ram_gb": decision["available_ram_gb"],
+        "low_ram_critical": decision["low_ram_critical"],
+        "auto_resolved": use_case_spec["auto_resolved"],
+        "fallback_classification": use_case_spec["fallback_classification"],
+        "resolution_reason": use_case_spec["resolution_reason"],
+        "model": chosen,
         "low_ram_hint": low_ram_hint,
     }
 
@@ -132,22 +172,66 @@ def _ensure_ollama_running(timeout_s: float = 12.0) -> bool:
     return False
 
 
+def build_system_prompt(
+    use_case_spec: dict[str, Any],
+    *,
+    target_language: str = "",
+    system_context: dict[str, Any] | None = None,
+) -> str:
+    """Assemble the final system prompt with optional local context injection."""
+    base_prompt = str(
+        use_case_spec.get("system_prompt")
+        or "Sei BonsAI, un assistente locale semplice, chiaro e utile. Rispondi nella lingua dell'utente."
+    )
+    if use_case_spec.get("id") == "translate_offline" and target_language.strip():
+        base_prompt += f" Lingua di destinazione: {target_language.strip()}."
+    if system_context and system_context.get("prompt_block"):
+        base_prompt += f"\n\n{system_context['prompt_block']}"
+    return base_prompt
+
+
 def run_home_request(
     prompt: str,
     activity_id: str | None = None,
     extra_text: str = "",
     target_language: str = "",
     history: list[dict[str, str]] | None = None,
+    *,
+    title: str = "",
+    description: str = "",
+    preferred_specialty: str | None = None,
 ) -> dict[str, Any]:
-    """Select the best local model, auto-start its engine if stopped, and run the request."""
-    status = get_home_status(activity_id=activity_id)
+    """Select the best specialist model, auto-start engine if stopped, and run locally."""
+    use_case_spec = resolve_use_case_spec(
+        activity_id,
+        title=title,
+        description=description,
+        prompt=prompt,
+        preferred_specialty=preferred_specialty,
+    )
+    status = get_home_status(
+        activity_id=activity_id,
+        title=title,
+        description=description,
+        prompt=prompt,
+        preferred_specialty=preferred_specialty,
+    )
     if status.get("needs_catalog") or not status.get("model"):
+        msg = status.get("missing_message") or (
+            "Non hai ancora uno specialista adatto installato sul PC. Apri il Catalogo per scaricarlo."
+        )
         return {
             "ok": False,
             "needs_catalog": True,
+            "specialist_missing": True,
+            "missing_message": msg,
+            "specialty": status.get("specialty"),
+            "specialty_label": status.get("specialty_label"),
+            "catalog_filter": status.get("catalog_filter"),
+            "recommended_catalog_ids": status.get("recommended_catalog_ids"),
             "retryable": False,
             "low_ram_hint": status.get("low_ram_hint", ""),
-            "reply": "Non hai ancora nessun modello installato sul PC. Apri il Catalogo per scaricare un modello consigliato.",
+            "reply": msg,
         }
 
     chosen = status["model"]
@@ -158,19 +242,32 @@ def run_home_request(
         return {
             "ok": False,
             "needs_catalog": False,
+            "specialist_missing": False,
             "retryable": True,
             "model": model_name,
             "runtime_id": runtime_id,
+            "specialty": status.get("specialty"),
+            "specialty_label": status.get("specialty_label"),
+            "reason": chosen.get("reason", ""),
             "low_ram_hint": status.get("low_ram_hint", ""),
             "reply": "Il motore locale non risponde al momento. Controlla che non ci siano blocchi e premi Riprova.",
         }
 
-    sys_prompt = TASK_SYSTEM_PROMPTS.get(
-        str(activity_id or "").strip().lower(),
-        "Sei BonsAI, un assistente locale semplice, chiaro e utile. Rispondi nella lingua dell'utente.",
+    system_context = None
+    if use_case_spec.get("needs_local_context"):
+        try:
+            profile_dict = get_hardware_profile().to_dict()
+            snap_dict = get_status_snapshot().to_dict()
+        except Exception:
+            profile_dict = {}
+            snap_dict = {}
+        system_context = collect_local_system_context(profile_dict, snap_dict)
+
+    sys_prompt = build_system_prompt(
+        use_case_spec,
+        target_language=target_language,
+        system_context=system_context,
     )
-    if activity_id == "translate_offline" and target_language.strip():
-        sys_prompt += f" Lingua di destinazione: {target_language.strip()}."
 
     messages: list[dict[str, str]] = [{"role": "system", "content": sys_prompt}]
     for msg in history or []:
@@ -190,6 +287,9 @@ def run_home_request(
             "retryable": False,
             "model": model_name,
             "runtime_id": runtime_id,
+            "specialty": status.get("specialty"),
+            "specialty_label": status.get("specialty_label"),
+            "reason": chosen.get("reason", ""),
             "reply": "Scrivi una richiesta prima di inviare.",
         }
 
@@ -203,6 +303,9 @@ def run_home_request(
                     "model": model_name,
                     "messages": messages,
                     "stream": False,
+                    "options": {
+                        "repeat_penalty": DEFAULT_REPEAT_PENALTY,
+                    },
                 },
             )
             if resp.status_code != 200:
@@ -212,6 +315,9 @@ def run_home_request(
                     "retryable": True,
                     "model": model_name,
                     "runtime_id": runtime_id,
+                    "specialty": status.get("specialty"),
+                    "specialty_label": status.get("specialty_label"),
+                    "reason": chosen.get("reason", ""),
                     "low_ram_hint": status.get("low_ram_hint", ""),
                     "reply": "Il modello non ha risposto come previsto. Premi Riprova tra qualche secondo.",
                 }
@@ -225,15 +331,23 @@ def run_home_request(
                     "retryable": True,
                     "model": model_name,
                     "runtime_id": runtime_id,
+                    "specialty": status.get("specialty"),
+                    "specialty_label": status.get("specialty_label"),
+                    "reason": chosen.get("reason", ""),
                     "low_ram_hint": status.get("low_ram_hint", ""),
                     "reply": "Il modello ha restituito una risposta vuota. Prova a riformulare la domanda.",
                 }
             return {
                 "ok": True,
                 "needs_catalog": False,
+                "specialist_missing": False,
                 "retryable": False,
                 "model": model_name,
                 "runtime_id": runtime_id,
+                "specialty": status.get("specialty"),
+                "specialty_label": status.get("specialty_label"),
+                "reason": chosen.get("reason", ""),
+                "system_context_used": system_context is not None,
                 "low_ram_hint": status.get("low_ram_hint", ""),
                 "reply": content,
             }
@@ -244,6 +358,20 @@ def run_home_request(
             "retryable": True,
             "model": model_name,
             "runtime_id": runtime_id,
+            "specialty": status.get("specialty"),
+            "specialty_label": status.get("specialty_label"),
+            "reason": chosen.get("reason", ""),
             "low_ram_hint": status.get("low_ram_hint", ""),
             "reply": "La connessione locale si è interrotta. Premi Riprova per continuare.",
         }
+
+
+__all__ = [
+    "SPECIALTY_REGISTRY",
+    "USE_CASE_REGISTRY",
+    "TASK_SYSTEM_PROMPTS",
+    "select_best_model_for_task",
+    "get_home_status",
+    "build_system_prompt",
+    "run_home_request",
+]

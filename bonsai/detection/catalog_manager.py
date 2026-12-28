@@ -452,10 +452,49 @@ def _is_entry_installed(entry: dict[str, Any], installed_names: list[str]) -> bo
 _COMPAT_ORDER = {"recommended": 0, "borderline": 1, "unsuitable": 2}
 
 
+_USE_TO_SPECIALTIES: dict[str, tuple[str, ...]] = {
+    "testi": ("writing", "summarize", "system_helper"),
+    "pdf": ("summarize", "rag", "extraction"),
+    "domande": ("system_helper", "rag", "writing"),
+    "codice": ("coder",),
+    "traduzioni": ("translate",),
+    "ocr_privacy": ("ocr", "pii", "vision"),
+}
+
+
+def _entry_specialties(entry: dict[str, Any]) -> list[str]:
+    """Compute declarative specialty tags for a catalog entry."""
+    specs: list[str] = []
+    explicit = entry.get("specialties") or []
+    for s in explicit:
+        key = str(s).strip().lower()
+        if key and key not in specs:
+            specs.append(key)
+    name_low = str(entry.get("name") or "").lower()
+    if "coder" in name_low and "coder" not in specs:
+        specs.append("coder")
+    if ("paddleocr" in name_low or "ocr" in name_low) and "ocr" not in specs:
+        specs.append("ocr")
+    if ("pii" in name_low or "rizzo" in name_low) and "pii" not in specs:
+        specs.append("pii")
+    if any(tok in name_low for tok in ("whisper", "asr")) and "asr" not in specs:
+        specs.append("asr")
+    if any(tok in name_low for tok in ("llava", "moondream", "vl", "vision")) and "vision" not in specs:
+        specs.append("vision")
+    # If not a domain-isolated specialist, map its `uses` list
+    if not any(s in ("coder", "ocr", "pii", "asr", "vision") for s in specs):
+        for u in entry.get("uses") or []:
+            for mapped in _USE_TO_SPECIALTIES.get(str(u).lower(), ()):
+                if mapped not in specs:
+                    specs.append(mapped)
+    return specs
+
+
 def query_catalog_v2(
     q: str = "",
     compat: str = "all",
     use: str = "all",
+    specialty: str = "all",
     sort_by: str = "compatibility",
 ) -> dict[str, Any]:
     """Query SQLite-cached catalog with real compatibility & installed cross-check."""
@@ -473,14 +512,18 @@ def query_catalog_v2(
     clean_q = q.strip().lower()
     clean_compat = compat.strip().lower()
     clean_use = use.strip().lower()
+    clean_specialty = specialty.strip().lower()
     results: list[dict[str, Any]] = []
 
     for entry in entries:
         compat_key, compat_label, compat_reason = evaluate_compatibility(entry, profile_dict)
         uses = list(entry.get("uses") or [])
+        specialties = _entry_specialties(entry)
         if clean_compat not in ("", "all") and compat_key != clean_compat:
             continue
         if clean_use not in ("", "all") and clean_use not in uses:
+            continue
+        if clean_specialty not in ("", "all") and clean_specialty not in specialties:
             continue
         if clean_q:
             haystack = f"{entry.get('name', '')} {entry.get('description', '')}".lower()
@@ -497,6 +540,7 @@ def query_catalog_v2(
                 "disk_gb": float(entry.get("disk_gb") or 0.0),
                 "ram_gb": float(entry.get("ram_gb") or 0.0),
                 "uses": uses,
+                "specialties": specialties,
                 "use_labels": [USE_LABELS.get(u, u) for u in uses],
                 "compat": compat_key,
                 "compat_label": compat_label,
