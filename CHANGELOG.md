@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.12-beta.12] — 2026-12-28 *(Beta)*
+### Fixed
+- **Windows CI unit test (`tests/test_updater.py`):** replaced the live `tasklist`/`ping` calls inside `test_windows_update_cmd_syntax_with_cmd_exe` with a deterministic instant dry-run (`< 0.3s`) that still executes the real `if (...)` control flow via `cmd.exe /c` with `stdin=subprocess.DEVNULL` and `timeout=5`.
+
 ## [0.2.12-beta.11] — 2026-12-28 *(Beta)*
 ### Fixed
 - **Windows update helper `.cmd` batch syntax & line endings (`bonsai/updater.py`):** removed unescaped parentheses inside the `if %TRIES% GEQ %MAX_TRIES% (...)` block (avoiding premature block close and `cmd.exe` crash right after `Helper started...`) and wrote the `.cmd` script with `write_bytes(...)` so line endings are strictly `\r\n` instead of `\r\r\n`.

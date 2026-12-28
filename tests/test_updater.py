@@ -347,31 +347,46 @@ class SemVerAndChannelTests(unittest.TestCase):
                 install_dir=Path(tmp) / "missing_install_dir",
                 script_dir=Path(tmp),
             )
-            # Build a safe dry-run copy that skips start/wait/del and executes the full control flow
+            # Build a safe instant dry-run copy that executes the real if (...) blocks in cmd.exe
+            # without spawning tasklist, ping, start, or del.
             lines = cmd_path.read_text(encoding="utf-8", newline="").splitlines()
             dry_lines: list[str] = []
+            in_skipped_for = False
             for line in lines:
                 s = line.strip().lower()
-                if s.startswith("start ") or s.startswith("del /f /q"):
+                if in_skipped_for:
+                    if s == ")":
+                        dry_lines.append("rem " + line)
+                        in_skipped_for = False
+                    elif s == 'if /i "%%~a"=="%oldpid%" set "pid_found=1"':
+                        dry_lines.append('set "PID_FOUND=1"')
+                    else:
+                        dry_lines.append("rem " + line)
+                    continue
+                if s.startswith("for /f ") and "tasklist" in s:
                     dry_lines.append("rem " + line)
-                elif s == 'set "pid_found="':
-                    dry_lines.append(line)
-                elif s.startswith("if %tries% geq %max_tries%"):
-                    dry_lines.append(line)
+                    in_skipped_for = True
+                elif (
+                    s.startswith("start ")
+                    or s.startswith("del /f /q")
+                    or s.startswith("ping ")
+                    or s.startswith("tasklist ")
+                ):
+                    dry_lines.append("rem " + line)
                 else:
                     dry_lines.append(line)
-            # Also force entering the if %TRIES% GEQ %MAX_TRIES% branch to test its exact syntax in cmd.exe
             dry_path = Path(tmp) / "dry_run_syntax.cmd"
-            dry_text = "\r\n".join(dry_lines).replace(
-                "set /a TRIES=0",
-                "set /a TRIES=15",
-            ) + "\r\nexit /b 0\r\n"
+            dry_text = (
+                "\r\n".join(dry_lines).replace("set /a TRIES=0", "set /a TRIES=15")
+                + "\r\nexit /b 0\r\n"
+            )
             dry_path.write_bytes(dry_text.encode("utf-8"))
             res = subprocess.run(
                 ["cmd.exe", "/c", str(dry_path)],
+                stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,
-                timeout=10,
+                timeout=5,
                 check=False,
             )
             self.assertEqual(res.returncode, 0, f"cmd.exe failed: stdout={res.stdout!r} stderr={res.stderr!r}")

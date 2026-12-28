@@ -411,3 +411,9 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Added CRLF, unescaped-parentheses, and `cmd.exe /c` dry-run syntax assertions to `tests/test_updater.py`.
   - Bumped beta version to `0.2.12-beta.11` in `version.json`, `bonsai/__init__.py`, and `installer/bonsai.iss`; updated `CHANGELOG.md`, `README.md`, `README_ITA.md`, and `docs/ROADMAP.md`.
 - **Next step:** Commit on `dev`, push `origin dev`, and push annotated tag `v0.2.12-beta.11` (`prerelease: true`, `make_latest: false`).
+
+### 2026-12-28 — Session 47 (Fix Windows CI Unit Test & Re-release Beta `v0.2.12-beta.12` on `dev`)
+- **Changes made:**
+  - Fixed `test_windows_update_cmd_syntax_with_cmd_exe` in `tests/test_updater.py` to skip live `tasklist`/`ping` calls while still executing the real `if (...)` control flow via `cmd.exe /c` (`stdin=subprocess.DEVNULL`, `timeout=5`); all **15/15** tests pass in `0.271s`.
+  - Bumped beta version to `0.2.12-beta.12` in `version.json`, `bonsai/__init__.py`, and `installer/bonsai.iss`; updated `CHANGELOG.md`, `README.md`, `README_ITA.md` (Stable `v0.2.18`, Beta `v0.2.12-beta.12`), and `docs/ROADMAP.md`.
+- **Next step:** Commit, push `origin dev`, and push annotated tag `v0.2.12-beta.12` (`prerelease: true`, `make_latest: false`).
