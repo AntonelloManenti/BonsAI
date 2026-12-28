@@ -178,15 +178,29 @@ class SemVerAndChannelTests(unittest.TestCase):
                 self.assertEqual(kwargs["stderr"], subprocess.DEVNULL)
                 self.assertTrue(kwargs["close_fds"])
 
-    def test_uninstall_endpoint_restricted_to_stable_channel(self) -> None:
+    def test_uninstall_endpoint_enabled_for_beta_and_stable(self) -> None:
         client = TestClient(app)
-        with patch("bonsai.server.load_app_identity", return_value={"channel": "beta"}):
+        with (
+            patch(
+                "bonsai.server.load_app_identity",
+                return_value={"channel": "beta", "is_beta": True, "app_name": "BonsAI Beta"},
+            ),
+            patch("bonsai.server.sys.platform", "win32"),
+            patch("bonsai.server._find_windows_uninstaller", return_value=None),
+        ):
             resp = client.post("/api/system/uninstall")
-            self.assertEqual(resp.status_code, 403)
-            self.assertFalse(resp.json()["ok"])
+            self.assertEqual(resp.status_code, 200)
+            body = resp.json()
+            self.assertTrue(body["ok"])
+            self.assertTrue(body["manual_required"])
+            self.assertIn("BonsAI Beta", body["message"])
+            self.assertIn("BonsAI Stabile", body["message"])
 
         with (
-            patch("bonsai.server.load_app_identity", return_value={"channel": "stable"}),
+            patch(
+                "bonsai.server.load_app_identity",
+                return_value={"channel": "stable", "is_beta": False, "app_name": "BonsAI"},
+            ),
             patch("bonsai.server.sys.platform", "win32"),
             patch("bonsai.server._find_windows_uninstaller", return_value=None),
         ):

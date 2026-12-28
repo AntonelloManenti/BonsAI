@@ -185,9 +185,9 @@
         </div>
       </div>
 
-      <div class="settings-section" id="settings-uninstall-section" hidden>
+      <div class="settings-section" id="settings-uninstall-section">
         <h3 class="settings-section__title">Disinstalla</h3>
-        <p class="settings-uninstall-note">Rimuove solo l'applicazione BonsAI. I modelli Ollama ed esterni sul PC non verranno eliminati.</p>
+        <p class="settings-uninstall-note" id="settings-uninstall-note">Rimuove solo questa applicazione. L'eventuale altra edizione (Stabile/Beta) e i modelli Ollama o esterni sul PC non verranno eliminati.</p>
         <div class="settings-actions">
           <button type="button" class="btn btn--danger" id="btn-settings-uninstall">Disinstalla BonsAI</button>
         </div>
@@ -199,16 +199,16 @@
     </div>
   </div>
 
-  <!-- ========== Modal: Uninstall Confirmation (Stable only) ========== -->
+  <!-- ========== Modal: Uninstall Confirmation (Stable & Beta) ========== -->
   <div class="modal-backdrop" id="modal-uninstall-confirm" role="dialog" aria-modal="true" aria-labelledby="modal-uninstall-title">
     <div class="modal">
       <div class="modal__head">
         <h2 class="modal__title" id="modal-uninstall-title">Conferma disinstallazione</h2>
         <button type="button" class="modal__close" data-close-modal="modal-uninstall-confirm" aria-label="Chiudi">×</button>
       </div>
-      <p class="modal__body-text">
+      <p class="modal__body-text" id="modal-uninstall-body">
         Vuoi davvero disinstallare <strong>BonsAI</strong> da questo computer?<br><br>
-        Questa operazione rimuove <strong>solo l'applicazione BonsAI</strong> e non cancellerà i modelli Ollama o gli altri modelli esterni presenti sul PC.
+        Questa operazione rimuove <strong>solo questa installazione</strong> e non cancellerà l'eventuale altra edizione (Stabile/Beta) né i modelli Ollama o gli altri modelli esterni presenti sul PC.
       </p>
       <div class="modal__actions">
         <button type="button" class="btn" data-close-modal="modal-uninstall-confirm">Annulla</button>

@@ -141,9 +141,40 @@
     if (settingsRepoLink && info.repo_url) settingsRepoLink.href = info.repo_url;
     if (settingsReleasesLink && info.releases_url) settingsReleasesLink.href = info.releases_url;
 
-    // Show Uninstall section exclusively on Stable channel
+    // Show Uninstall section on both Stable and Beta with dynamic edition labels
+    const appName = isBeta ? 'BonsAI Beta' : 'BonsAI';
+    const otherEdition = isBeta ? 'BonsAI Stabile' : 'BonsAI Beta';
+    const uninstallNoteEl = document.getElementById('settings-uninstall-note');
+    const uninstallTitleEl = document.getElementById('modal-uninstall-title');
+    const uninstallBodyEl = document.getElementById('modal-uninstall-body');
     if (settingsUninstallSection) {
-      settingsUninstallSection.hidden = isBeta || String(info.channel || '').toLowerCase() !== 'stable';
+      settingsUninstallSection.hidden = false;
+    }
+    if (settingsUninstallBtn) {
+      settingsUninstallBtn.textContent = `Disinstalla ${appName}`;
+    }
+    if (confirmUninstallBtn) {
+      confirmUninstallBtn.textContent = `Disinstalla ${appName}`;
+    }
+    if (uninstallNoteEl) {
+      uninstallNoteEl.textContent = `Rimuove solo ${appName}. L'eventuale ${otherEdition} installato side-by-side e i modelli Ollama o esterni sul PC non verranno eliminati.`;
+    }
+    if (uninstallTitleEl) {
+      uninstallTitleEl.textContent = `Conferma disinstallazione di ${appName}`;
+    }
+    if (uninstallBodyEl) {
+      uninstallBodyEl.innerHTML = '';
+      const line1 = document.createTextNode(`Vuoi davvero disinstallare `);
+      const strong1 = document.createElement('strong');
+      strong1.textContent = appName;
+      const line2 = document.createTextNode(' da questo computer?');
+      const br1 = document.createElement('br');
+      const br2 = document.createElement('br');
+      const line3 = document.createTextNode('Questa operazione rimuove ');
+      const strong2 = document.createElement('strong');
+      strong2.textContent = isBeta ? 'solo l\'installazione Beta' : 'solo l\'installazione Stabile';
+      const line4 = document.createTextNode(` e non toccherà l'eventuale ${otherEdition} installato side-by-side né i modelli Ollama o gli altri modelli esterni presenti sul PC.`);
+      uninstallBodyEl.append(line1, strong1, line2, br1, br2, line3, strong2, line4);
     }
   }
 
@@ -186,9 +217,9 @@
           return;
         }
         if (data.manual_required) {
-          showNotice('Come disinstallare BonsAI', data.message || 'Rimuovi manualmente la cartella dell\'app.');
+          showNotice('Come disinstallare', data.message || 'Rimuovi manualmente la cartella dell\'app.');
         } else {
-          showToast(data.message || 'Disinstallazione avviata. Chiusura di BonsAI in corso…');
+          showToast(data.message || 'Disinstallazione avviata. Chiusura in corso…');
         }
       } catch (_) {
         closeModal('modal-uninstall-confirm');

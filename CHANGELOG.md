@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.12-beta.7] — 2026-12-28 *(Beta)*
+### Added
+- **In-app Uninstall for Beta & Stable (`POST /api/system/uninstall`, `index.html`, `ui/shell.js`):** removed the `channel == "stable"` restriction so **BonsAI Beta** also shows **`Disinstalla BonsAI Beta`** in Settings with an explicit confirmation modal clarifying that only the Beta edition is removed (never touching side-by-side Stable or external/Ollama models).
+- **Persistent live AI monitor & alert-only sidebar dots (`bonsai/services/monitor.py`, `index.html`, `ui/shell.js`, `ui/shell.css`):** polls `GET /api/system/monitor` every 2.5s when an engine/model is active, displays live metrics/alerts and **`Spegni modello (Scarica RAM)`**, and removes the static dot from healthy active nav items (amber/red dots only for real warnings/errors).
+- **Extended `Il mio PC` view (`bonsai/hardware/`, `bonsai/detection/detector.py`, `ui/sections/my_pc/my_pc.js`):** added OS/architecture/build/RAM-type/GPU-VRAM specs strip, rounded pill box for **`Esempi adatti (indicativi):`**, and redesigned live-synced bottom environment card.
+### Fixed
+- **Input focus double red border (`theme/tokens.css`, `ui/shell.css`):** replaced inner input focus ring with a single clean Deep Moss `:focus-within` ring on the outer container.
+- **Windows updater loop fix (backported from `v0.2.15`):** included in `dev` at commit `1d8f78b`.
+
 ## [0.2.12-beta.6] — 2026-12-28 *(Beta)*
 ### Fixed
 - **Strict Beta/Stable updater isolation (`bonsai/updater.py`):** Beta builds now only check and download `-beta` pre-releases (never falling back to Stable installers), preventing the Beta → Stable infinite update loop; also clears cached update state when already up to date.

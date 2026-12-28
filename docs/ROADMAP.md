@@ -258,6 +258,12 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Updated `tests/test_detection.py` and `tests/test_home_ui.py`.
 - **Next step:** Verify test suite and await user confirmation for local commit on `dev` (`Sì` / `No` / `Altro`).
 
+### 2026-12-28 — Session 28 (Beta & Stable In-App Uninstall + Release `v0.2.12-beta.7` on `dev`)
+- **Changes made:**
+  - Removed the `channel == "stable"` restriction from `POST /api/system/uninstall` (`bonsai/server.py`) and the Settings UI (`index.html`, `ui/shell.js`), with dynamic **`Disinstalla BonsAI Beta`** / **`Disinstalla BonsAI`** labels and confirmation modal preserving external/Ollama models and any side-by-side edition.
+  - Bumped version to **`0.2.12-beta.7`** (`channel: "beta"`) in `version.json`, `bonsai/__init__.py`, and `installer/bonsai.iss`; updated `CHANGELOG.md` and `docs/ROADMAP.md`.
+- **Next step:** Run tests, commit, push `dev`, and push annotated tag **`v0.2.12-beta.7`**.
+
 ### 2026-12-28 — Session 27 (Focused `Il mio PC` Cleanup, Traffic-Light Status & Noisy Scanner Filters on `dev`)
 - **Changes made:**
   - Tightened `bonsai/detection/detector.py` scanner exclusions (`CCleaner Browser`, `OnDeviceHeadSuggestModel`, `GameDVR`, `Microsoft`, generic non-AI `.bin` files) and enriched `build_pc_summary()` with traffic-light `ram_status`, `disk_status`, `cpu_summary`, `gpu_summary`, and `models_summary`.

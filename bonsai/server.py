@@ -518,19 +518,14 @@ def _find_windows_uninstaller() -> Path | None:
 
 @app.post("/api/system/uninstall")
 def api_system_uninstall() -> JSONResponse:
-    """Uninstall BonsAI application only (never removes external/Ollama models).
+    """Uninstall the currently running BonsAI edition (Stable or Beta).
 
-    Available exclusively in Stable builds (`channel == "stable"`).
+    Never removes external/Ollama models or the side-by-side edition.
     """
     ident = load_app_identity()
-    if ident.get("channel") != "stable":
-        return JSONResponse(
-            status_code=403,
-            content={
-                "ok": False,
-                "error": "La disinstallazione rapida è disponibile solo nella versione Stabile.",
-            },
-        )
+    app_name = str(ident.get("app_name") or "BonsAI")
+    is_beta = bool(ident.get("is_beta"))
+    other_edition = "BonsAI Stabile" if is_beta else "BonsAI Beta"
 
     if sys.platform == "win32":
         uninstaller = _find_windows_uninstaller()
@@ -541,9 +536,9 @@ def api_system_uninstall() -> JSONResponse:
                     "platform": "win32",
                     "manual_required": True,
                     "message": (
-                        "Non è stato trovato il disinstallatore automatico nella cartella corrente "
+                        f"Non è stato trovato il disinstallatore automatico nella cartella corrente di {app_name} "
                         "(versione portatile o ambiente di sviluppo). Puoi rimuovere manualmente la cartella "
-                        "di BonsAI: i modelli Ollama ed esterni non verranno toccati."
+                        f"di {app_name}: {other_edition} e i modelli Ollama ed esterni non verranno toccati."
                     ),
                 }
             )
@@ -580,12 +575,12 @@ def api_system_uninstall() -> JSONResponse:
                 "ok": True,
                 "platform": "win32",
                 "manual_required": False,
-                "message": "Disinstallazione avviata. BonsAI si chiuderà ora per completare la rimozione.",
+                "message": f"Disinstallazione di {app_name} avviata. L'app si chiuderà ora per completare la rimozione.",
             }
         )
 
     if sys.platform == "darwin":
-        app_bundle = Path("/Applications/BonsAI.app")
+        app_bundle = Path(f"/Applications/{app_name}.app")
         if getattr(sys, "frozen", False):
             for parent in Path(sys.executable).resolve().parents:
                 if parent.name.endswith(".app"):
@@ -603,8 +598,8 @@ def api_system_uninstall() -> JSONResponse:
                 "platform": "darwin",
                 "manual_required": True,
                 "message": (
-                    "Trascina BonsAI.app dalla cartella Applicazioni nel Cestino per disinstallare "
-                    "l'applicazione. I modelli Ollama ed esterni resteranno intatti."
+                    f"Trascina {app_name}.app dalla cartella Applicazioni nel Cestino per disinstallare "
+                    f"l'applicazione. {other_edition} e i modelli Ollama ed esterni resteranno intatti."
                 ),
             }
         )
@@ -624,8 +619,8 @@ def api_system_uninstall() -> JSONResponse:
             "platform": sys.platform,
             "manual_required": True,
             "message": (
-                f"Per disinstallare BonsAI su Linux, elimina la cartella dell'applicazione ({install_dir}). "
-                "I modelli Ollama ed esterni resteranno intatti."
+                f"Per disinstallare {app_name} su Linux, elimina la cartella dell'applicazione ({install_dir}). "
+                f"{other_edition} e i modelli Ollama ed esterni resteranno intatti."
             ),
         }
     )
