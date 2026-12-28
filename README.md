@@ -20,21 +20,27 @@
 
 ## Downloads
 
-### Stable Release (`Latest`)
+### Stable Release (`Latest` — `v0.2.15`)
 
 Uses the official standard icon (`Deep Moss`) and includes the **Settings** panel (version info, automatic/manual update checks, and repository links).
 
 | Platform | Direct Download |
 | :--- | :--- |
-| **Windows x64** | [BonsAI-Setup.exe](https://github.com/AntonelloManenti/BonsAI/releases/latest/download/BonsAI-Setup.exe) *(portable `.zip` also available on the release page)* |
-| **macOS** | [BonsAI-macos.dmg](https://github.com/AntonelloManenti/BonsAI/releases/latest/download/BonsAI-macos.dmg) |
-| **Linux x64** | [BonsAI-linux-x64.tar.gz](https://github.com/AntonelloManenti/BonsAI/releases/latest/download/BonsAI-linux-x64.tar.gz) |
+| Windows x64 | [BonsAI-Setup.exe](https://github.com/AntonelloManenti/BonsAI/releases/latest/download/BonsAI-Setup.exe) *(portable `.zip` also available on the release page)* |
+| macOS | [BonsAI-macos.dmg](https://github.com/AntonelloManenti/BonsAI/releases/latest/download/BonsAI-macos.dmg) |
+| Linux x64 | [BonsAI-linux-x64.tar.gz](https://github.com/AntonelloManenti/BonsAI/releases/latest/download/BonsAI-linux-x64.tar.gz) |
 
-### Beta Release (`Pre-release`)
+### Beta Release (`Pre-release` — `v0.2.12-beta.8`)
 
 Can be **installed side-by-side with the Stable version** — separate data directory and `AppId`, distinct Terracotta Clay icon, visible `BETA` badge in the header, and a **Settings** panel configured for the beta update channel (`make_latest: false`).
 
-- [All Releases on GitHub](https://github.com/AntonelloManenti/BonsAI/releases) · [Beta `v0.2.12-beta.8` (`BonsAI-Beta-Setup.exe`)](https://github.com/AntonelloManenti/BonsAI/releases/tag/v0.2.12-beta.8)
+| Platform | Direct Download |
+| :--- | :--- |
+| Windows x64 | [BonsAI-Beta-Setup.exe](https://github.com/AntonelloManenti/BonsAI/releases/download/v0.2.12-beta.8/BonsAI-Beta-Setup.exe) |
+| macOS | [BonsAI-Beta-0.2.12-beta.8.dmg](https://github.com/AntonelloManenti/BonsAI/releases/tag/v0.2.12-beta.8) *(on the `v0.2.12-beta.8` release page)* |
+| Linux x64 | [BonsAI-Beta-linux-x64.tar.gz](https://github.com/AntonelloManenti/BonsAI/releases/download/v0.2.12-beta.8/BonsAI-Beta-linux-x64.tar.gz) |
+
+- [All Releases on GitHub](https://github.com/AntonelloManenti/BonsAI/releases)
 
 ## Documentation
 

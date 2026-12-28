@@ -369,3 +369,9 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Bumped beta version to **`0.2.12-beta.8`** (`channel: "beta"`) in `version.json`, `bonsai/__init__.py`, and `installer/bonsai.iss`.
   - Updated `CHANGELOG.md`, `README.md`, and `README_ITA.md` (badges, beta download link, current status — all 6 protected localized images untouched) and `docs/ROADMAP.md`.
 - **Next step:** Commit, push `dev`, and push annotated tag **`v0.2.12-beta.8`** to trigger GitHub Actions pre-release build (`prerelease: true`, `make_latest: false`).
+
+### 2026-12-28 — Session 41 (Symmetric README Download Tables & Auto-Sync Release Rule on `dev` & `main`)
+- **Changes made:**
+  - Rewrote the `## Downloads` section in `README.md` (EN) and `README_ITA.md` (IT) with two symmetric platform tables showing exact latest published versions: **Stable (`Latest` — `v0.2.15`)** and **Beta (`Pre-release` — `v0.2.12-beta.8`)**.
+  - Added the permanent mandatory README auto-sync rule to `AGENTS.md`, `docs/skills/release_protocol.md`, and `.agents/skills/git-release-workflow/SKILL.md` (all protected brand/preview images untouched).
+- **Next step:** Commit and push docs-only updates to both `origin/dev` and `origin/main`, then return to `dev`.

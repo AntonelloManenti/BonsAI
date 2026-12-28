@@ -46,9 +46,9 @@ Match the user's message to the closest workflow below (chain them if combined, 
 - **Online Sync / Push** (`"push"`, `"pusha"`, `"manda online"`, `"sincronizza"`, `"sync"`):
   Confirm active branch (`dev`), list unpushed commits, run `git push`, and confirm no Release was created.
 - **Beta / Pre-release** (`"beta"`, `"pre-release"`, `"prerelease"`, `"rilascia beta"`, `"test build"`):
-  Verify `dev` is clean, committed, and pushed. Propose next beta tag (`vX.Y.Z-beta.N`) and English changelog. Ask **Sì / No / Altro**. After **Sì**: tag `dev`, push tag, publish GitHub **Pre-release** (not `Latest`) with built installers if present.
+  Verify `dev` is clean, committed, and pushed. Propose next beta tag (`vX.Y.Z-beta.N`) and English changelog. Before committing/pushing, **automatically update both `README.md` and `README_ITA.md`** so the **Downloads** section keeps two symmetric tables (`Stable Release` and `Beta Release`) with the exact latest versions from `version.json` / real remote tags (never modify protected brand/preview images). Ask **Sì / No / Altro**. After **Sì**: tag `dev`, push tag, publish GitHub **Pre-release** (not `Latest`) with built installers if present.
 - **Stable Release** (`"rilascia"`, `"release"`, `"stabile"`, `"stable"`, `"produzione"`, `"pubblica versione"`):
-  Verify `dev` is clean, committed, and pushed. Propose next semantic version (`vX.Y.Z`) and full English changelog. Ask **Sì / No / Altro**. After **Sì**:
+  Verify `dev` is clean, committed, and pushed. Propose next semantic version (`vX.Y.Z`) and full English changelog. Before committing/pushing, **automatically update both `README.md` and `README_ITA.md`** so the **Downloads** section keeps two symmetric tables (`Stable Release` and `Beta Release`) with the exact latest versions from `version.json` / real remote tags (never modify protected brand/preview images). Ask **Sì / No / Altro**. After **Sì**:
   1. `git checkout main && git pull`
   2. `git merge dev` (stop immediately if conflicts occur)
   3. `git push origin main`
