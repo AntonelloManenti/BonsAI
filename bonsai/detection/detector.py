@@ -328,6 +328,41 @@ def _scan_ollama_manifests(dirs: list[Path]) -> list[dict[str, Any]]:
     return models
 
 
+_GENERIC_MODEL_STEMS: frozenset[str] = frozenset(
+    {"inference", "model", "weights", "best", "last", "pytorch_model"}
+)
+_GENERIC_MODEL_DIRS: frozenset[str] = frozenset(
+    {"snapshots", "blobs", "refs", "onnx", "whl", "models", "model", "hub", "main"}
+)
+_HEX_HASH_RE = re.compile(r"^[0-9a-f]{16,}$", re.IGNORECASE)
+
+
+def _derive_model_display_name(fpath: Path) -> str:
+    """Derive a human-readable model name when the filename stem is generic."""
+    stem = fpath.stem
+    if stem.lower() not in _GENERIC_MODEL_STEMS:
+        return stem if len(stem) <= 60 else stem[:57] + "…"
+
+    for part in reversed(fpath.parent.parts):
+        clean = part.strip()
+        low = clean.lower()
+        if not clean or low in _GENERIC_MODEL_DIRS or _HEX_HASH_RE.match(clean):
+            continue
+        if low.startswith("models--"):
+            # e.g. models--PaddlePaddle--PP-OCRv6_small_det_onnx -> PP-OCRv6 small det
+            segments = [s for s in clean[len("models--"):].split("--") if s]
+            repo = segments[-1] if segments else clean
+            repo = re.sub(r"[_-]onnx$", "", repo, flags=re.IGNORECASE)
+            repo = repo.replace("_", " ").strip()
+            if repo:
+                return repo if len(repo) <= 60 else repo[:57] + "…"
+        cleaned = re.sub(r"[_-]onnx$", "", clean, flags=re.IGNORECASE).replace("_", " ").strip()
+        if cleaned and cleaned.lower() not in _GENERIC_MODEL_STEMS:
+            return cleaned if len(cleaned) <= 60 else cleaned[:57] + "…"
+
+    return stem if len(stem) <= 60 else stem[:57] + "…"
+
+
 def _is_noisy_path(path: Path) -> bool:
     norm = str(path).replace("\\", "/").lower()
     return any(marker in norm for marker in _SKIP_PATH_SUBSTRINGS)
@@ -392,7 +427,7 @@ def _scan_generic_model_dir(
             found.append(
                 {
                     "id": f"{runtime_id or 'standalone'}:{fpath.name}:{st.st_size}",
-                    "name": fpath.stem if len(fpath.stem) <= 60 else fpath.stem[:57] + "…",
+                    "name": _derive_model_display_name(fpath),
                     "file_name": fpath.name,
                     "runtime_id": runtime_id or "standalone",
                     "runtime_label": runtime_label or "Standalone",

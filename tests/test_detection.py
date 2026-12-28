@@ -15,6 +15,7 @@ from bonsai.detection import (
     get_entry,
 )
 from bonsai.detection.detector import (
+    _derive_model_display_name,
     _estimate_model_type,
     _scan_generic_model_dir,
     _scan_ollama_manifests,
@@ -81,6 +82,20 @@ class DetectionRegistryTests(unittest.TestCase):
         self.assertEqual(_estimate_model_type(Path("C:/models/paddleocr/det.onnx")), "OCR")
         self.assertEqual(_estimate_model_type(Path("C:/models/rizzo_pii/model.onnx")), "Privacy / PII")
         self.assertEqual(_estimate_model_type(Path("C:/models/qwen2.5-3b-instruct.gguf")), "Modello testo")
+
+    def test_derive_model_display_name_for_generic_filenames(self) -> None:
+        hf_path = Path(
+            "C:/Users/demo/.cache/huggingface/hub/"
+            "models--PaddlePaddle--PP-OCRv6_small_det_onnx/"
+            "snapshots/0123456789abcdef0123456789abcdef/inference.onnx"
+        )
+        self.assertEqual(_derive_model_display_name(hf_path), "PP-OCRv6 small det")
+
+        rizzo_path = Path("C:/Users/demo/AppData/Local/Rizzo_PII/model.onnx")
+        self.assertEqual(_derive_model_display_name(rizzo_path), "Rizzo PII")
+
+        named_path = Path("C:/Users/demo/Models/qwen2.5-3b-instruct.gguf")
+        self.assertEqual(_derive_model_display_name(named_path), "qwen2.5-3b-instruct")
 
     def test_generic_scanner_finds_models_and_skips_junk(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
