@@ -220,3 +220,12 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Upgraded `start_download_and_install()` to stream-download with real progress on **all 3 OS**: Windows launches detached Inno Setup (`/SILENT /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS`) and exits cleanly; macOS saves to `~/Downloads` and opens the `.dmg` (`open`); Linux saves to `~/Downloads` and opens the folder (`xdg-open`).
   - Updated `theme/app.js` to show real progress (`Scaricamento aggiornamento… X%`) and OS-specific completion messages, hiding the yellow manual download fallback unless an actual network/permission error occurs.
 - **Next step:** Commit and release `v0.2.11-beta.2` (and/or `v0.2.11`) after user confirmation.
+
+### 2026-12-28 — Session 24 (Modular 4-Section Shell, New Sidebar & Dynamic Home Hub)
+- **Changes made:**
+  - Reorganized the frontend into 4 independent modules under `ui/sections/`: `home` (`home.js`), `my_pc` (`my_pc.js`), `my_models` (`my_models.js`), and `catalog` (`catalog.js`), routed by `ui/shell.js` and styled exclusively via `theme/tokens.css` (`ui/shell.css`, zero hardcoded hex colors).
+  - Built the fixed `--color-deep-moss` left sidebar with the official theme-adaptive circular logo (`bonsai-site-logo.png`), `BonsAI` wordmark, `Small Models, Local Power` subtitle, strict dynamic Stable vs Beta distinction (`BETA • vX.Y.Z-beta.N` badge and beta title/icons only on `channel == "beta"`, zero beta references on `stable`), 4 nav items (`Home`, `Il mio PC`, `I miei modelli`, `Catalogo`), and footer `Impostazioni` button.
+  - Built the new `Home` screen (`Ciao! Cosa facciamo oggi?`, free-text prompt bar with `Inizia` CTA and in-development modal, 4-column scrollable grid of 14 activities with full-width terracotta CTAs without arrows, and persistent dynamic sorting via `home_activity_stats` in `settings.json` + `/api/home/activity-stats` / `/api/home/activity-click`).
+  - Hardened `bonsai/scanner.py` against `OSError` when reading restricted VS Code settings paths on Windows.
+  - Added unit tests in `tests/test_home_ui.py`; updated `bonsai.spec` to bundle `ui/` and updated `bonsai/server.py` to mount `/ui`.
+- **Next step:** Release `v0.2.12-beta.2` (`dev`) and `v0.2.12` (`main`).

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -85,10 +86,38 @@ def load_settings(path: Path = SETTINGS_PATH) -> dict[str, Any]:
                 ]
             else:
                 data["custom_scan_dirs"] = []
+            raw_stats = raw.get("home_activity_stats")
+            if isinstance(raw_stats, dict):
+                clean_stats: dict[str, dict[str, Any]] = {}
+                for k, v in raw_stats.items():
+                    if isinstance(k, str) and k.strip() and isinstance(v, dict):
+                        try:
+                            count = max(0, int(v.get("use_count", 0)))
+                        except (TypeError, ValueError):
+                            count = 0
+                        try:
+                            last_used = float(v.get("last_used_at", 0.0))
+                        except (TypeError, ValueError):
+                            last_used = 0.0
+                        clean_stats[k.strip()] = {
+                            "use_count": count,
+                            "last_used_at": last_used,
+                        }
+                data["home_activity_stats"] = clean_stats
+            else:
+                data["home_activity_stats"] = {}
+            last_id = raw.get("home_last_activity_id")
+            data["home_last_activity_id"] = (
+                str(last_id).strip() if isinstance(last_id, str) and last_id.strip() else None
+            )
     except (OSError, ValueError):
         pass
     if "custom_scan_dirs" not in data:
         data["custom_scan_dirs"] = []
+    if "home_activity_stats" not in data:
+        data["home_activity_stats"] = {}
+    if "home_last_activity_id" not in data:
+        data["home_last_activity_id"] = None
     return data
 
 
@@ -142,3 +171,36 @@ def set_skipped_version(version: str | None, path: Path = SETTINGS_PATH) -> dict
     else:
         payload.pop("skipped_version", None)
     return _write_json(payload, path=path)
+
+
+def get_home_activity_stats(path: Path = SETTINGS_PATH) -> dict[str, Any]:
+    """Return persistent Home activity usage stats and last clicked activity ID."""
+    payload = load_settings(path=path)
+    return {
+        "last_activity_id": payload.get("home_last_activity_id"),
+        "stats": payload.get("home_activity_stats") or {},
+    }
+
+
+def record_home_activity_click(
+    activity_id: str,
+    timestamp: float | None = None,
+    path: Path = SETTINGS_PATH,
+) -> dict[str, Any]:
+    """Increment use_count and update last_used_at for a Home activity card."""
+    clean_id = str(activity_id or "").strip()
+    if not clean_id:
+        return get_home_activity_stats(path=path)
+    payload = load_settings(path=path)
+    stats = dict(payload.get("home_activity_stats") or {})
+    entry = dict(stats.get(clean_id) or {"use_count": 0, "last_used_at": 0.0})
+    entry["use_count"] = int(entry.get("use_count", 0)) + 1
+    entry["last_used_at"] = float(timestamp if timestamp is not None else time.time())
+    stats[clean_id] = entry
+    payload["home_activity_stats"] = stats
+    payload["home_last_activity_id"] = clean_id
+    _write_json(payload, path=path)
+    return {
+        "last_activity_id": clean_id,
+        "stats": stats,
+    }

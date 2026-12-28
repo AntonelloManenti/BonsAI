@@ -410,7 +410,11 @@ def detect_cloud_api_keys() -> list[dict[str, Any]]:
                 )
 
     vscode_settings = _vscode_settings_path()
-    if vscode_settings.is_file():
+    try:
+        has_vscode = vscode_settings.is_file()
+    except OSError:
+        has_vscode = False
+    if has_vscode:
         try:
             raw = json.loads(vscode_settings.read_text(encoding="utf-8"))
             if isinstance(raw, dict):

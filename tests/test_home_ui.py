@@ -1,0 +1,119 @@
+"""Unit tests for the modular Home shell, channel separation, and activity sorting."""
+
+from __future__ import annotations
+
+import json
+import re
+import tempfile
+import unittest
+from pathlib import Path
+
+from bonsai.identity import load_app_identity
+from bonsai.settings import (
+    get_home_activity_stats,
+    load_settings,
+    record_home_activity_click,
+    save_settings,
+)
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class HomeAndChannelTests(unittest.TestCase):
+    def test_identity_stable_has_no_beta_reference(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            vfile = Path(tmp) / "version.json"
+            vfile.write_text(
+                json.dumps({"version": "0.2.12", "channel": "stable"}),
+                encoding="utf-8",
+            )
+            ident = load_app_identity(path=vfile)
+            self.assertFalse(ident["is_beta"])
+            self.assertEqual(ident["channel"], "stable")
+            self.assertEqual(ident["app_name"], "BonsAI")
+            self.assertEqual(ident["window_title"], "BonsAI — v0.2.12")
+            self.assertEqual(ident["icon_stem"], "bonsai-icon")
+            self.assertNotIn("beta", ident["app_name"].lower())
+            self.assertNotIn("beta", ident["window_title"].lower())
+            self.assertNotIn("beta", ident["icon_stem"].lower())
+
+    def test_identity_beta_marks_beta_channel(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            vfile = Path(tmp) / "version.json"
+            vfile.write_text(
+                json.dumps({"version": "0.2.12-beta.2", "channel": "beta"}),
+                encoding="utf-8",
+            )
+            ident = load_app_identity(path=vfile)
+            self.assertTrue(ident["is_beta"])
+            self.assertEqual(ident["channel"], "beta")
+            self.assertEqual(ident["app_name"], "BonsAI Beta")
+            self.assertEqual(ident["window_title"], "BonsAI Beta — v0.2.12-beta.2")
+            self.assertEqual(ident["icon_stem"], "bonsai-icon-beta")
+
+    def test_home_activity_stats_persist_and_preserve_settings(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "settings.json"
+            save_settings("it", path=path, skipped_version="0.9.9", auto_check_updates=False)
+            record_home_activity_click("summarize_pdf", timestamp=100.0, path=path)
+            record_home_activity_click("summarize_pdf", timestamp=110.0, path=path)
+            record_home_activity_click("translate_offline", timestamp=120.0, path=path)
+
+            stats = get_home_activity_stats(path=path)
+            self.assertEqual(stats["last_activity_id"], "translate_offline")
+            self.assertEqual(stats["stats"]["summarize_pdf"]["use_count"], 2)
+            self.assertEqual(stats["stats"]["translate_offline"]["use_count"], 1)
+
+            cfg = load_settings(path=path)
+            self.assertEqual(cfg["language"], "it")
+            self.assertEqual(cfg["skipped_version"], "0.9.9")
+            self.assertFalse(cfg["auto_check_updates"])
+
+    def test_modular_sections_exist_with_required_copy(self) -> None:
+        home_js = (ROOT / "ui" / "sections" / "home" / "home.js").read_text(encoding="utf-8")
+        my_pc_js = (ROOT / "ui" / "sections" / "my_pc" / "my_pc.js").read_text(encoding="utf-8")
+        my_models_js = (ROOT / "ui" / "sections" / "my_models" / "my_models.js").read_text(encoding="utf-8")
+        catalog_js = (ROOT / "ui" / "sections" / "catalog" / "catalog.js").read_text(encoding="utf-8")
+        index_html = (ROOT / "index.html").read_text(encoding="utf-8")
+        shell_css = (ROOT / "ui" / "shell.css").read_text(encoding="utf-8")
+
+        self.assertIn("Ciao! Cosa facciamo oggi?", home_js)
+        self.assertNotIn("con l'AI", home_js)
+        self.assertNotIn("→", home_js)
+        self.assertIn(
+            "Questa funzione è attualmente in sviluppo. Presto BonsAI analizzerà la tua richiesta e ti porterà automaticamente allo strumento giusto.",
+            home_js,
+        )
+        self.assertIn("Questa attività è bloccata perché attualmente in sviluppo.", home_js)
+
+        for label in (
+            "Riassumi PDF o contratti",
+            "Fai domande ai tuoi file",
+            "Estrai dati e tabelle",
+            "Riscrivi e migliora",
+            "Traduci offline",
+            "Brainstorming e scalette",
+            "Scrivi e debugga codice",
+            "Genera query e comandi",
+            "Sbobina riunioni e lezioni",
+            "Crea verbali automatici",
+            "Leggi testo da foto (OCR)",
+            "Descrivi o cataloga immagini",
+            "Ottimizza il tuo PC",
+            "Personalizza le tue app",
+        ):
+            self.assertIn(label, home_js)
+
+        locked_msg = "Sezione bloccata perché attualmente in sviluppo."
+        self.assertIn(locked_msg, my_pc_js)
+        self.assertIn(locked_msg, my_models_js)
+        self.assertIn(locked_msg, catalog_js)
+
+        self.assertNotIn("PC pronto", index_html)
+        self.assertNotIn(">BETA<", index_html)
+        # Ensure zero hardcoded hex colors in ui/shell.css
+        self.assertEqual(re.findall(r"#[0-9A-Fa-f]{3,8}\b", shell_css), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

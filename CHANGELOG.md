@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.12] — 2026-12-28 *(Stable)*
+### Added
+- **Modular 4-section UI architecture (`ui/sections/`):** separated `home`, `my_pc`, `my_models`, and `catalog` behind a lightweight navigation shell (`ui/shell.js`, `ui/shell.css`) powered exclusively by `theme/tokens.css`.
+- **New fixed left sidebar (`--color-deep-moss`):** official circular theme-adaptive logo (`bonsai-site-logo.png`), `BonsAI` wordmark, 4 navigation items (`Home`, `Il mio PC`, `I miei modelli`, `Catalogo`), and footer `Impostazioni` button (removed `PC pronto`).
+- **Strict Stable vs Beta channel separation:** dynamic title (`BonsAI — vX.Y.Z` vs `BonsAI Beta — vX.Y.Z-beta.N`), icons, and `BETA` badge driven exclusively by `version.json` (zero Beta references on Stable builds).
+- **New `Home` hub with 14 activities and persistent dynamic sorting:** clean `Ciao! Cosa facciamo oggi?` header, free-text prompt bar (`Inizia`), 4-column scrollable grid of 14 activities with full-width terracotta CTAs (no arrows), and persistent usage-based ordering saved locally in `settings.json` (`/api/home/activity-stats`, `/api/home/activity-click`).
+### Fixed
+- Guarded restricted VS Code settings access in `bonsai/scanner.py` against `OSError`/`PermissionError`.
+
+## [0.2.12-beta.2] — 2026-12-28 *(Beta)*
+### Changed
+- Preview release of the modular 4-section sidebar shell, new `Home` hub with 14 dynamically sorted activities, and strict Stable/Beta channel separation.
+
 ## [0.2.12-beta.1] — 2026-12-27 *(Beta)*
 ### Changed
 - Opened beta cycle on `dev` aligned with stable `v0.2.11` (includes channel-aware auto-updater and one-click OS updates).

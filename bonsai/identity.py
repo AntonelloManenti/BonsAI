@@ -51,9 +51,9 @@ def load_app_identity(path: Path | None = None) -> dict[str, Any]:
         "is_beta": is_beta,
         "app_name": "BonsAI Beta" if is_beta else "BonsAI",
         "window_title": (
-            "BonsAI Beta — Small Models, Local Power"
+            f"BonsAI Beta — v{version}"
             if is_beta
-            else "BonsAI — Small Models, Local Power"
+            else f"BonsAI — v{version}"
         ),
         "data_dir_name": "BonsAI-Beta" if is_beta else "BonsAI",
         "linux_dir_name": ".bonsai-beta" if is_beta else ".bonsai",

@@ -25,7 +25,13 @@ from bonsai.hardware import get_hardware_profile, get_status_snapshot
 from bonsai.i18n_manager import download_language, list_languages, load_language_dict
 from bonsai.identity import load_app_identity
 from bonsai.scanner import get_full_inventory
-from bonsai.settings import load_settings, save_settings, set_custom_scan_dirs
+from bonsai.settings import (
+    get_home_activity_stats,
+    load_settings,
+    record_home_activity_click,
+    save_settings,
+    set_custom_scan_dirs,
+)
 from bonsai.updater import load_version_info, updater
 
 
@@ -46,13 +52,16 @@ app = FastAPI(
     openapi_url=None,
 )
 
-# Mount static frontend assets (vanilla UI + Design System + SVGs)
+# Mount static frontend assets (vanilla UI + Design System + SVGs + modular sections)
 _THEME_DIR = BASE_DIR / "theme"
 _ASSETS_DIR = BASE_DIR / "assets"
+_UI_DIR = BASE_DIR / "ui"
 if _THEME_DIR.is_dir():
     app.mount("/theme", StaticFiles(directory=str(_THEME_DIR)), name="theme")
 if _ASSETS_DIR.is_dir():
     app.mount("/assets", StaticFiles(directory=str(_ASSETS_DIR)), name="assets")
+if _UI_DIR.is_dir():
+    app.mount("/ui", StaticFiles(directory=str(_UI_DIR)), name="ui")
 
 
 class UnloadRequest(BaseModel):
@@ -100,6 +109,10 @@ class UpdateSkipRequest(BaseModel):
 class UpdateDownloadRequest(BaseModel):
     download_url: str | None = None
     asset_name: str | None = None
+
+
+class HomeActivityClickRequest(BaseModel):
+    activity_id: str
 
 
 @app.get("/", include_in_schema=False)
@@ -160,6 +173,16 @@ def api_save_settings(payload: SettingsRequest) -> JSONResponse:
 @app.post("/api/settings/scan-dirs")
 def api_save_scan_dirs(payload: ScanDirsRequest) -> JSONResponse:
     return JSONResponse(set_custom_scan_dirs(payload.dirs))
+
+
+@app.get("/api/home/activity-stats")
+def api_home_activity_stats() -> JSONResponse:
+    return JSONResponse(get_home_activity_stats())
+
+
+@app.post("/api/home/activity-click")
+def api_home_activity_click(payload: HomeActivityClickRequest) -> JSONResponse:
+    return JSONResponse(record_home_activity_click(payload.activity_id))
 
 
 @app.get("/api/inventory")

@@ -26,6 +26,7 @@ datas = [
     (str(ROOT / "theme" / "i18n.js"), "theme"),
     (str(ROOT / "theme" / "i18n" / "en.json"), "theme/i18n"),
     (str(ROOT / "assets"), "assets"),
+    (str(ROOT / "ui"), "ui"),
 ]
 
 hiddenimports = (

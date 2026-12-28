@@ -122,7 +122,17 @@
      6. Layout, Z-Index, Motion & Accessibility Focus Ring
      ------------------------------------------------------------------------ */
   --max-width-app: 1180px;
+  --sidebar-width: 244px;
   --topbar-min-height: 64px;
+  --color-card-soft: #EDE7DA;
+  --color-card-border-soft: rgba(24, 25, 24, 0.08);
+  --color-input-bg: #FFFFFF;
+  --color-input-border: rgba(24, 25, 24, 0.18);
+  --color-sidebar-muted: rgba(244, 240, 230, 0.72);
+  --color-sidebar-divider: rgba(244, 240, 230, 0.16);
+  --color-sidebar-hover: rgba(244, 240, 230, 0.09);
+  --radius-card-soft: 12px;
+  --radius-pill-nav: 10px;
   --z-topbar: 40;
   --z-modal: 80;
   --transition-fast: 140ms ease;

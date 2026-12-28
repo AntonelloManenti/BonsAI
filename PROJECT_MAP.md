@@ -27,7 +27,15 @@ BonsAI/
 ├── PROJECT_MAP.md            # This compact repository map
 ├── README.md                 # Concise project overview (English, GitHub default)
 ├── README_ITA.md             # Synchronized faithful Italian translation
-├── index.html                # Vanilla UI shell (Status Bar + 2 sections + Brand Kit Check)
+├── index.html                # Modular UI shell (fixed sidebar + 4 independent sections)
+├── ui/
+│   ├── shell.css             # Sidebar, Home, locked views, and modal styles (tokens.css only)
+│   ├── shell.js              # Central router, channel identity (Stable/Beta), Settings, updater
+│   └── sections/
+│       ├── home/home.js      # Home hub: prompt bar, 14 activities, persistent dynamic sort
+│       ├── my_pc/my_pc.js    # My PC module (locked while in development)
+│       ├── my_models/my_models.js  # My Models module (locked while in development)
+│       └── catalog/catalog.js      # Catalog module (locked while in development)
 ├── bonsai/
 │   ├── __init__.py           # Package version
 │   ├── server.py             # FastAPI backend (static files + hardware, models, advisor, catalog APIs)
@@ -61,6 +69,7 @@ BonsAI/
 │   ├── test_settings.py      # Unit tests for settings.json and en language fallback
 │   ├── test_i18n_manager.py  # Unit tests for optional languages and on-demand download
 │   ├── test_scanner.py       # Unit tests for 5-category scanner, LM Studio, and offline Ollama
+│   ├── test_home_ui.py       # Unit tests for modular Home, Stable/Beta identity, and activity sort
 │   └── test_updater.py       # Unit tests for SemVer, channels, skip, and updater endpoints
 ├── docs/
 │   ├── PRODUCT_SPEC.md       # Single source of truth: product specification and architecture
