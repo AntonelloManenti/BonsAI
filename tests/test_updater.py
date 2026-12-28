@@ -349,7 +349,7 @@ class SemVerAndChannelTests(unittest.TestCase):
             )
             # Build a safe instant dry-run copy that executes the real if (...) blocks in cmd.exe
             # without spawning tasklist, ping, start, or del.
-            lines = cmd_path.read_text(encoding="utf-8", newline="").splitlines()
+            lines = cmd_path.read_bytes().decode("utf-8").splitlines()
             dry_lines: list[str] = []
             in_skipped_for = False
             for line in lines:

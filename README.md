@@ -4,7 +4,7 @@
 
 🇬🇧 English | [🇮🇹 Italiano](README_ITA.md)
 
-![Version](https://img.shields.io/badge/version-0.2.12--beta.12-142E1F)
+![Version](https://img.shields.io/badge/version-0.2.12--beta.13-142E1F)
 ![Status](https://img.shields.io/badge/status-active-93A689)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-D64033)
 
@@ -32,15 +32,15 @@
 | macOS | [BonsAI-macos.dmg](https://github.com/AntonelloManenti/BonsAI/releases/latest/download/BonsAI-macos.dmg) |
 | Linux x64 | [BonsAI-linux-x64.tar.gz](https://github.com/AntonelloManenti/BonsAI/releases/latest/download/BonsAI-linux-x64.tar.gz) |
 
-### Beta Release (`Pre-release` — `v0.2.12-beta.12`)
+### Beta Release (`Pre-release` — `v0.2.12-beta.13`)
 
 Can be installed side-by-side with the Stable version — separate data directory and AppId, distinct icon, visible BETA badge in the header, and a Settings panel configured for the beta update channel.
 
 | Platform | Direct Download |
 | :--- | :--- |
-| Windows x64 | [BonsAI-Beta-Setup.exe](https://github.com/AntonelloManenti/BonsAI/releases/download/v0.2.12-beta.12/BonsAI-Beta-Setup.exe) |
-| macOS | [BonsAI-Beta-0.2.12-beta.12.dmg](https://github.com/AntonelloManenti/BonsAI/releases/tag/v0.2.12-beta.12) *(on the `v0.2.12-beta.12` release page)* |
-| Linux x64 | [BonsAI-Beta-linux-x64.tar.gz](https://github.com/AntonelloManenti/BonsAI/releases/download/v0.2.12-beta.12/BonsAI-Beta-linux-x64.tar.gz) |
+| Windows x64 | [BonsAI-Beta-Setup.exe](https://github.com/AntonelloManenti/BonsAI/releases/download/v0.2.12-beta.13/BonsAI-Beta-Setup.exe) |
+| macOS | [BonsAI-Beta-0.2.12-beta.13.dmg](https://github.com/AntonelloManenti/BonsAI/releases/tag/v0.2.12-beta.13) *(on the `v0.2.12-beta.13` release page)* |
+| Linux x64 | [BonsAI-Beta-linux-x64.tar.gz](https://github.com/AntonelloManenti/BonsAI/releases/download/v0.2.12-beta.13/BonsAI-Beta-linux-x64.tar.gz) |
 
 - [All Releases on GitHub](https://github.com/AntonelloManenti/BonsAI/releases)
 
@@ -54,6 +54,6 @@ Can be installed side-by-side with the Stable version — separate data director
 
 ## Current Status
 
-- **Current version (`version.json`):** `0.2.12-beta.12` (`beta` on `dev`)
+- **Current version (`version.json`):** `0.2.12-beta.13` (`beta` on `dev`)
 - **Latest stable release:** `0.2.18` (on `main`)
 - **Highlights:** Modular 4-section sidebar shell (`Home`, `My PC`, `My Models`, `Catalog`), new `Home` hub with 14 dynamically sorted activities persisted locally, strict Stable/Beta channel separation, **automatic and manual in-app updates** (startup + every 4 hours), **side-by-side Stable and Beta installations** with isolated data/icons, and tag-only multi-platform CI/CD (`Windows`, `macOS`, `Linux`).

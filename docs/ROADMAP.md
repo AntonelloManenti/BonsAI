@@ -417,3 +417,9 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Fixed `test_windows_update_cmd_syntax_with_cmd_exe` in `tests/test_updater.py` to skip live `tasklist`/`ping` calls while still executing the real `if (...)` control flow via `cmd.exe /c` (`stdin=subprocess.DEVNULL`, `timeout=5`); all **15/15** tests pass in `0.271s`.
   - Bumped beta version to `0.2.12-beta.12` in `version.json`, `bonsai/__init__.py`, and `installer/bonsai.iss`; updated `CHANGELOG.md`, `README.md`, `README_ITA.md` (Stable `v0.2.18`, Beta `v0.2.12-beta.12`), and `docs/ROADMAP.md`.
 - **Next step:** Commit, push `origin dev`, and push annotated tag `v0.2.12-beta.12` (`prerelease: true`, `make_latest: false`).
+
+### 2026-12-28 — Session 48 (Fix Python 3.12 `Path.read_text(newline=...)` in `test_updater.py` & Release Beta `v0.2.12-beta.13` on `dev`)
+- **Changes made:**
+  - Fixed `test_windows_update_cmd_syntax_with_cmd_exe` in `tests/test_updater.py` (line 352): replaced `cmd_path.read_text(encoding="utf-8", newline="")` (Python 3.13-only kwarg that failed on CI Python 3.12.10) with `cmd_path.read_bytes().decode("utf-8").splitlines()`.
+  - Bumped beta version to `0.2.12-beta.13` in `version.json`, `bonsai/__init__.py`, and `installer/bonsai.iss`; updated `CHANGELOG.md`, `README.md`, `README_ITA.md` (Stable `v0.2.18`, Beta `v0.2.12-beta.13`), and `docs/ROADMAP.md`.
+- **Next step:** Commit, push `origin dev`, and push annotated tag `v0.2.12-beta.13` (`prerelease: true`, `make_latest: false`).

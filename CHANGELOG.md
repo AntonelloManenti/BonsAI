@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.12-beta.13] — 2026-12-28 *(Beta)*
+### Fixed
+- **Python 3.12 compatibility (`tests/test_updater.py`):** replaced `cmd_path.read_text(encoding="utf-8", newline="")` (added in Python 3.13) with `cmd_path.read_bytes().decode("utf-8").splitlines()` so `test_windows_update_cmd_syntax_with_cmd_exe` passes on GitHub Actions `windows-latest` (Python 3.12.10).
+
 ## [0.2.12-beta.12] — 2026-12-28 *(Beta)*
 ### Fixed
 - **Windows CI unit test (`tests/test_updater.py`):** replaced the live `tasklist`/`ping` calls inside `test_windows_update_cmd_syntax_with_cmd_exe` with a deterministic instant dry-run (`< 0.3s`) that still executes the real `if (...)` control flow via `cmd.exe /c` with `stdin=subprocess.DEVNULL` and `timeout=5`.
