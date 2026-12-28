@@ -9,16 +9,13 @@
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-D64033)
 
 <p align="center">
-  <img src="assets/brand/bonsai-readme-hero.jpeg" alt="BonsAI — Small Models, Local Power" width="100%" />
+  <img src="assets/brand/bonsai-readme-hero-en.jpeg" alt="BonsAI — Small Models, Local Power" width="100%" />
 </p>
 
 ## Preview Board
 <p align="center">
-  <img src="docs/reference/preview-home.jpeg" alt="BonsAI Home Preview" width="100%" />
-</p>
-<br />
-<p align="center">
-  <img src="docs/reference/preview-my-pc.jpeg" alt="BonsAI My PC Preview" width="100%" />
+  <img src="docs/reference/preview-home-en.jpeg" alt="BonsAI Home Preview" width="49%" />
+  <img src="docs/reference/preview-my-pc-en.jpeg" alt="BonsAI My PC Preview" width="49%" />
 </p>
 
 ## Downloads
