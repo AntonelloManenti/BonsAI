@@ -18,6 +18,7 @@ from bonsai.detection.detector import (
     _estimate_model_type,
     _scan_generic_model_dir,
     _scan_ollama_manifests,
+    build_pc_summary,
 )
 
 
@@ -114,6 +115,43 @@ class DetectionRegistryTests(unittest.TestCase):
             self.assertEqual(len(found), 1)
             self.assertEqual(found[0]["name"], "qwen2.5:3b")
             self.assertEqual(found[0]["runtime_id"], "ollama")
+
+    def test_build_pc_summary_tiers_and_warnings(self) -> None:
+        light = build_pc_summary(
+            {
+                "memory": {"total_gb": 8.0, "available_gb": 2.2},
+                "disk": {"free_gb": 7.5},
+                "gpu": {"detected": False, "vram_gb": 0.0},
+            }
+        )
+        self.assertEqual(light["tier"], "light")
+        self.assertEqual(light["headline"], "Il tuo PC è pronto per l'AI leggera")
+        self.assertTrue(any("3B–4B" in s for s in light["can_do"]))
+        self.assertTrue(any("RAM libera ora è bassa" in s for s in light["cannot_do"]))
+        self.assertTrue(any("Spazio libero su disco limitato" in s for s in light["cannot_do"]))
+        self.assertTrue(any("GPU dedicata" in s for s in light["cannot_do"]))
+
+        medium = build_pc_summary(
+            {
+                "memory": {"total_gb": 16.0, "available_gb": 9.0},
+                "disk": {"free_gb": 50.0},
+                "gpu": {"detected": False, "vram_gb": 0.0},
+            }
+        )
+        self.assertEqual(medium["tier"], "medium")
+        self.assertEqual(medium["headline"], "Il tuo PC gestisce bene modelli leggeri e medi")
+        self.assertTrue(any("50.0 GB liberi" in s for s in medium["can_do"]))
+
+        advanced = build_pc_summary(
+            {
+                "memory": {"total_gb": 32.0, "available_gb": 20.0},
+                "disk": {"free_gb": 120.0},
+                "gpu": {"detected": True, "vram_gb": 12.0},
+            }
+        )
+        self.assertEqual(advanced["tier"], "advanced")
+        self.assertEqual(advanced["headline"], "Il tuo PC è pronto per modelli avanzati")
+        self.assertTrue(any("12.0 GB VRAM" in s for s in advanced["can_do"]))
 
 
 if __name__ == "__main__":

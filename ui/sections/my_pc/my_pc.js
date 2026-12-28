@@ -94,7 +94,7 @@
     const scanBtn = el(
       'button',
       'btn btn--cta',
-      isScanning ? 'Scansione in corso…' : 'Aggiorna scansione'
+      isScanning ? 'Analisi in corso…' : 'Aggiorna analisi'
     );
     scanBtn.type = 'button';
     scanBtn.disabled = isScanning;
@@ -149,9 +149,39 @@
     );
     summaryCard.appendChild(meters);
     summaryCard.appendChild(
-      el('p', 'mypc-scan-meta', `Ultima scansione: ${formatScanTime(snap.scanned_at)}${snap.cached ? ' (cache locale)' : ''}`)
+      el('p', 'mypc-scan-meta', `Ultima analisi: ${formatScanTime(snap.scanned_at)}${snap.cached ? ' (cache locale)' : ''}`)
     );
     page.appendChild(summaryCard);
+
+    // ---------- 1b. Side-by-Side: "What it can do" vs "What it cannot do" ----------
+    const canDo = Array.isArray(summary.can_do) ? summary.can_do : [];
+    const cannotDo = Array.isArray(summary.cannot_do) ? summary.cannot_do : [];
+    if (canDo.length > 0 || cannotDo.length > 0) {
+      const verdictGrid = el('section', 'mypc-verdict-grid');
+      verdictGrid.setAttribute('aria-label', 'Cosa può e non può fare il tuo PC');
+
+      const canCard = el('article', 'mypc-verdict-card mypc-verdict-card--can');
+      const canHead = el('div', 'mypc-verdict-card__head');
+      canHead.appendChild(createStatusBadge('Punti di forza', 'ok'));
+      canHead.appendChild(el('h2', 'mypc-verdict-card__title', 'Cosa può fare questo PC'));
+      canCard.appendChild(canHead);
+      const canList = el('ul', 'mypc-verdict-list');
+      canDo.forEach((item) => canList.appendChild(el('li', '', item)));
+      canCard.appendChild(canList);
+
+      const cannotCard = el('article', 'mypc-verdict-card mypc-verdict-card--limit');
+      const cannotHead = el('div', 'mypc-verdict-card__head');
+      cannotHead.appendChild(createStatusBadge('Limiti', 'warn'));
+      cannotHead.appendChild(el('h2', 'mypc-verdict-card__title', 'Cosa non può fare (o farà con fatica)'));
+      cannotCard.appendChild(cannotHead);
+      const cannotList = el('ul', 'mypc-verdict-list');
+      cannotDo.forEach((item) => cannotList.appendChild(el('li', '', item)));
+      cannotCard.appendChild(cannotList);
+
+      verdictGrid.appendChild(canCard);
+      verdictGrid.appendChild(cannotCard);
+      page.appendChild(verdictGrid);
+    }
 
     // ---------- 2. Detected AI Engines ----------
     const enginesSec = el('section', 'mypc-section');
@@ -417,8 +447,8 @@
     isScanning = true;
     renderSnapshot(container, ctx, latestSnapshot);
     try {
-      const url = force ? '/api/my-pc/scan' : '/api/my-pc';
-      const resp = await fetch(url, { method: force ? 'POST' : 'GET', cache: 'no-store' });
+      const url = force ? '/api/system/report?refresh=1' : '/api/system/report';
+      const resp = await fetch(url, { method: 'GET', cache: 'no-store' });
       if (resp.ok) {
         latestSnapshot = await resp.json();
       }

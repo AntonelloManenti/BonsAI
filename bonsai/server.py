@@ -196,6 +196,11 @@ def api_inventory_scan() -> JSONResponse:
     return JSONResponse(get_full_inventory(force_scan=True))
 
 
+@app.get("/api/system/report")
+def api_system_report(refresh: bool = Query(False)) -> JSONResponse:
+    return JSONResponse(get_my_pc_snapshot(force_scan=refresh))
+
+
 @app.get("/api/my-pc")
 def api_my_pc() -> JSONResponse:
     return JSONResponse(get_my_pc_snapshot(force_scan=False))

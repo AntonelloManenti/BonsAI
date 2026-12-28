@@ -105,7 +105,9 @@ class HomeAndChannelTests(unittest.TestCase):
             self.assertIn(label, home_js)
 
         locked_msg = "Sezione bloccata perché attualmente in sviluppo."
-        self.assertIn("Aggiorna scansione", my_pc_js)
+        self.assertIn("Aggiorna analisi", my_pc_js)
+        self.assertIn("Cosa può fare questo PC", my_pc_js)
+        self.assertIn("Cosa non può fare (o farà con fatica)", my_pc_js)
         self.assertIn("Mostra altri motori e strumenti supportati", my_pc_js)
         self.assertIn("Dettagli tecnici", my_pc_js)
         self.assertNotIn("lockedMessage", my_pc_js)

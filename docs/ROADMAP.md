@@ -239,3 +239,11 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Unlocked and built the beginner-friendly `Il mio PC` module (`ui/sections/my_pc/my_pc.js`, styled via `theme/tokens.css` only in `ui/shell.css`) while keeping `I miei modelli`, `Catalogo`, and `Home` actions locked.
   - Added `tests/test_detection.py` and updated `tests/test_home_ui.py`, `PROJECT_MAP.md`, and `docs/ROADMAP.md`.
 - **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).
+
+### 2026-12-28 — Session 26 (`Il mio PC` Deterministic Can/Cannot Verdict & `/api/system/report` on `dev`)
+- **Changes made:**
+  - Upgraded `build_pc_summary()` in `bonsai/detection/detector.py` to deterministically compute plain-language verdict tier (`light`/`medium`/`advanced`), `can_do` strengths, and honest `cannot_do` limits (RAM tier, missing/low VRAM, low live free RAM, low free disk).
+  - Exposed `GET /api/system/report` (with `?refresh=1`) in `bonsai/server.py`.
+  - Updated `ui/sections/my_pc/my_pc.js` and `ui/shell.css` (tokens only, zero hardcoded hex) with the side-by-side **`Cosa può fare questo PC`** / **`Cosa non può fare (o farà con fatica)`** cards and **`Aggiorna analisi`** CTA.
+  - Added `test_build_pc_summary_tiers_and_warnings` in `tests/test_detection.py` and updated `tests/test_home_ui.py`.
+- **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).

@@ -418,31 +418,89 @@ def detect_builtin_engine_status() -> dict[str, Any]:
     }
 
 
-def _build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
+def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
+    """Deterministically compute plain-language PC verdict, capabilities, and limits."""
     mem = profile_dict.get("memory") or {}
+    disk = profile_dict.get("disk") or {}
     gpu = profile_dict.get("gpu") or {}
     total_ram = float(mem.get("total_gb") or 0.0)
+    avail_ram = float(mem.get("available_gb") or 0.0)
+    free_disk = float(disk.get("free_gb") or 0.0)
     gpu_detected = bool(gpu.get("detected"))
     vram_gb = float(gpu.get("vram_gb") or 0.0)
 
-    if total_ram >= 24.0 or (gpu_detected and vram_gb >= 8.0):
+    can_do: list[str] = [
+        "Scrivere e riscrivere email, messaggi e bozze in locale",
+        "Riassumere PDF, contratti e documenti di testo",
+        "Tradurre testi offline in totale privacy",
+        "Fare domande veloci, spiegazioni e brainstorming",
+    ]
+    cannot_do: list[str] = []
+
+    if total_ram >= 28.0 or (gpu_detected and vram_gb >= 8.0):
         tier = "advanced"
         headline = "Il tuo PC è pronto per modelli avanzati"
-        detail = "Hai memoria e potenza sufficienti anche per assistenti più completi e analisi veloci."
+        detail = (
+            "Hai memoria e potenza sufficienti anche per assistenti completi, "
+            "analisi approfondite e risposte rapide."
+        )
+        can_do.append("Usare modelli leggeri, medi e avanzati (fino a ~14B–32B parametri)")
+        if gpu_detected and vram_gb >= 8.0:
+            can_do.append(f"Accelerare le risposte con la tua GPU dedicata ({vram_gb:.1f} GB VRAM)")
+        cannot_do.append("Modelli giganti (70B+) restano molto impegnativi e lenti su un solo PC")
     elif total_ram >= 12.0 or (gpu_detected and vram_gb >= 4.0):
         tier = "medium"
-        headline = "Il tuo PC è pronto per modelli medi"
-        detail = "Puoi usare comodamente assistenti quotidiani per testi, documenti e traduzioni offline."
+        headline = "Il tuo PC gestisce bene modelli leggeri e medi"
+        detail = (
+            "Puoi usare comodamente assistenti quotidiani per scrittura, "
+            "documenti lunghi, traduzioni e supporto al codice."
+        )
+        can_do.append("Usare modelli leggeri e medi (circa ~3B–8B / 14B parametri compatti)")
+        if gpu_detected and vram_gb >= 4.0:
+            can_do.append(f"Sfruttare la GPU dedicata ({vram_gb:.1f} GB VRAM) per velocizzare le risposte")
+        cannot_do.append("Modelli molto grandi (30B / 70B+) richiedono più memoria RAM")
     else:
         tier = "light"
-        headline = "Il tuo PC è pronto per modelli leggeri"
-        detail = "Consigliamo modelli compatti e veloci per lasciare sempre memoria libera al sistema."
+        headline = "Il tuo PC è pronto per l'AI leggera"
+        detail = (
+            "Consigliamo modelli compatti e veloci per lavorare senza intoppi "
+            "e lasciare sempre memoria libera al sistema."
+        )
+        can_do.append("Usare modelli leggeri e veloci fino a ~3B–4B parametri")
+        cannot_do.append("Modelli molto grandi (13B / 30B / 70B+) richiedono più memoria RAM")
+
+    if not gpu_detected:
+        cannot_do.append(
+            "Generazione locale di immagini/video pesanti o training è lenta o sconsigliata senza GPU dedicata"
+        )
+    elif vram_gb < 6.0:
+        cannot_do.append(
+            "Generazione locale di video pesanti o training richiede più memoria grafica (VRAM)"
+        )
+
+    if avail_ram > 0 and avail_ram < 3.5:
+        cannot_do.append(
+            f"La RAM libera ora è bassa ({avail_ram:.1f} GB): chiudi qualche programma pesante prima di avviare l'AI"
+        )
+
+    if free_disk > 0 and free_disk < 10.0:
+        cannot_do.append(
+            f"Spazio libero su disco limitato ({free_disk:.1f} GB): libera spazio prima di scaricare nuovi modelli"
+        )
+    elif free_disk >= 20.0:
+        can_do.append(f"Spazio disco sufficiente ({free_disk:.1f} GB liberi) per conservare più modelli locali")
 
     return {
         "tier": tier,
         "headline": headline,
         "detail": detail,
+        "can_do": can_do,
+        "cannot_do": cannot_do,
     }
+
+
+def _build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
+    return build_pc_summary(profile_dict)
 
 
 def _detect_entry(
