@@ -25,8 +25,6 @@
 
 ### Stable Release (`Latest`)
 
-Uses the official standard icon (`Deep Moss`) and includes the **Settings** panel (version info, automatic/manual update checks, and repository links).
-
 | Platform | Direct Download |
 | :--- | :--- |
 | **Windows x64** | [BonsAI-Setup.exe](https://github.com/AntonelloManenti/BonsAI/releases/latest/download/BonsAI-Setup.exe) *(portable `.zip` also available on the release page)* |
@@ -35,7 +33,7 @@ Uses the official standard icon (`Deep Moss`) and includes the **Settings** pane
 
 ### Beta Release (`Pre-release`)
 
-Can be **installed side-by-side with the Stable version** — separate data directory and `AppId`, distinct Terracotta Clay icon, visible `BETA` badge in the header, and a **Settings** panel configured for the beta update channel (`make_latest: false`).
+Can be **installed side-by-side with the Stable version** — separate data directory and `AppId`, distinct icon, visible `BETA` badge in the header, and a **Settings** panel configured for the beta update channel.
 
 - [All Releases on GitHub](https://github.com/AntonelloManenti/BonsAI/releases) · [Beta `v0.2.12-beta.5` (`BonsAI-Beta-Setup.exe`)](https://github.com/AntonelloManenti/BonsAI/releases/tag/v0.2.12-beta.5)
 
