@@ -69,14 +69,51 @@ _SKIP_DIR_NAMES: frozenset[str] = frozenset(
         "browsercache",
         "google",
         "chrome",
+        "chromium",
         "edge",
         "firefox",
+        "brave",
+        "opera",
+        "vivaldi",
+        "safari",
+        "ccleaner browser",
+        "ondeviceheadsuggestmodel",
+        "user data",
+        "gamedvr",
+        "microsoft",
         "temp",
         "tmp",
         "crashpad",
         "program files",
         "program files (x86)",
     }
+)
+
+_SKIP_PATH_SUBSTRINGS: tuple[str, ...] = (
+    "ccleaner browser",
+    "ondeviceheadsuggestmodel",
+    "gamedvr",
+    "browsercache",
+    "chrome/user data",
+    "edge/user data",
+    "microsoft/edge",
+    "microsoft/gamedvr",
+)
+
+_BIN_MODEL_HINTS: tuple[str, ...] = (
+    "model",
+    "pytorch",
+    "weight",
+    "ggml",
+    "embed",
+    "adapter",
+    "lora",
+    "whisper",
+    "paddle",
+    "ocr",
+    "pii",
+    "ner",
+    "rerank",
 )
 
 _IGNORE_BINARY_HINTS: tuple[str, ...] = (
@@ -301,6 +338,22 @@ def _scan_ollama_manifests(dirs: list[Path]) -> list[dict[str, Any]]:
     return models
 
 
+def _is_noisy_path(path: Path) -> bool:
+    norm = str(path).replace("\\", "/").lower()
+    return any(marker in norm for marker in _SKIP_PATH_SUBSTRINGS)
+
+
+def _is_likely_model_file(path: Path) -> bool:
+    if _is_noisy_path(path):
+        return False
+    ext = path.suffix.lower()
+    if ext != ".bin":
+        return True
+    name_low = path.name.lower()
+    parent_low = str(path.parent).replace("\\", "/").lower()
+    return any(hint in name_low or hint in parent_low for hint in _BIN_MODEL_HINTS)
+
+
 def _scan_generic_model_dir(
     root: Path,
     max_depth: int,
@@ -308,7 +361,7 @@ def _scan_generic_model_dir(
     runtime_label: str | None = None,
     skip_dirs: frozenset[str] = _SKIP_DIR_NAMES,
 ) -> list[dict[str, Any]]:
-    if not _safe_is_dir(root):
+    if not _safe_is_dir(root) or _is_noisy_path(root):
         return []
     found: list[dict[str, Any]] = []
     seen_paths: set[str] = set()
@@ -316,6 +369,9 @@ def _scan_generic_model_dir(
 
     for dirpath, dirnames, filenames in os.walk(str(root), topdown=True, onerror=lambda _e: None):
         cur = Path(dirpath)
+        if _is_noisy_path(cur):
+            dirnames[:] = []
+            continue
         depth = len(cur.parts) - root_depth
         if depth >= max_depth:
             dirnames[:] = []
@@ -330,6 +386,8 @@ def _scan_generic_model_dir(
             if ext not in STANDALONE_EXTENSIONS:
                 continue
             fpath = cur / fname
+            if not _is_likely_model_file(fpath):
+                continue
             key = str(fpath).lower()
             if key in seen_paths:
                 continue
@@ -422,12 +480,69 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
     """Deterministically compute plain-language PC verdict, capabilities, and limits."""
     mem = profile_dict.get("memory") or {}
     disk = profile_dict.get("disk") or {}
+    cpu = profile_dict.get("cpu") or {}
     gpu = profile_dict.get("gpu") or {}
     total_ram = float(mem.get("total_gb") or 0.0)
     avail_ram = float(mem.get("available_gb") or 0.0)
     free_disk = float(disk.get("free_gb") or 0.0)
     gpu_detected = bool(gpu.get("detected"))
+    gpu_name = str(gpu.get("name") or "").strip()
     vram_gb = float(gpu.get("vram_gb") or 0.0)
+    cpu_name = str(cpu.get("name") or "Processore locale").strip()
+    cpu_cores = cpu.get("physical_cores")
+
+    cpu_summary = f"{cpu_name} ({cpu_cores} core)" if cpu_cores else cpu_name
+    if gpu_detected and vram_gb >= 4.0:
+        gpu_summary = f"GPU dedicata: {gpu_name} ({vram_gb:.1f} GB VRAM)"
+    elif gpu_detected and gpu_name:
+        gpu_summary = f"{gpu_name} (integrata o VRAM limitata — lavorerai soprattutto su CPU)"
+    else:
+        gpu_summary = "Sola CPU (nessuna GPU dedicata rilevata)"
+
+    # Traffic-light RAM status with practical threshold scaled by total RAM
+    if total_ram >= 14.0:
+        ram_danger_thr, ram_warn_thr = 2.0, 3.5
+    else:
+        ram_danger_thr, ram_warn_thr = 1.5, 2.5
+
+    if avail_ram > 0 and avail_ram < ram_danger_thr:
+        ram_status = {
+            "level": "danger",
+            "label": "Poca RAM libera",
+            "advice": "Chiudi browser o app pesanti per avere più spazio per l'AI.",
+        }
+    elif avail_ram > 0 and avail_ram < ram_warn_thr:
+        ram_status = {
+            "level": "warn",
+            "label": "RAM quasi piena",
+            "advice": "Chiudi qualche scheda del browser o programma pesante prima di avviare modelli medi.",
+        }
+    else:
+        ram_status = {
+            "level": "ok",
+            "label": "RAM disponibile",
+            "advice": "Hai abbastanza memoria libera per avviare l'AI locale senza rallentare il PC.",
+        }
+
+    # Traffic-light Disk status
+    if free_disk > 0 and free_disk < 8.0:
+        disk_status = {
+            "level": "danger",
+            "label": "Spazio quasi esaurito",
+            "advice": "Libera spazio su disco prima di scaricare nuovi modelli locali.",
+        }
+    elif free_disk > 0 and free_disk < 20.0:
+        disk_status = {
+            "level": "warn",
+            "label": "Spazio limitato",
+            "advice": "Spazio sufficiente per 1–2 modelli leggeri.",
+        }
+    else:
+        disk_status = {
+            "level": "ok",
+            "label": "Buono spazio libero",
+            "advice": "Spazio sufficiente per diversi modelli leggeri e medi.",
+        }
 
     can_do: list[str] = [
         "Scrivere e riscrivere email, messaggi e bozze in locale",
@@ -441,8 +556,8 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
         tier = "advanced"
         headline = "Il tuo PC è pronto per modelli avanzati"
         detail = (
-            "Hai memoria e potenza sufficienti anche per assistenti completi, "
-            "analisi approfondite e risposte rapide."
+            f"Con {total_ram:.1f} GB di RAM e {('GPU dedicata' if gpu_detected and vram_gb >= 8.0 else 'buona CPU')} "
+            "puoi usare assistenti completi e risposte rapide in locale."
         )
         can_do.append("Usare modelli leggeri, medi e avanzati (fino a ~14B–32B parametri)")
         if gpu_detected and vram_gb >= 8.0:
@@ -452,10 +567,10 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
         tier = "medium"
         headline = "Il tuo PC gestisce bene modelli leggeri e medi"
         detail = (
-            "Puoi usare comodamente assistenti quotidiani per scrittura, "
-            "documenti lunghi, traduzioni e supporto al codice."
+            f"Con {total_ram:.1f} GB di RAM ({'GPU dedicata' if gpu_detected and vram_gb >= 4.0 else 'lavoro principale su CPU'}) "
+            "puoi usare comodamente modelli compatti per lavoro quotidiano, testi e PDF."
         )
-        can_do.append("Usare modelli leggeri e medi (circa ~3B–8B / 14B parametri compatti)")
+        can_do.append("Usare modelli leggeri e medi (~3B–4B / 8B compatti)")
         if gpu_detected and vram_gb >= 4.0:
             can_do.append(f"Sfruttare la GPU dedicata ({vram_gb:.1f} GB VRAM) per velocizzare le risposte")
         cannot_do.append("Modelli molto grandi (30B / 70B+) richiedono più memoria RAM")
@@ -463,8 +578,8 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
         tier = "light"
         headline = "Il tuo PC è pronto per l'AI leggera"
         detail = (
-            "Consigliamo modelli compatti e veloci per lavorare senza intoppi "
-            "e lasciare sempre memoria libera al sistema."
+            f"Con {total_ram:.1f} GB di RAM ti consigliamo modelli compatti e veloci "
+            "per lavorare senza intoppi lasciando memoria libera al sistema."
         )
         can_do.append("Usare modelli leggeri e veloci fino a ~3B–4B parametri")
         cannot_do.append("Modelli molto grandi (13B / 30B / 70B+) richiedono più memoria RAM")
@@ -478,12 +593,12 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
             "Generazione locale di video pesanti o training richiede più memoria grafica (VRAM)"
         )
 
-    if avail_ram > 0 and avail_ram < 3.5:
+    if ram_status["level"] != "ok":
         cannot_do.append(
             f"La RAM libera ora è bassa ({avail_ram:.1f} GB): chiudi qualche programma pesante prima di avviare l'AI"
         )
 
-    if free_disk > 0 and free_disk < 10.0:
+    if disk_status["level"] == "danger":
         cannot_do.append(
             f"Spazio libero su disco limitato ({free_disk:.1f} GB): libera spazio prima di scaricare nuovi modelli"
         )
@@ -494,6 +609,10 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
         "tier": tier,
         "headline": headline,
         "detail": detail,
+        "cpu_summary": cpu_summary,
+        "gpu_summary": gpu_summary,
+        "ram_status": ram_status,
+        "disk_status": disk_status,
         "can_do": can_do,
         "cannot_do": cannot_do,
     }
@@ -736,12 +855,30 @@ def get_my_pc_snapshot(force_scan: bool = False) -> dict[str, Any]:
             m["status_label"] = "Trovato su disco"
             orphan_models.append(m)
 
+    runtime_count = len(runtime_models)
+    orphan_count = len(orphan_models)
+    total_models = runtime_count + orphan_count
+    if total_models == 0:
+        models_msg = "Nessun modello locale rilevato al momento sul disco."
+    elif runtime_count > 0 and orphan_count > 0:
+        models_msg = f"Trovati {runtime_count} modelli nei motori locali e {orphan_count} file modello standalone su disco."
+    elif runtime_count > 0:
+        models_msg = f"Trovati {runtime_count} modelli nei motori locali."
+    else:
+        models_msg = f"Trovati {orphan_count} file modello standalone su disco."
+
     payload: dict[str, Any] = {
         "summary": _build_pc_summary(profile_dict),
         "hardware": profile_dict,
         "builtin_engine": detect_builtin_engine_status(),
         "detected_runtimes": detected_runtimes,
         "detected_harnesses": detected_harnesses,
+        "models_summary": {
+            "runtime_count": runtime_count,
+            "orphan_count": orphan_count,
+            "total_count": total_models,
+            "message": models_msg,
+        },
         "runtime_models": runtime_models,
         "orphan_models": orphan_models,
         "other_runtimes": other_runtimes,

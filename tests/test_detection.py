@@ -97,7 +97,15 @@ class DetectionRegistryTests(unittest.TestCase):
             ignored.parent.mkdir(parents=True)
             ignored.write_bytes(b"0" * (2 * 1024 * 1024))
 
-            found = _scan_generic_model_dir(root, max_depth=3)
+            # Ignored browser/system folder & generic .bin noise
+            browser = root / "CCleaner Browser" / "User Data" / "OnDeviceHeadSuggestModel" / "suggest.bin"
+            browser.parent.mkdir(parents=True)
+            browser.write_bytes(b"0" * (2 * 1024 * 1024))
+            generic_bin = root / "misc" / "firmware_dump.bin"
+            generic_bin.parent.mkdir(parents=True)
+            generic_bin.write_bytes(b"0" * (2 * 1024 * 1024))
+
+            found = _scan_generic_model_dir(root, max_depth=4)
             self.assertEqual(len(found), 1)
             self.assertEqual(found[0]["estimated_type"], "OCR")
             self.assertEqual(found[0]["format"], "ONNX")

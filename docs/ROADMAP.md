@@ -247,3 +247,10 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Updated `ui/sections/my_pc/my_pc.js` and `ui/shell.css` (tokens only, zero hardcoded hex) with the side-by-side **`Cosa può fare questo PC`** / **`Cosa non può fare (o farà con fatica)`** cards and **`Aggiorna analisi`** CTA.
   - Added `test_build_pc_summary_tiers_and_warnings` in `tests/test_detection.py` and updated `tests/test_home_ui.py`.
 - **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).
+
+### 2026-12-28 — Session 27 (Focused `Il mio PC` Cleanup, Traffic-Light Status & Noisy Scanner Filters on `dev`)
+- **Changes made:**
+  - Tightened `bonsai/detection/detector.py` scanner exclusions (`CCleaner Browser`, `OnDeviceHeadSuggestModel`, `GameDVR`, `Microsoft`, generic non-AI `.bin` files) and enriched `build_pc_summary()` with traffic-light `ram_status`, `disk_status`, `cpu_summary`, `gpu_summary`, and `models_summary`.
+  - Refined `ui/sections/my_pc/my_pc.js` and `ui/shell.css` (tokens only): removed individual model cards, orphan model list, custom folder input, and the 72-entry unsupported list from `Il mio PC`; kept the clean verdict, real-time RAM/disk bars with advice, side-by-side strengths/limits, compact local AI environment, **`Gestisci modelli`** link directly to `my_models` (still locked), and collapsed **`Dettagli tecnici`**.
+  - Updated `tests/test_home_ui.py` and `tests/test_detection.py`.
+- **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).
