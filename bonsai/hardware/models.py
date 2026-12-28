@@ -32,6 +32,8 @@ class MemoryInfo:
     used_gb: float
     available_gb: float
     percent: float
+    memory_type: str = ""
+    channels_hint: str = ""
 
 
 @dataclass(frozen=True)
@@ -67,6 +69,8 @@ class HardwareProfile:
     gpu: GpuInfo
     memory: MemoryInfo
     disk: DiskInfo
+    os_arch: str = ""
+    os_build: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

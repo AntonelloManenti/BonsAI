@@ -7,6 +7,59 @@
 (function () {
   let latestSnapshot = null;
   let isScanning = false;
+  let liveEnvEl = null;
+
+  const ENGINE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="12" r="3"/></svg>';
+  const AGENT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L4 7v10l8 5 8-5V7l-8-5z"/><path d="M12 22V12"/><path d="M20 7l-8 5-8-5"/></svg>';
+
+  function applyLiveMonitorToEnvRow(monitorData, fallbackEnv) {
+    if (!liveEnvEl) return;
+    liveEnvEl.innerHTML = '';
+
+    let isActive = false;
+    let text = 'Nessun modello o motore AI è attualmente attivo in RAM';
+
+    if (monitorData && typeof monitorData === 'object') {
+      isActive = Boolean(monitorData.active);
+      if (isActive) {
+        const parts = [];
+        const engines = Array.isArray(monitorData.engines) ? monitorData.engines : [];
+        const loaded = Array.isArray(monitorData.loaded_models) ? monitorData.loaded_models : [];
+        if (engines.length > 0) {
+          parts.push(`Motori attivi: ${engines.map((e) => e.name).join(', ')}`);
+        }
+        if (loaded.length > 0) {
+          const mLabel = loaded
+            .map((m) => (m.size_gb > 0 ? `${m.name} (${m.status_label || 'Attivo'} • ${Number(m.size_gb).toFixed(1)} GB)` : `${m.name} (${m.status_label || 'Attivo'})`))
+            .join(', ');
+          parts.push(`Modello in RAM: ${mLabel}`);
+        } else {
+          parts.push('Nessun modello caricato in RAM');
+        }
+        if (Number(monitorData.ram_total_gb || 0) > 0) {
+          parts.push(
+            `RAM AI: ${Number(monitorData.ram_ai_gb || 0).toFixed(1)} GB / ${Number(monitorData.ram_total_gb).toFixed(1)} GB (${Number(monitorData.ram_ai_percent || 0)}%)`
+          );
+        }
+        text = parts.join(' • ');
+      }
+    } else if (fallbackEnv) {
+      isActive = Boolean(fallbackEnv.has_active_now);
+      text = fallbackEnv.active_now_text || text;
+    }
+
+    liveEnvEl.className = isActive ? 'mypc-env-live is-active' : 'mypc-env-live';
+    const dot = el('span', isActive ? 'mypc-env-live__dot' : 'mypc-env-live__dot is-idle');
+    dot.setAttribute('aria-hidden', 'true');
+    liveEnvEl.appendChild(dot);
+    liveEnvEl.appendChild(el('span', '', text));
+  }
+
+  window.addEventListener('bonsai:monitor-update', (ev) => {
+    if (liveEnvEl && document.body.contains(liveEnvEl)) {
+      applyLiveMonitorToEnvRow(ev.detail, latestSnapshot && latestSnapshot.simple_environment);
+    }
+  });
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -213,7 +266,21 @@
       )
     );
     resCard.appendChild(meters);
-    if (summary.os_summary) {
+    const specsItems = Array.isArray(summary.specs_items) ? summary.specs_items : [];
+    if (specsItems.length > 0) {
+      const strip = el('div', 'mypc-specs-strip');
+      specsItems.forEach((item, idx) => {
+        if (!item || !item.label) return;
+        if (idx > 0) {
+          strip.appendChild(el('span', 'mypc-spec-sep', '•'));
+        }
+        const pair = el('span', 'mypc-spec-item');
+        pair.appendChild(el('span', 'mypc-spec-item__label', `${item.label}:`));
+        pair.appendChild(el('span', 'mypc-spec-item__val', item.value || '—'));
+        strip.appendChild(pair);
+      });
+      resCard.appendChild(strip);
+    } else if (summary.os_summary) {
       const osLine = el('p', 'mypc-os-line');
       osLine.appendChild(el('span', 'mypc-os-line__label', 'Sistema operativo: '));
       osLine.appendChild(el('span', '', summary.os_summary));
@@ -223,6 +290,7 @@
 
     // ---------- 3. Side-by-Side: "What it can do" vs "Limits" ----------
     const canDo = Array.isArray(summary.can_do) ? summary.can_do : [];
+    const exampleModels = Array.isArray(summary.example_models) ? summary.example_models : [];
     const cannotDo = Array.isArray(summary.cannot_do) ? summary.cannot_do : [];
     if (canDo.length > 0 || cannotDo.length > 0) {
       const verdictGrid = el('section', 'mypc-verdict-grid');
@@ -236,6 +304,12 @@
       const canList = el('ul', 'mypc-verdict-list');
       canDo.forEach((item) => canList.appendChild(el('li', '', item)));
       canCard.appendChild(canList);
+      if (exampleModels.length > 0) {
+        const exBox = el('div', 'mypc-examples-box');
+        exBox.appendChild(el('span', 'mypc-examples-box__label', 'Esempi adatti (indicativi):'));
+        exampleModels.forEach((name) => exBox.appendChild(el('span', 'mypc-pill', name)));
+        canCard.appendChild(exBox);
+      }
 
       const cannotCard = el('article', 'mypc-verdict-card mypc-verdict-card--limit');
       const cannotHead = el('div', 'mypc-verdict-card__head');
@@ -251,39 +325,61 @@
       page.appendChild(verdictGrid);
     }
 
-    // ---------- 4. Essential 3-Row Local AI Summary ----------
+    // ---------- 4. Refined Local AI Environment & Live Monitoring Card ----------
     const env = snap.simple_environment || {};
-    const simpleCard = el('section', 'mypc-card mypc-simple-env');
-    simpleCard.setAttribute('aria-label', 'Riepilogo rapido AI locale');
+    const envCard = el('section', 'mypc-card mypc-env-card');
+    envCard.setAttribute('aria-label', 'Ambiente AI locale e monitoraggio risorse');
 
-    const rowEngines = el('div', 'mypc-simple-row');
-    const engTextWrap = el('div', 'mypc-simple-row__content');
-    engTextWrap.appendChild(el('span', 'mypc-simple-row__label', 'Motori già installati trovati'));
-    engTextWrap.appendChild(el('span', 'mypc-simple-row__value', env.installed_engines_text || 'Nessuno'));
-    rowEngines.appendChild(engTextWrap);
+    // Row 1: Installed engines & harnesses (compact badges + icons, no manage buttons)
+    const rowEngines = el('div', 'mypc-env-row');
+    rowEngines.appendChild(el('span', 'mypc-env-row__label', 'Motori già installati trovati'));
+    const engList = Array.isArray(env.installed_engines) ? env.installed_engines : [];
+    const engWrap = el('div', 'mypc-env-engines');
+    if (engList.length > 0) {
+      engList.forEach((item) => {
+        const badge = el('span', 'mypc-engine-badge');
+        const iconSpan = el('span', 'mypc-engine-badge__icon');
+        iconSpan.innerHTML = item.category === 'harness' ? AGENT_SVG : ENGINE_SVG;
+        badge.appendChild(iconSpan);
+        badge.appendChild(el('span', '', item.name));
+        badge.appendChild(createStatusBadge(item.status_label || 'Installato', 'ok'));
+        engWrap.appendChild(badge);
+      });
+    } else {
+      engWrap.appendChild(el('span', 'mypc-muted', env.installed_engines_text || 'Nessuno'));
+    }
+    rowEngines.appendChild(engWrap);
 
-    const rowModels = el('div', 'mypc-simple-row');
-    const modTextWrap = el('div', 'mypc-simple-row__content');
-    modTextWrap.appendChild(el('span', 'mypc-simple-row__label', 'Modelli già installati trovati'));
-    modTextWrap.appendChild(el('span', 'mypc-simple-row__value', env.installed_models_text || 'Nessuno'));
-    rowModels.appendChild(modTextWrap);
+    // Row 2: Installed models (count + rounded pill chips + "+N altri")
+    const rowModels = el('div', 'mypc-env-row');
+    rowModels.appendChild(el('span', 'mypc-env-row__label', 'Modelli già installati trovati'));
+    const modCount = Number(env.total_models_count || 0);
+    const modPreview = Array.isArray(env.installed_models_preview) ? env.installed_models_preview : [];
+    const modRemaining = Number(env.installed_models_remaining || 0);
+    const modWrap = el('div', 'mypc-env-models');
+    if (modCount > 0) {
+      const noun = modCount === 1 ? 'modello installato' : 'modelli installati';
+      modWrap.appendChild(el('span', 'mypc-env-models__count', `${modCount} ${noun}`));
+      modPreview.forEach((mName) => modWrap.appendChild(el('span', 'mypc-pill', mName)));
+      if (modRemaining > 0) {
+        modWrap.appendChild(el('span', 'mypc-pill mypc-pill--more', `+${modRemaining} altri`));
+      }
+    } else {
+      modWrap.appendChild(el('span', 'mypc-muted', 'Nessuno'));
+    }
+    rowModels.appendChild(modWrap);
 
-    const rowActive = el('div', 'mypc-simple-row');
-    const actTextWrap = el('div', 'mypc-simple-row__content');
-    actTextWrap.appendChild(el('span', 'mypc-simple-row__label', 'Attivo ora in RAM'));
-    actTextWrap.appendChild(
-      el(
-        'span',
-        env.has_active_now ? 'mypc-simple-row__value mypc-simple-row__value--active' : 'mypc-simple-row__value',
-        env.active_now_text || 'Nessun modello o motore AI è attualmente attivo in RAM'
-      )
-    );
-    rowActive.appendChild(actTextWrap);
+    // Row 3: Live active RAM status synced with sidebar monitor
+    const rowActive = el('div', 'mypc-env-row');
+    rowActive.appendChild(el('span', 'mypc-env-row__label', 'Attivo ora in RAM — Monitoraggio live'));
+    liveEnvEl = el('div', 'mypc-env-live');
+    applyLiveMonitorToEnvRow(window.BonsAILatestMonitor || null, env);
+    rowActive.appendChild(liveEnvEl);
 
-    simpleCard.appendChild(rowEngines);
-    simpleCard.appendChild(rowModels);
-    simpleCard.appendChild(rowActive);
-    page.appendChild(simpleCard);
+    envCard.appendChild(rowEngines);
+    envCard.appendChild(rowModels);
+    envCard.appendChild(rowActive);
+    page.appendChild(envCard);
 
     container.appendChild(page);
   }

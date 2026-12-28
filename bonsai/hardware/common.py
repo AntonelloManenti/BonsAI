@@ -16,13 +16,15 @@ def bytes_to_gb(value: int | float) -> float:
     return round(float(value) / _BYTES_IN_GB, 1)
 
 
-def get_memory_info() -> MemoryInfo:
+def get_memory_info(memory_type: str = "", channels_hint: str = "") -> MemoryInfo:
     vm = psutil.virtual_memory()
     return MemoryInfo(
         total_gb=bytes_to_gb(vm.total),
         used_gb=bytes_to_gb(vm.used),
         available_gb=bytes_to_gb(vm.available),
         percent=round(float(vm.percent), 1),
+        memory_type=memory_type,
+        channels_hint=channels_hint,
     )
 
 

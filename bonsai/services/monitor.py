@@ -104,3 +104,125 @@ def get_loaded_models_readonly(ollama_running: bool = False) -> list[LoadedModel
         size_gb = bytes_to_gb(size_bytes) if isinstance(size_bytes, (int, float)) else 0.0
         loaded.append(LoadedModel(name=name, runtime="Ollama", size_gb=size_gb))
     return loaded
+
+
+def get_live_monitor_snapshot() -> dict[str, object]:
+    """Lightweight non-blocking live AI & resource snapshot for sidebar polling."""
+    # Lazy imports avoid circular dependency with bonsai.hardware.__init__
+    from bonsai.hardware import get_cached_gpu_info
+    from bonsai.hardware.common import get_disk_info, get_memory_info
+
+    services = detect_services()
+    running_services = [s for s in services if s.running]
+    ollama_running = any(s.id == "ollama" for s in running_services)
+
+    loaded_models = get_loaded_models_readonly(ollama_running=ollama_running)
+    mem = get_memory_info()
+    disk = get_disk_info()
+    gpu = get_cached_gpu_info()
+    try:
+        cpu_percent = round(float(psutil.cpu_percent(interval=None)), 0)
+    except OSError:
+        cpu_percent = 0.0
+
+    ram_ai_gb = round(sum(max(0.0, float(m.size_gb)) for m in loaded_models), 1)
+    ram_ai_percent = round((ram_ai_gb / mem.total_gb) * 100.0, 0) if mem.total_gb > 0 else 0.0
+
+    vram_shared = not bool(gpu.dedicated)
+    vram_gb: float | None = None
+    vram_label = ""
+    if gpu.detected:
+        if gpu.dedicated and gpu.vram_gb:
+            vram_gb = round(float(gpu.vram_gb), 1)
+            vram_label = f"{vram_gb:.1f} GB dedic."
+        elif ram_ai_gb > 0 and vram_shared:
+            # Show shared memory estimate bounded by integrated GPU cap if known
+            cap = float(gpu.vram_gb) if gpu.vram_gb else ram_ai_gb
+            est = min(ram_ai_gb, cap) if cap > 0 else ram_ai_gb
+            vram_gb = round(est, 1)
+            vram_label = f"{vram_gb:.1f} GB cond."
+        elif gpu.vram_gb:
+            vram_gb = round(float(gpu.vram_gb), 1)
+            vram_label = f"fino a {vram_gb:.1f} GB cond."
+
+    # Real resource thresholds matching My PC verdict
+    if mem.total_gb >= 14.0:
+        ram_danger_thr, ram_warn_thr = 2.0, 3.5
+    else:
+        ram_danger_thr, ram_warn_thr = 1.5, 2.5
+
+    alerts: list[dict[str, str]] = []
+    sidebar_dots: dict[str, list[dict[str, str]]] = {
+        "home": [],
+        "my_pc": [],
+        "my_models": [],
+        "catalog": [],
+    }
+
+    if mem.available_gb > 0 and mem.available_gb < ram_danger_thr:
+        msg = (
+            f"RAM libera critica ({mem.available_gb:.1f} GB). "
+            "Chiudi app pesanti o spegni il modello e riprova con uno più leggero."
+        )
+        alerts.append({"level": "danger", "message": msg})
+        sidebar_dots["my_pc"].append({"level": "danger", "tooltip": f"RAM libera critica: {mem.available_gb:.1f} GB"})
+        if loaded_models:
+            sidebar_dots["my_models"].append({"level": "danger", "tooltip": "Modello attivo con RAM libera critica"})
+    elif mem.available_gb > 0 and mem.available_gb < ram_warn_thr:
+        msg = (
+            f"Attenzione: RAM libera {mem.available_gb:.1f} GB (bassa). "
+            "Chiudi app pesanti per evitare rallentamenti."
+        )
+        alerts.append({"level": "warn", "message": msg})
+        sidebar_dots["my_pc"].append({"level": "warn", "tooltip": f"RAM quasi piena ({mem.available_gb:.1f} GB liberi)"})
+        if loaded_models:
+            sidebar_dots["my_models"].append({"level": "warn", "tooltip": "Modello in RAM con poca memoria libera"})
+
+    if disk.free_gb > 0 and disk.free_gb < 8.0:
+        sidebar_dots["my_pc"].append({"level": "danger", "tooltip": f"Spazio disco quasi esaurito ({disk.free_gb:.1f} GB)"})
+    elif disk.free_gb > 0 and disk.free_gb < 20.0:
+        sidebar_dots["my_pc"].append({"level": "warn", "tooltip": f"Spazio disco limitato ({disk.free_gb:.1f} GB)"})
+
+    if cpu_percent >= 90 and loaded_models:
+        alerts.append(
+            {
+                "level": "warn",
+                "message": "CPU molto carica. Attendi il completamento o usa un modello più leggero.",
+            }
+        )
+
+    active = bool(running_services or loaded_models)
+    return {
+        "active": active,
+        "engines": [
+            {
+                "id": s.id,
+                "name": s.name,
+                "status": "running",
+                "status_label": "in ascolto",
+            }
+            for s in running_services
+        ],
+        "loaded_models": [
+            {
+                "name": m.name,
+                "runtime": m.runtime,
+                "runtime_id": m.runtime.strip().lower().replace(" ", "-"),
+                "size_gb": round(float(m.size_gb), 1),
+                "status_label": "Attivo",
+            }
+            for m in loaded_models
+        ],
+        "ram_ai_gb": ram_ai_gb,
+        "ram_ai_percent": int(ram_ai_percent),
+        "ram_total_gb": mem.total_gb,
+        "ram_used_gb": mem.used_gb,
+        "ram_available_gb": mem.available_gb,
+        "ram_percent": mem.percent,
+        "cpu_percent": int(cpu_percent),
+        "vram_gb": vram_gb,
+        "vram_shared": vram_shared,
+        "vram_label": vram_label,
+        "alerts": alerts,
+        "sidebar_dots": sidebar_dots,
+    }

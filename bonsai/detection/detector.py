@@ -555,25 +555,55 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
 
     os_label = str(profile_dict.get("os_label") or "").strip()
     os_platform = str(profile_dict.get("os_platform") or "").strip()
+    os_arch = str(profile_dict.get("os_arch") or "").strip()
+    os_build = str(profile_dict.get("os_build") or "").strip()
     if os_label and os_platform and os_platform not in os_label:
         os_summary = f"{os_label} ({os_platform})"
     else:
         os_summary = os_label or os_platform or "—"
 
+    arch_parts = [p for p in (os_arch or cpu_arch, os_build) if p and p != "—"]
+    os_arch_label = ", ".join(arch_parts) if arch_parts else "—"
+
+    mem_type = str(mem.get("memory_type") or "").strip()
+    channels_hint = str(mem.get("channels_hint") or "").strip()
+    if mem_type and channels_hint:
+        ram_type_label = f"{mem_type} {channels_hint} ({total_ram:.1f} GB)"
+    elif mem_type:
+        ram_type_label = f"{mem_type} ({total_ram:.1f} GB)"
+    elif total_ram > 0:
+        ram_type_label = f"{total_ram:.1f} GB"
+    else:
+        ram_type_label = "—"
+
     cpu_summary = f"{cpu_name} ({cpu_cores} core / {cpu_threads} thread, {cpu_arch})" if (cpu_cores and cpu_threads) else cpu_name
     if dedicated_gpu:
         gpu_status_label = "Sì — GPU dedicata rilevata"
         gpu_summary = f"{gpu_name} ({vram_gb:.1f} GB VRAM dedicata)"
+        gpu_inline_label = f"{gpu_name} • {vram_gb:.1f} GB VRAM dedicata"
         gpu_note = f"{gpu_name} ({vram_gb:.1f} GB VRAM dedicata): accelera notevolmente i modelli locali compatibili."
     elif gpu_detected and gpu_name:
         gpu_status_label = "No — nessuna GPU dedicata"
         vram_part = f" (fino a {vram_gb:.1f} GB condivisi con la RAM)" if vram_gb > 0 else ""
         gpu_summary = f"{gpu_name}{vram_part}"
+        gpu_inline_label = (
+            f"{gpu_name} integrata • fino a {vram_gb:.1f} GB condivisi (nessuna VRAM dedicata)"
+            if vram_gb > 0
+            else f"{gpu_name} integrata (nessuna VRAM dedicata)"
+        )
         gpu_note = f"{gpu_name} integrata{vram_part}: i modelli girano soprattutto su CPU."
     else:
         gpu_status_label = "No — nessuna GPU dedicata"
         gpu_summary = "Sola CPU"
+        gpu_inline_label = "Nessuna GPU dedicata (esecuzione su CPU)"
         gpu_note = "Nessuna scheda video dedicata rilevata: i modelli girano interamente su CPU."
+
+    specs_items = [
+        {"label": "Sistema operativo", "value": os_label or os_platform or "—"},
+        {"label": "Architettura", "value": os_arch_label},
+        {"label": "RAM", "value": ram_type_label},
+        {"label": "GPU / VRAM", "value": gpu_inline_label},
+    ]
 
     # Traffic-light RAM status with practical threshold scaled by total RAM
     if total_ram >= 14.0:
@@ -635,6 +665,8 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
     ]
     cannot_do: list[str] = []
 
+    example_models: list[str] = []
+
     if total_ram >= 28.0 or (dedicated_gpu and vram_gb >= 12.0):
         tier = "advanced"
         headline = "Il tuo PC è pronto per modelli medi e avanzati"
@@ -646,9 +678,7 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
         can_do.append("Usare modelli medi e avanzati (~7B–14B e oltre) in locale")
         if dedicated_gpu:
             can_do.append(f"Accelerare le risposte con la GPU dedicata ({vram_gb:.1f} GB VRAM)")
-        can_do.append(
-            "Esempi adatti (a titolo di esempio): Qwen 2.5 14B, Mistral Small, DeepSeek R1 14B/32B, Llama 3.1 8B"
-        )
+        example_models = ["Qwen 2.5 14B", "Mistral Small", "DeepSeek R1 14B", "Llama 3.1 8B"]
         cannot_do.append(
             "Da NON usare su un solo PC: modelli giganti da 70B+ (es. Llama 70B, DeepSeek 70B) restano troppo pesanti o lenti"
         )
@@ -661,9 +691,7 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
         )
         can_do.append("Usare modelli leggeri e medi (~3B–9B parametri)")
         can_do.append(f"Accelerare le risposte con la GPU dedicata ({vram_gb:.1f} GB VRAM)")
-        can_do.append(
-            "Esempi adatti (a titolo di esempio): Qwen 2.5 7B, Llama 3.1 8B, Mistral 7B, Gemma 2 9B, Phi-3 Mini"
-        )
+        example_models = ["Qwen 2.5 7B", "Llama 3.1 8B", "Mistral 7B", "Gemma 2 9B", "Phi-3 Mini"]
         cannot_do.append(
             "Girano ma lentamente: modelli da 13B–14B (es. Qwen 2.5 14B) possono riempire la VRAM e rallentare il sistema"
         )
@@ -679,9 +707,7 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
             "sensibilmente lenti e occupano molta memoria."
         )
         can_do.append("Usare modelli leggeri (1B–4B parametri) in modo fluido su CPU")
-        can_do.append(
-            "Esempi adatti (a titolo di esempio): Gemma 2 2B, Llama 3.2 3B, Qwen 2.5 3B, Phi-3 Mini, SmolLM2 1.7B"
-        )
+        example_models = ["Gemma 2 2B", "Llama 3.2 3B", "Qwen 2.5 3B", "Phi-3 Mini", "SmolLM2 1.7B"]
         cannot_do.append(
             "Girano ma molto lentamente: modelli medi da 7B–9B (es. Qwen 2.5 7B, Llama 3.1 8B, Qwen 3.5 9B) su sola CPU sono sensibilmente lenti e occupano molta memoria"
         )
@@ -696,9 +722,7 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
             "si usano modelli compatti per attività brevi; i modelli medi non sono consigliati."
         )
         can_do.append("Usare modelli molto leggeri (1B–2B parametri) per testi brevi")
-        can_do.append(
-            "Esempi adatti (a titolo di esempio): SmolLM2 1.7B, Qwen 2.5 1.5B, Gemma 2 2B, Llama 3.2 1B"
-        )
+        example_models = ["SmolLM2 1.7B", "Qwen 2.5 1.5B", "Gemma 2 2B", "Llama 3.2 1B"]
         cannot_do.append(
             "Girano ma molto lentamente: modelli da 3B–4B (es. Llama 3.2 3B, Phi-3 Mini) possono saturare la RAM libera"
         )
@@ -737,10 +761,15 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
         "cpu_summary": cpu_summary,
         "cpu_accel_label": accel_label,
         "os_summary": os_summary,
+        "os_arch_label": os_arch_label,
+        "ram_type_label": ram_type_label,
+        "gpu_inline_label": gpu_inline_label,
+        "specs_items": specs_items,
         "has_avx2_or_neon": has_avx2 or has_neon,
         "ram_status": ram_status,
         "disk_status": disk_status,
         "can_do": can_do,
+        "example_models": example_models,
         "cannot_do": cannot_do,
     }
 
@@ -906,18 +935,45 @@ def _build_simple_environment(
     orphan_models: list[dict[str, Any]],
 ) -> dict[str, Any]:
     """Build the 3-row concise summary for the bottom card of My PC."""
-    # 1. Installed engines/agents (names only)
-    installed_names = [str(r.get("name")) for r in detected_runtimes if r.get("name")]
-    installed_names.extend(str(h.get("name")) for h in detected_harnesses if h.get("name"))
+    # 1. Installed engines/agents (structured + text)
+    installed_engines: list[dict[str, Any]] = []
+    for r in detected_runtimes:
+        if r.get("name"):
+            installed_engines.append(
+                {
+                    "id": str(r.get("id") or ""),
+                    "name": str(r.get("name")),
+                    "category": "runtime",
+                    "status_label": "Installato",
+                    "running": bool(r.get("running")),
+                }
+            )
+    for h in detected_harnesses:
+        if h.get("name"):
+            installed_engines.append(
+                {
+                    "id": str(h.get("id") or ""),
+                    "name": str(h.get("name")),
+                    "category": "harness",
+                    "status_label": "Installato",
+                    "running": bool(h.get("running")),
+                }
+            )
+    installed_names = [item["name"] for item in installed_engines]
     engines_text = ", ".join(installed_names) if installed_names else "Nessuno"
 
-    # 2. Installed models (count + concise preview of names)
+    # 2. Installed models (count + pill preview of names)
     all_models = list(runtime_models) + list(orphan_models)
     total_models = len(all_models)
+    models_preview: list[str] = []
+    models_remaining = 0
     if total_models == 0:
         models_text = "Nessuno"
     else:
-        preview_names = [str(m.get("name")) for m in all_models[:3] if m.get("name")]
+        all_names = [str(m.get("name")) for m in all_models if m.get("name")]
+        models_preview = all_names[:4]
+        models_remaining = max(0, total_models - len(models_preview))
+        preview_names = all_names[:3]
         suffix = ", …" if total_models > 3 else ""
         label_word = "modello" if total_models == 1 else "modelli"
         models_text = (
@@ -960,7 +1016,10 @@ def _build_simple_environment(
         has_active_now = False
 
     return {
+        "installed_engines": installed_engines,
         "installed_engines_text": engines_text,
+        "installed_models_preview": models_preview,
+        "installed_models_remaining": models_remaining,
         "installed_models_text": models_text,
         "active_now_text": active_now_text,
         "has_active_now": has_active_now,
@@ -987,7 +1046,7 @@ def get_my_pc_snapshot(force_scan: bool = False) -> dict[str, Any]:
             return cached
 
     platform_key = sys.platform if sys.platform in ("win32", "darwin") else "linux"
-    profile_dict = get_hardware_profile().to_dict()
+    profile_dict = get_hardware_profile(refresh=force_scan).to_dict()
     settings = load_settings()
     custom_dirs: list[str] = list(settings.get("custom_scan_dirs") or [])
 

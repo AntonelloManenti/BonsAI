@@ -248,6 +248,16 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Added `test_build_pc_summary_tiers_and_warnings` in `tests/test_detection.py` and updated `tests/test_home_ui.py`.
 - **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).
 
+### 2026-12-28 — Session 27 (Focus Fix, Alert-Only Sidebar Dots, Live AI Monitor & `Il mio PC` Polish on `dev`)
+- **Changes made:**
+  - Fixed double red focus outline on inputs by moving focus styling exclusively to `:focus-within` with Deep Moss (`--focus-ring-soft`) in `theme/tokens.css` and `ui/shell.css`.
+  - Replaced static active nav dot with alert-only sidebar dots (`nav-item__dots`): no dot when healthy, amber (`--color-warm-ochre`) for warnings, red (`--color-terracotta-clay`) for critical issues, shown side-by-side with tooltips when both coexist.
+  - Added `GET /api/system/monitor` (`get_live_monitor_snapshot()` in `bonsai/services/monitor.py`) and the persistent sidebar **Monitoraggio AI live** box (`index.html`, `ui/shell.js`, `ui/shell.css`) polling every 2.5s, hidden when idle, with live metrics, alerts, and working **`Spegni modello (Scarica RAM)`** button.
+  - Extended cross-platform OS, architecture, build, RAM type, and GPU/VRAM detection in `bonsai/hardware/` (`models.py`, `common.py`, `win32.py`, `darwin.py`, `__init__.py`) and `bonsai/detection/detector.py`.
+  - Upgraded `ui/sections/my_pc/my_pc.js`: extended specs strip under the 4 hardware cards, dedicated `Esempi adatti (indicativi):` pill box below `Punti di forza`, and refined bottom `Ambiente AI locale` card synced live via `bonsai:monitor-update`.
+  - Updated `tests/test_detection.py` and `tests/test_home_ui.py`.
+- **Next step:** Verify test suite and await user confirmation for local commit on `dev` (`Sì` / `No` / `Altro`).
+
 ### 2026-12-28 — Session 27 (Focused `Il mio PC` Cleanup, Traffic-Light Status & Noisy Scanner Filters on `dev`)
 - **Changes made:**
   - Tightened `bonsai/detection/detector.py` scanner exclusions (`CCleaner Browser`, `OnDeviceHeadSuggestModel`, `GameDVR`, `Microsoft`, generic non-AI `.bin` files) and enriched `build_pc_summary()` with traffic-light `ram_status`, `disk_status`, `cpu_summary`, `gpu_summary`, and `models_summary`.

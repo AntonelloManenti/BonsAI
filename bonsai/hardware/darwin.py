@@ -10,6 +10,29 @@ from bonsai.hardware.common import get_cpu_counts
 from bonsai.hardware.models import CpuInfo, GpuInfo
 
 
+def detect_os_details() -> tuple[str, str, str]:
+    """Return (os_label, os_arch, os_build) on macOS."""
+    mac_ver = platform.mac_ver()[0] or platform.release()
+    machine = (platform.machine() or "unknown").strip()
+    low_m = machine.lower()
+    if low_m in {"arm64", "aarch64"}:
+        os_arch = "ARM64 (Apple Silicon)"
+    elif low_m in {"x86_64", "amd64"}:
+        os_arch = "x64 / Intel (64-bit)"
+    else:
+        os_arch = machine
+    os_label = f"macOS {mac_ver}".strip()
+    return os_label, os_arch, ""
+
+
+def detect_memory_type() -> tuple[str, str]:
+    """Return unified memory hint on Apple Silicon, empty fallback on Intel."""
+    arch = (platform.machine() or "").lower()
+    if arch in {"arm64", "aarch64"}:
+        return "Memoria unificata", ""
+    return "", ""
+
+
 def _run_sysctl(key: str) -> str:
     try:
         result = subprocess.run(

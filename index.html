@@ -7,8 +7,8 @@
   <link id="favicon-png" rel="icon" type="image/png" sizes="512x512" href="assets/brand/bonsai-icon-512.png">
   <link id="favicon-ico" rel="shortcut icon" type="image/x-icon" href="assets/brand/bonsai-icon.ico">
   <link id="favicon-apple" rel="apple-touch-icon" sizes="1024x1024" href="assets/brand/bonsai-icon-1024.png">
-  <link rel="stylesheet" href="theme/tokens.css?v=4">
-  <link rel="stylesheet" href="ui/shell.css?v=4">
+  <link rel="stylesheet" href="theme/tokens.css?v=5">
+  <link rel="stylesheet" href="ui/shell.css?v=5">
 </head>
 <body>
   <div class="app-shell">
@@ -34,7 +34,7 @@
           <span class="nav-item__text">
             <span class="nav-item__label">Home</span>
           </span>
-          <span class="nav-item__dot" aria-hidden="true"></span>
+          <span class="nav-item__dots" aria-hidden="true"></span>
         </button>
 
         <button type="button" class="nav-item" data-section="my_pc">
@@ -48,7 +48,7 @@
             <span class="nav-item__label">Il mio PC</span>
             <span class="nav-item__sub">Analisi</span>
           </span>
-          <span class="nav-item__dot" aria-hidden="true"></span>
+          <span class="nav-item__dots" aria-hidden="true"></span>
         </button>
 
         <button type="button" class="nav-item" data-section="my_models">
@@ -63,7 +63,7 @@
             <span class="nav-item__label">I miei modelli</span>
             <span class="nav-item__sub">Gestione</span>
           </span>
-          <span class="nav-item__dot" aria-hidden="true"></span>
+          <span class="nav-item__dots" aria-hidden="true"></span>
         </button>
 
         <button type="button" class="nav-item" data-section="catalog">
@@ -78,9 +78,41 @@
             <span class="nav-item__label">Catalogo</span>
             <span class="nav-item__sub">Esplora nuovi modelli</span>
           </span>
-          <span class="nav-item__dot" aria-hidden="true"></span>
+          <span class="nav-item__dots" aria-hidden="true"></span>
         </button>
       </nav>
+
+      <!-- ========== Persistent Live AI Monitor Box (Sidebar) ========== -->
+      <section class="sidebar-monitor" id="sidebar-live-monitor" hidden aria-live="polite" aria-label="Monitoraggio AI live">
+        <div class="sidebar-monitor__head">
+          <span class="sidebar-monitor__live-dot" aria-hidden="true"></span>
+          <span class="sidebar-monitor__title">Monitoraggio AI live</span>
+        </div>
+        <div class="sidebar-monitor__rows">
+          <p class="sidebar-monitor__row">
+            <span class="sidebar-monitor__key">Motore:</span>
+            <span class="sidebar-monitor__val" id="monitor-engine">—</span>
+          </p>
+          <p class="sidebar-monitor__row">
+            <span class="sidebar-monitor__key">Modello in RAM:</span>
+            <span class="sidebar-monitor__val" id="monitor-model">Nessuno</span>
+          </p>
+          <div class="sidebar-monitor__ram">
+            <p class="sidebar-monitor__row">
+              <span class="sidebar-monitor__key">RAM AI:</span>
+              <span class="sidebar-monitor__val" id="monitor-ram">—</span>
+            </p>
+            <div class="sidebar-monitor__bar">
+              <span class="sidebar-monitor__bar-fill" id="monitor-ram-fill" style="width: 0%;"></span>
+            </div>
+          </div>
+          <p class="sidebar-monitor__metrics" id="monitor-metrics">CPU: —</p>
+        </div>
+        <div class="sidebar-monitor__alert" id="monitor-alert" hidden></div>
+        <button type="button" class="sidebar-monitor__unload" id="btn-monitor-unload" hidden>
+          Spegni modello (Scarica RAM)
+        </button>
+      </section>
 
       <div class="sidebar__footer">
         <button type="button" class="sidebar__settings-btn" id="btn-open-settings" aria-label="Impostazioni">
@@ -193,10 +225,10 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- 4 Independent Modular Sections + Shell Router -->
-  <script src="ui/sections/home/home.js?v=4"></script>
-  <script src="ui/sections/my_pc/my_pc.js?v=4"></script>
-  <script src="ui/sections/my_models/my_models.js?v=4"></script>
-  <script src="ui/sections/catalog/catalog.js?v=4"></script>
-  <script src="ui/shell.js?v=4"></script>
+  <script src="ui/sections/home/home.js?v=5"></script>
+  <script src="ui/sections/my_pc/my_pc.js?v=5"></script>
+  <script src="ui/sections/my_models/my_models.js?v=5"></script>
+  <script src="ui/sections/catalog/catalog.js?v=5"></script>
+  <script src="ui/shell.js?v=5"></script>
 </body>
 </html>

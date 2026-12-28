@@ -29,11 +29,11 @@ BonsAI/
 ├── README_ITA.md             # Synchronized faithful Italian translation
 ├── index.html                # Modular UI shell (fixed sidebar + 4 independent sections)
 ├── ui/
-│   ├── shell.css             # Sidebar, Home, locked views, and modal styles (tokens.css only)
-│   ├── shell.js              # Central router, channel identity (Stable/Beta), Settings, updater
+│   ├── shell.css             # Sidebar, live monitor, Home, My PC, modal styles (tokens.css only)
+│   ├── shell.js              # Central router, alert dots, live AI monitor poller, Settings, updater
 │   └── sections/
 │       ├── home/home.js      # Home hub: prompt bar, 14 activities, workspace, dynamic sort
-│       ├── my_pc/my_pc.js    # My PC module (live RAM/disk, honest verdict, 3-row summary)
+│       ├── my_pc/my_pc.js    # My PC module (live specs, verdict, pill examples, live env card)
 │       ├── my_models/my_models.js  # My Models module (manage, unload, safe uninstall, no chat)
 │       └── catalog/catalog.js      # Catalog module (offline SQLite, honest compat, install)
 ├── bonsai/
@@ -68,7 +68,7 @@ BonsAI/
 │   │   └── darwin.py         # macOS helpers (sysctl CPU/AVX2/NEON, system_profiler GPU + fallback)
 │   └── services/
 │       ├── __init__.py
-│       └── monitor.py        # Process monitor (safe name match) + Ollama /api/ps
+│       └── monitor.py        # Process monitor, Ollama /api/ps, and /api/system/monitor snapshot
 ├── tests/
 │   ├── test_hardware.py      # Unit tests for hardware layer and GPU fallback
 │   ├── test_adapters.py      # Unit tests for adapters, cascading alerts, and advisor

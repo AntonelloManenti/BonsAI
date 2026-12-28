@@ -372,10 +372,182 @@
     });
   }
 
+  const MONITOR_POLL_MS = 2500;
+  let activeMonitorData = null;
+  let monitorInFlight = false;
+  let monitorUnloadBusy = false;
+
+  const monitorBox = document.getElementById('sidebar-live-monitor');
+  const monitorEngineEl = document.getElementById('monitor-engine');
+  const monitorModelEl = document.getElementById('monitor-model');
+  const monitorRamEl = document.getElementById('monitor-ram');
+  const monitorRamFillEl = document.getElementById('monitor-ram-fill');
+  const monitorMetricsEl = document.getElementById('monitor-metrics');
+  const monitorAlertEl = document.getElementById('monitor-alert');
+  const monitorUnloadBtn = document.getElementById('btn-monitor-unload');
+
+  function renderSidebarDots(dotsMap) {
+    const map = dotsMap && typeof dotsMap === 'object' ? dotsMap : {};
+    navButtons.forEach((btn) => {
+      const sectionId = btn.dataset.section || '';
+      const dotsWrap = btn.querySelector('.nav-item__dots');
+      if (!dotsWrap) return;
+
+      const rawItems = Array.isArray(map[sectionId]) ? map[sectionId].slice() : [];
+      // Surface update availability as an amber dot on Settings/Home only if needed;
+      // keep active/inactive items strictly free of dots when there are no issues.
+      const warnReasons = [];
+      const dangerReasons = [];
+      rawItems.forEach((item) => {
+        if (!item) return;
+        const tip = String(item.tooltip || '').trim();
+        if (item.level === 'danger') {
+          if (tip) dangerReasons.push(tip);
+          else dangerReasons.push('Problema da risolvere');
+        } else if (item.level === 'warn') {
+          if (tip) warnReasons.push(tip);
+          else warnReasons.push('Richiede attenzione');
+        }
+      });
+
+      dotsWrap.innerHTML = '';
+      if (warnReasons.length > 0) {
+        const wDot = document.createElement('span');
+        wDot.className = 'nav-dot nav-dot--warn';
+        wDot.title = warnReasons.join(' • ');
+        dotsWrap.appendChild(wDot);
+      }
+      if (dangerReasons.length > 0) {
+        const dDot = document.createElement('span');
+        dDot.className = 'nav-dot nav-dot--danger';
+        dDot.title = dangerReasons.join(' • ');
+        dotsWrap.appendChild(dDot);
+      }
+    });
+  }
+
+  function renderSidebarMonitor(data) {
+    if (!data || !monitorBox) return;
+    activeMonitorData = data;
+    window.BonsAILatestMonitor = data;
+    window.dispatchEvent(new CustomEvent('bonsai:monitor-update', { detail: data }));
+
+    renderSidebarDots(data.sidebar_dots);
+
+    if (!data.active) {
+      monitorBox.hidden = true;
+      return;
+    }
+
+    monitorBox.hidden = false;
+    const engines = Array.isArray(data.engines) ? data.engines : [];
+    const loaded = Array.isArray(data.loaded_models) ? data.loaded_models : [];
+
+    if (monitorEngineEl) {
+      monitorEngineEl.textContent = engines.length > 0
+        ? engines.map((e) => `${e.name} (${e.status_label || 'in ascolto'})`).join(', ')
+        : '—';
+    }
+
+    if (monitorModelEl) {
+      if (loaded.length > 0) {
+        monitorModelEl.textContent = loaded
+          .map((m) => `${m.name} (${m.status_label || 'Attivo'})`)
+          .join(', ');
+      } else {
+        monitorModelEl.textContent = 'Nessun modello caricato';
+      }
+    }
+
+    const ramAi = Number(data.ram_ai_gb || 0);
+    const ramTot = Number(data.ram_total_gb || 0);
+    const ramPct = Math.min(100, Math.max(0, Number(data.ram_ai_percent || 0)));
+    if (monitorRamEl) {
+      monitorRamEl.textContent = ramTot > 0
+        ? `${ramAi.toFixed(1)} GB / ${ramTot.toFixed(1)} GB (${ramPct}%)`
+        : `${ramAi.toFixed(1)} GB`;
+    }
+    if (monitorRamFillEl) {
+      monitorRamFillEl.style.width = `${ramPct}%`;
+      const hasDanger = Array.isArray(data.alerts) && data.alerts.some((a) => a.level === 'danger');
+      const hasWarn = Array.isArray(data.alerts) && data.alerts.some((a) => a.level === 'warn');
+      monitorRamFillEl.classList.toggle('is-danger', hasDanger);
+      monitorRamFillEl.classList.toggle('is-warn', !hasDanger && hasWarn);
+    }
+
+    if (monitorMetricsEl) {
+      const parts = [`CPU: ${Number(data.cpu_percent || 0)}%`];
+      if (data.vram_label) parts.push(`VRAM: ${data.vram_label}`);
+      monitorMetricsEl.textContent = parts.join(' | ');
+    }
+
+    if (monitorAlertEl) {
+      const alerts = Array.isArray(data.alerts) ? data.alerts : [];
+      if (alerts.length > 0) {
+        const top = alerts.find((a) => a.level === 'danger') || alerts[0];
+        monitorAlertEl.hidden = false;
+        monitorAlertEl.textContent = top.message || '';
+        monitorAlertEl.classList.toggle('is-danger', top.level === 'danger');
+      } else {
+        monitorAlertEl.hidden = true;
+        monitorAlertEl.textContent = '';
+      }
+    }
+
+    if (monitorUnloadBtn) {
+      monitorUnloadBtn.hidden = loaded.length === 0;
+      monitorUnloadBtn.disabled = monitorUnloadBusy;
+    }
+  }
+
+  async function pollSystemMonitor() {
+    if (!window.location.protocol.startsWith('http') || monitorInFlight) return;
+    monitorInFlight = true;
+    try {
+      const resp = await fetch('/api/system/monitor', { cache: 'no-store' });
+      if (resp.ok) {
+        renderSidebarMonitor(await resp.json());
+      }
+    } catch (_) {
+      /* keep last known state without spamming UI */
+    } finally {
+      monitorInFlight = false;
+    }
+  }
+
+  if (monitorUnloadBtn) {
+    monitorUnloadBtn.addEventListener('click', async () => {
+      const loaded = (activeMonitorData && Array.isArray(activeMonitorData.loaded_models))
+        ? activeMonitorData.loaded_models
+        : [];
+      if (loaded.length === 0 || monitorUnloadBusy) return;
+      monitorUnloadBusy = true;
+      monitorUnloadBtn.disabled = true;
+      try {
+        for (const m of loaded) {
+          const runtime = m.runtime_id || String(m.runtime || 'ollama').toLowerCase();
+          await fetch('/api/models/unload', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ runtime, name: m.name }),
+          });
+        }
+        showToast('Modello scaricato dalla RAM.');
+      } catch (_) {
+        showToast('Impossibile scaricare il modello dalla RAM.');
+      } finally {
+        monitorUnloadBusy = false;
+        pollSystemMonitor();
+      }
+    });
+  }
+
   // ---------- Bootstrap ----------
   navigate('home');
   if (window.location.protocol.startsWith('http')) {
     loadAppInfoAndSettings();
+    pollSystemMonitor();
+    setInterval(pollSystemMonitor, MONITOR_POLL_MS);
     setTimeout(() => {
       if (autoCheckUpdatesEnabled) checkForUpdates(false);
     }, UPDATE_STARTUP_DELAY_MS);

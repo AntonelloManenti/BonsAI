@@ -32,6 +32,110 @@ _INTEGRATED_KEYWORDS = (
 )
 
 
+_SMBIOS_MEMORY_TYPES = {
+    20: "DDR",
+    21: "DDR2",
+    24: "DDR3",
+    26: "DDR4",
+    30: "LPDDR4",
+    34: "DDR5",
+    35: "LPDDR5",
+}
+
+
+def detect_os_details() -> tuple[str, str, str]:
+    """Return (os_label, os_arch, os_build) from Windows registry with safe fallbacks."""
+    machine = (platform.machine() or "AMD64").strip()
+    low_m = machine.lower()
+    if low_m in {"amd64", "x86_64"}:
+        os_arch = "x64 / AMD64 (64-bit)"
+    elif low_m in {"arm64", "aarch64"}:
+        os_arch = "ARM64 (64-bit)"
+    else:
+        os_arch = machine
+
+    product_name = f"{platform.system()} {platform.release()}".strip()
+    display_version = ""
+    build_number = ""
+    try:
+        import winreg
+
+        with winreg.OpenKey(
+            winreg.HKEY_LOCAL_MACHINE,
+            r"SOFTWARE\Microsoft\Windows NT\CurrentVersion",
+        ) as key:
+            try:
+                raw_prod, _ = winreg.QueryValueEx(key, "ProductName")
+                if raw_prod:
+                    product_name = str(raw_prod).strip()
+            except OSError:
+                pass
+            try:
+                raw_ver, _ = winreg.QueryValueEx(key, "DisplayVersion")
+                if raw_ver:
+                    display_version = str(raw_ver).strip()
+            except OSError:
+                pass
+            try:
+                raw_build, _ = winreg.QueryValueEx(key, "CurrentBuildNumber")
+                if raw_build:
+                    build_number = str(raw_build).strip()
+            except OSError:
+                pass
+    except OSError:
+        pass
+
+    # Windows 11 still reports "Windows 10 ..." in ProductName on many builds
+    try:
+        if build_number and int(build_number) >= 22000 and product_name.startswith("Windows 10"):
+            product_name = product_name.replace("Windows 10", "Windows 11", 1)
+    except ValueError:
+        pass
+
+    os_label = f"{product_name} ({display_version})" if display_version else product_name
+    os_build = f"build {build_number}" if build_number else ""
+    return os_label, os_arch, os_build
+
+
+def detect_memory_type() -> tuple[str, str]:
+    """Best-effort SMBIOS memory type and channel hint via CIM (no admin required)."""
+    cmd = [
+        "powershell",
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "Get-CimInstance Win32_PhysicalMemory | Select-Object SMBIOSMemoryType,DeviceLocator | ConvertTo-Json -Compress",
+    ]
+    creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    try:
+        result = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=3,
+            creationflags=creationflags,
+            check=False,
+        )
+        if result.returncode != 0 or not result.stdout.strip():
+            return "", ""
+        raw = json.loads(result.stdout)
+        modules = [raw] if isinstance(raw, dict) else (raw if isinstance(raw, list) else [])
+        mem_types: list[str] = []
+        for mod in modules:
+            if not isinstance(mod, dict):
+                continue
+            code = mod.get("SMBIOSMemoryType")
+            if isinstance(code, int) and code in _SMBIOS_MEMORY_TYPES:
+                t = _SMBIOS_MEMORY_TYPES[code]
+                if t not in mem_types:
+                    mem_types.append(t)
+        mem_type = " / ".join(mem_types)
+        channel_hint = "Dual Channel" if len(modules) >= 2 else ""
+        return mem_type, channel_hint
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError, ValueError):
+        return "", ""
+
+
 def _cpu_name_from_registry() -> str:
     try:
         import winreg
