@@ -229,3 +229,74 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Hardened `bonsai/scanner.py` against `OSError` when reading restricted VS Code settings paths on Windows.
   - Added unit tests in `tests/test_home_ui.py`; updated `bonsai.spec` to bundle `ui/` and updated `bonsai/server.py` to mount `/ui`.
 - **Next step:** Release `v0.2.12-beta.2` (`dev`) and `v0.2.12` (`main`).
+
+### 2026-12-28 — Session 25 (Hybrid Engine Model, 74-Entry Registry & Operational `Il mio PC` Module on `dev`)
+- **Changes made:**
+  - Documented the official hybrid engine strategy (**built-in BonsAI `llama.cpp` engine** + optional external engine/harness detection) in `docs/PRODUCT_SPEC.md` and exported `RuntimeAdapter` alias in `bonsai/adapters/base.py`.
+  - Created declarative data-driven registry `bonsai/detection/registry.py` covering **74 entries** (37 external inference engines + 37 agent harnesses) with zero scattered `if/else` detection logic.
+  - Created strict cross-platform detector & offline model scanner `bonsai/detection/detector.py` (exact binary/app/package/extension checks, exact process/HTTP health checks, offline disk model discovery for stopped runtimes, standalone orphan model scanner for `.gguf`, `.onnx`, `.pdmodel`, `.safetensors`, `.bin`, `.pt`, `.pth`, `.mlmodel`, `.exl2`, built-in engine status, SQLite cache).
+  - Exposed `/api/my-pc`, `/api/my-pc/scan`, `/api/my-pc/runtime/{id}/start`, and `/api/my-pc/runtime/{id}/stop` in `bonsai/server.py` and bundled `bonsai.detection` in `bonsai.spec`.
+  - Unlocked and built the beginner-friendly `Il mio PC` module (`ui/sections/my_pc/my_pc.js`, styled via `theme/tokens.css` only in `ui/shell.css`) while keeping `I miei modelli`, `Catalogo`, and `Home` actions locked.
+  - Added `tests/test_detection.py` and updated `tests/test_home_ui.py`, `PROJECT_MAP.md`, and `docs/ROADMAP.md`.
+- **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).
+
+### 2026-12-28 — Session 26 (`Il mio PC` Deterministic Can/Cannot Verdict & `/api/system/report` on `dev`)
+- **Changes made:**
+  - Upgraded `build_pc_summary()` in `bonsai/detection/detector.py` to deterministically compute plain-language verdict tier (`light`/`medium`/`advanced`), `can_do` strengths, and honest `cannot_do` limits (RAM tier, missing/low VRAM, low live free RAM, low free disk).
+  - Exposed `GET /api/system/report` (with `?refresh=1`) in `bonsai/server.py`.
+  - Updated `ui/sections/my_pc/my_pc.js` and `ui/shell.css` (tokens only, zero hardcoded hex) with the side-by-side **`Cosa può fare questo PC`** / **`Cosa non può fare (o farà con fatica)`** cards and **`Aggiorna analisi`** CTA.
+  - Added `test_build_pc_summary_tiers_and_warnings` in `tests/test_detection.py` and updated `tests/test_home_ui.py`.
+- **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).
+
+### 2026-12-28 — Session 27 (Focused `Il mio PC` Cleanup, Traffic-Light Status & Noisy Scanner Filters on `dev`)
+- **Changes made:**
+  - Tightened `bonsai/detection/detector.py` scanner exclusions (`CCleaner Browser`, `OnDeviceHeadSuggestModel`, `GameDVR`, `Microsoft`, generic non-AI `.bin` files) and enriched `build_pc_summary()` with traffic-light `ram_status`, `disk_status`, `cpu_summary`, `gpu_summary`, and `models_summary`.
+  - Refined `ui/sections/my_pc/my_pc.js` and `ui/shell.css` (tokens only): removed individual model cards, orphan model list, custom folder input, and the 72-entry unsupported list from `Il mio PC`; kept the clean verdict, real-time RAM/disk bars with advice, side-by-side strengths/limits, compact local AI environment, **`Gestisci modelli`** link directly to `my_models` (still locked), and collapsed **`Dettagli tecnici`**.
+  - Updated `tests/test_home_ui.py` and `tests/test_detection.py`.
+- **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).
+
+### 2026-12-28 — Session 28 (Honest GPU/RAM/CPU Verdict & Visible Hardware-for-AI Card on `dev`)
+- **Changes made:**
+  - Updated `build_pc_summary()` in `bonsai/detection/detector.py` to detect integrated vs dedicated GPUs (`_is_dedicated_gpu`), cross-check RAM/VRAM/free RAM/AVX2-NEON, generate exact honest verdict tiers (`1B–2B` on 8 GB CPU-only, `fino a ~4B` on 16 GB integrated/CPU-only, `leggeri e medi` on 16 GB with dedicated GPU, `medi e avanzati` on 32+ GB or 12+ GB VRAM), and emit prominent `low_ram_warning` when free RAM < 3.5 GB.
+  - Updated `ui/sections/my_pc/my_pc.js` and `ui/shell.css` (tokens only) to show the **low free RAM alert banner**, visible **Hardware per l'AI** card (`GPU` dedicated yes/no + integrated note, `CPU` exact model/core/thread/arch + `AVX2/NEON` badge, RAM bar, Disk bar), honest strengths/limits, compact local AI environment + `Gestisci modelli` CTA, and collapsed `Dettagli tecnici`.
+  - Expanded `test_build_pc_summary_tiers_and_warnings` in `tests/test_detection.py` for all 4 hardware profiles.
+- **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).
+
+### 2026-12-28 — Session 29 (Remove Duplicated `Dettagli tecnici` Panel from `Il mio PC` on `dev`)
+- **Changes made:**
+  - Removed the entire `Dettagli tecnici` accordion and all disk/executable paths from `ui/sections/my_pc/my_pc.js`.
+  - Integrated the only missing non-path details directly into **`Hardware per l'AI`** (`bonsai/detection/detector.py` + `my_pc.js` + `shell.css`): integrated GPU VRAM (`VRAM condivisa`), full CPU instructions list (`AVX2, ... presenti — velocizzano i modelli su CPU`), and a subtle `Sistema operativo` footer line.
+  - Updated `tests/test_home_ui.py` to verify zero `Dettagli tecnici` / `detected_paths` inside `my_pc.js`.
+- **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).
+
+### 2026-12-28 — Session 30 (Indicative Model Examples & 3-Row Essential Bottom Card in `Il mio PC` on `dev`)
+- **Changes made:**
+  - Enriched `build_pc_summary()` in `bonsai/detection/detector.py` with tier-specific indicative model examples in `can_do` and explicit *slow* vs *do NOT use* examples in `cannot_do`.
+  - Added `_build_simple_environment()` (refreshed live on every `/api/system/report` call) returning the 3 essential rows: installed engines/agents names, installed models count + preview, and live RAM/active-engine status.
+  - Replaced the bottom cards in `ui/sections/my_pc/my_pc.js` with a single clean 3-row summary card (`Motori già installati trovati`, `Modelli già installati trovati` + `Gestisci modelli`, `Attivo ora in RAM`).
+  - Updated `ui/shell.css`, `tests/test_home_ui.py`, and `tests/test_detection.py`.
+- **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).
+
+### 2026-12-28 — Session 31 (Unlock Operational `I miei modelli` Module with App-Owned Safety Lock on `dev`)
+- **Changes made:**
+  - Created `bonsai/detection/models_manager.py` and exposed `GET /api/my-models`, `POST /api/my-models/open-folder`, and `POST /api/my-models/uninstall` in `bonsai/server.py` (bundled in `bonsai.spec`).
+  - Enforced the binding safety rule: standalone files inside another app's folder (`PaddleOCR`, `AppData`, `.local/share`, Hugging Face cache, etc.) cannot be uninstalled individually and return an explicit warning.
+  - Unlocked and built `ui/sections/my_models/my_models.js` + `.mymodels-*` styles in `ui/shell.css` (tokens only): strictly NO `Usa` button or chat; shows runtime-managed models (always visible even when engine is stopped), `Altri modelli sul PC` with ochre/terracotta lock alert + `Apri cartella`, quick engine control (`Avvia`/`Ferma` with cascade alert), and compact custom folders row. `Catalogo` and `Home` actions remain locked.
+  - Added `tests/test_my_models.py` and updated `tests/test_home_ui.py`, `PROJECT_MAP.md`, and `docs/ROADMAP.md`.
+- **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).
+
+### 2026-12-28 — Session 32 (Unlock Operational `Catalogo` Module with Honest Compatibility on `dev`)
+- **Changes made:**
+  - Created `bonsai/detection/catalog_manager.py` (offline-first SQLite `catalog_v2` cache, curated 17-entry open-source catalog, honest compatibility scoring reusing `Il mio PC`'s hardware/GPU profile, installed cross-check, disk-space validation, background download progress, default `Motore BonsAI integrato` destination + optional `Ollama`).
+  - Exposed `GET /api/catalog-v2`, `POST /api/catalog-v2/sync`, `POST /api/catalog-v2/install`, and `GET /api/catalog-v2/install-status` in `bonsai/server.py` and bundled `bonsai.detection.catalog_manager` in `bonsai.spec`.
+  - Unlocked and built `ui/sections/catalog/catalog.js` + `.catalog-*` styles in `ui/shell.css` (tokens only, zero chat/prompt/`Usa` button); bumped `?v=3` in `index.html` to prevent stale browser caching. `Home` actions remain locked.
+  - Added `tests/test_catalog_v2.py` and updated `tests/test_home_ui.py`, `PROJECT_MAP.md`, and `docs/ROADMAP.md`.
+- **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).
+
+### 2026-12-28 — Session 33 (Unlock Operational `Home` Hub — All 4 Modules Live on `dev`)
+- **Changes made:**
+  - Created `bonsai/detection/home_router.py` (deterministic best-model selection per task, transparent Ollama auto-start + polling, low-RAM hint, zero-stacktrace friendly errors, and `needs_catalog` fallback).
+  - Exposed `GET /api/home/status` and `POST /api/home/run` in `bonsai/server.py` and bundled `bonsai.detection.home_router` in `bonsai.spec`.
+  - Unlocked all 14 activity cards and the free-text prompt bar in `ui/sections/home/home.js` with a clean zero-noise operational workspace (task-specific language/text area, model label, **`Ferma / Scarica dalla RAM`**, calm low-RAM notice, **`Apri Catalogo`** empty state, **`Riprova`** on error). Styled via `theme/tokens.css` only in `ui/shell.css`; bumped `?v=4` in `index.html`.
+  - Added `tests/test_home_router.py` and updated `tests/test_home_ui.py`, `PROJECT_MAP.md`, and `docs/ROADMAP.md`.
+- **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).

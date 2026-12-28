@@ -21,6 +21,12 @@ Its purpose is to let the user:
 2. manage and **use already-installed models** from a single place, with safe uninstallation and goal-guided recommendations;
 3. **explore an up-to-date global catalog** of open-source models and tools, immediately see whether they run on their PC, and install them directly from there.
 
+### Hybrid Engine Strategy (Beginner-Proof Architecture)
+BonsAI officially adopts a **hybrid local execution model** behind a shared **`RuntimeAdapter`** contract:
+1. **Built-in BonsAI engine (transparent default):** powered by `llama.cpp` (local `.gguf` execution) and managed directly by BonsAI so beginners who have never installed Ollama, LM Studio, Colibrì, or other runtimes can start immediately.
+2. **Optional external engines & harnesses:** strict automatic discovery of inference engines and agent harnesses already installed on the user's PC, allowing BonsAI to reuse existing local models without re-downloading them (including offline disk detection when an engine is stopped).
+3. **Unified `RuntimeAdapter` contract:** `My PC`, `My Models`, and `Catalog` share the same abstract adapter interface (`bonsai/adapters/base.py`) so future engines plug in without refactoring the UI or backend.
+
 ---
 
 ## 2. Simplified Architecture (Status Bar + 2 Sections)

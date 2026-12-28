@@ -2,6 +2,34 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.13] — 2026-12-28 *(Stable)*
+### Added
+- **Hybrid 74-entry runtime & harness registry (`bonsai/detection/`):** declarative registry covering 37 external inference engines and 37 agent harnesses, plus strict offline disk model discovery.
+- **All 4 operational modules live:** `Home` (zero-noise AI workspace with automatic model routing), `Il mio PC` (honest GPU/RAM/CPU/AVX2 verdict and 3-row live summary), `I miei modelli` (manage, unload RAM, safe uninstall lock for app-owned models), and `Catalogo` (offline SQLite cache with honest compatibility scoring).
+### Fixed
+- **Cross-platform auto-updater relaunch (`bonsai/updater.py`, `installer/bonsai.iss`):** fixed missing `/launch=1` parameter on Windows, added detached helpers for Windows/macOS/Linux, and added `update.log` diagnostic logging.
+- **Windows CI scanner false positive:** word-boundary regex matching for `.bin` model hints so paths like `runneradmin` never match `"ner"`.
+- Disabled stale static UI caching via `Cache-Control: no-store`.
+
+## [0.2.12-beta.5] — 2026-12-28 *(Beta)*
+### Fixed
+- **Cross-platform auto-updater relaunch (`bonsai/updater.py`, `installer/bonsai.iss`):** fixed missing `/launch=1` parameter on Windows, switched to detached helper scripts on Windows (`.cmd` with `CREATE_BREAKAWAY_FROM_JOB` fallback), macOS (DMG mount, `.app` replace, `xattr -cr`, `open -n`), and Linux (`.tar.gz` extract, `chmod +x`, `nohup`), and added `update.log` diagnostic logging in the user data folder.
+
+## [0.2.12-beta.4] — 2026-12-28 *(Beta)*
+### Fixed
+- **Windows CI scanner false positive (`bonsai/detection/detector.py`):** replaced full-path substring matching for `.bin` model hints with word-boundary regex matching against filename and immediate parent folder only, preventing paths like `runneradmin` from matching `"ner"`.
+
+## [0.2.12-beta.3] — 2026-12-28 *(Beta)*
+### Added
+- **Hybrid 74-entry runtime & harness registry (`bonsai/detection/`):** declarative registry covering 37 external inference engines and 37 agent harnesses, plus strict zero-false-positive detection and offline disk model discovery.
+- **Operational `Il mio PC` module (`my_pc`):** honest GPU/RAM/CPU/AVX2 verdict (`GET /api/system/report`) distinguishing integrated vs dedicated GPUs, dynamic low-free-RAM alert, concrete indicative model examples, and essential 3-row live environment summary.
+- **Operational `I miei modelli` module (`my_models`):** manage, unload from RAM, open folder, and safely uninstall models (no `Usa`/chat button), with mandatory safety lock blocking single-file deletion of models owned by third-party apps.
+- **Operational `Catalogo` module (`catalog`):** offline-first SQLite `catalog_v2` cache with honest compatibility badges (`Consigliato` / `Al limite` / `Non adatto`), installed cross-check, disk validation, and background install progress.
+- **Operational `Home` hub (`home`):** zero-noise workspace and local chat with automatic best-model routing (`POST /api/home/run`), transparent Ollama auto-start, contextual task controls, low-RAM hint, and `Ferma / Scarica dalla RAM`.
+### Fixed
+- Added `Cache-Control: no-store` middleware in `bonsai/server.py` and versioned UI assets in `index.html` to prevent stale browser caching.
+- Clarified integrated GPU wording as `fino a X.X GB condivisi con la RAM`.
+
 ## [0.2.12] — 2026-12-28 *(Stable)*
 ### Added
 - **Modular 4-section UI architecture (`ui/sections/`):** separated `home`, `my_pc`, `my_models`, and `catalog` behind a lightweight navigation shell (`ui/shell.js`, `ui/shell.css`) powered exclusively by `theme/tokens.css`.

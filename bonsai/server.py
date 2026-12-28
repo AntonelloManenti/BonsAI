@@ -21,6 +21,19 @@ from bonsai.adapters import (
 )
 from bonsai.advisor import recommend_for_task
 from bonsai.catalog import install_catalog_entry, query_catalog, sync_catalog
+from bonsai.detection import get_my_pc_snapshot
+from bonsai.detection.models_manager import (
+    get_my_models_payload,
+    open_model_folder,
+    safe_uninstall_model,
+)
+from bonsai.detection.catalog_manager import (
+    get_install_status,
+    query_catalog_v2,
+    start_catalog_install,
+    sync_catalog_v2,
+)
+from bonsai.detection.home_router import get_home_status, run_home_request
 from bonsai.hardware import get_hardware_profile, get_status_snapshot
 from bonsai.i18n_manager import download_language, list_languages, load_language_dict
 from bonsai.identity import load_app_identity
@@ -51,6 +64,16 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
 )
+
+
+@app.middleware("http")
+async def _disable_ui_cache(request: Any, call_next: Any) -> Any:
+    """Prevent stale HTML/JS/CSS in browsers and WebView2 after local updates."""
+    response = await call_next(request)
+    path = request.url.path
+    if path == "/" or path.startswith("/ui/") or path.startswith("/theme/"):
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+    return response
 
 # Mount static frontend assets (vanilla UI + Design System + SVGs + modular sections)
 _THEME_DIR = BASE_DIR / "theme"
@@ -113,6 +136,30 @@ class UpdateDownloadRequest(BaseModel):
 
 class HomeActivityClickRequest(BaseModel):
     activity_id: str
+
+
+class HomeRunRequest(BaseModel):
+    prompt: str = ""
+    activity_id: str | None = None
+    extra_text: str = ""
+    target_language: str = ""
+    history: list[dict[str, str]] = []
+
+
+class MyModelsOpenFolderRequest(BaseModel):
+    path: str
+
+
+class MyModelsUninstallRequest(BaseModel):
+    id: str
+    kind: str = "managed"
+    confirm: bool = False
+
+
+class CatalogV2InstallRequest(BaseModel):
+    entry_id: str
+    destination: str = "bonsai-builtin"
+    confirm_unsuitable: bool = False
 
 
 @app.get("/", include_in_schema=False)
@@ -185,6 +232,24 @@ def api_home_activity_click(payload: HomeActivityClickRequest) -> JSONResponse:
     return JSONResponse(record_home_activity_click(payload.activity_id))
 
 
+@app.get("/api/home/status")
+def api_home_status(activity_id: str = Query("")) -> JSONResponse:
+    return JSONResponse(get_home_status(activity_id=activity_id or None))
+
+
+@app.post("/api/home/run")
+def api_home_run(payload: HomeRunRequest) -> JSONResponse:
+    return JSONResponse(
+        run_home_request(
+            prompt=payload.prompt,
+            activity_id=payload.activity_id,
+            extra_text=payload.extra_text,
+            target_language=payload.target_language,
+            history=payload.history,
+        )
+    )
+
+
 @app.get("/api/inventory")
 def api_inventory() -> JSONResponse:
     return JSONResponse(get_full_inventory(force_scan=False))
@@ -193,6 +258,87 @@ def api_inventory() -> JSONResponse:
 @app.post("/api/inventory/scan")
 def api_inventory_scan() -> JSONResponse:
     return JSONResponse(get_full_inventory(force_scan=True))
+
+
+@app.get("/api/system/report")
+def api_system_report(refresh: bool = Query(False)) -> JSONResponse:
+    return JSONResponse(get_my_pc_snapshot(force_scan=refresh))
+
+
+@app.get("/api/my-models")
+def api_my_models(refresh: bool = Query(False)) -> JSONResponse:
+    return JSONResponse(get_my_models_payload(force_scan=refresh))
+
+
+@app.post("/api/my-models/open-folder")
+def api_my_models_open_folder(payload: MyModelsOpenFolderRequest) -> JSONResponse:
+    return JSONResponse(open_model_folder(payload.path))
+
+
+@app.post("/api/my-models/uninstall")
+def api_my_models_uninstall(payload: MyModelsUninstallRequest) -> JSONResponse:
+    return JSONResponse(safe_uninstall_model(payload.id, payload.kind, payload.confirm))
+
+
+@app.get("/api/catalog-v2")
+def api_catalog_v2(
+    q: str = Query(""),
+    compat: str = Query("all"),
+    use: str = Query("all"),
+    sort: str = Query("compatibility"),
+) -> JSONResponse:
+    return JSONResponse(query_catalog_v2(q=q, compat=compat, use=use, sort_by=sort))
+
+
+@app.post("/api/catalog-v2/sync")
+def api_catalog_v2_sync() -> JSONResponse:
+    return JSONResponse(sync_catalog_v2())
+
+
+@app.post("/api/catalog-v2/install")
+def api_catalog_v2_install(payload: CatalogV2InstallRequest) -> JSONResponse:
+    return JSONResponse(
+        start_catalog_install(
+            entry_id=payload.entry_id,
+            destination=payload.destination,
+            confirm_unsuitable=payload.confirm_unsuitable,
+        )
+    )
+
+
+@app.get("/api/catalog-v2/install-status")
+def api_catalog_v2_install_status() -> JSONResponse:
+    return JSONResponse(get_install_status())
+
+
+@app.get("/api/my-pc")
+def api_my_pc() -> JSONResponse:
+    return JSONResponse(get_my_pc_snapshot(force_scan=False))
+
+
+@app.post("/api/my-pc/scan")
+def api_my_pc_scan() -> JSONResponse:
+    return JSONResponse(get_my_pc_snapshot(force_scan=True))
+
+
+@app.post("/api/my-pc/runtime/{runtime_id}/start")
+def api_my_pc_runtime_start(runtime_id: str) -> JSONResponse:
+    adapter = get_adapter(runtime_id)
+    if adapter is None:
+        raise HTTPException(status_code=404, detail=f"Motore non controllabile: {runtime_id}")
+    result = adapter.start()
+    snapshot = get_my_pc_snapshot(force_scan=True)
+    return JSONResponse({**result.to_dict(), "snapshot": snapshot})
+
+
+@app.post("/api/my-pc/runtime/{runtime_id}/stop")
+def api_my_pc_runtime_stop(runtime_id: str) -> JSONResponse:
+    adapter = get_adapter(runtime_id)
+    if adapter is None:
+        raise HTTPException(status_code=404, detail=f"Motore non controllabile: {runtime_id}")
+    result = adapter.stop()
+    snapshot = get_my_pc_snapshot(force_scan=True)
+    return JSONResponse({**result.to_dict(), "snapshot": snapshot})
 
 
 @app.get("/api/i18n/languages")
