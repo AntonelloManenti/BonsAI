@@ -58,6 +58,16 @@ app = FastAPI(
     openapi_url=None,
 )
 
+
+@app.middleware("http")
+async def _disable_ui_cache(request: Any, call_next: Any) -> Any:
+    """Prevent stale HTML/JS/CSS in browsers and WebView2 after local updates."""
+    response = await call_next(request)
+    path = request.url.path
+    if path == "/" or path.startswith("/ui/") or path.startswith("/theme/"):
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+    return response
+
 # Mount static frontend assets (vanilla UI + Design System + SVGs + modular sections)
 _THEME_DIR = BASE_DIR / "theme"
 _ASSETS_DIR = BASE_DIR / "assets"
