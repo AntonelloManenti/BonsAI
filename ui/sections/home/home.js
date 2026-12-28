@@ -1,430 +1,70 @@
 /* ==========================================================================
    BonsAI — Home Section Module (ui/sections/home/home.js)
-   Pure contact point & central router toward the other 3 sections.
-   No hardware, model management, or catalog logic lives here.
+   Locked in Stable: renders a static blurred Beta preview with crisp overlay
+   card linking to "Il mio PC" and the latest Beta pre-release.
    ========================================================================== */
 
 (function () {
-  const STORAGE_KEY = 'bonsai_home_activity_stats_v1';
+  const HOME_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>';
 
-  // Exact preset order (1-14) required by product specification
-  const DEFAULT_ACTIVITIES = [
-    {
-      id: 'summarize_pdf',
-      title: 'Riassumi PDF o contratti',
-      description: 'Estrai concetti chiave da testi lunghi',
-      buttonLabel: 'Riassumi',
-      icon: 'file-text',
-      targetSection: 'my_models',
-      order: 1,
-    },
-    {
-      id: 'ask_files',
-      title: 'Fai domande ai tuoi file',
-      description: 'Parla con PDF e documenti locali',
-      buttonLabel: 'Chiedi',
-      icon: 'message-circle',
-      targetSection: 'my_models',
-      order: 2,
-    },
-    {
-      id: 'extract_data',
-      title: 'Estrai dati e tabelle',
-      description: 'Trova cifre, nomi e dati utili',
-      buttonLabel: 'Estrai',
-      icon: 'bar-chart',
-      targetSection: 'my_models',
-      order: 3,
-    },
-    {
-      id: 'rewrite_improve',
-      title: 'Riscrivi e migliora',
-      description: 'Correggi, cambia tono o ottimizza bozze',
-      buttonLabel: 'Riscrivi',
-      icon: 'edit',
-      targetSection: 'my_models',
-      order: 4,
-    },
-    {
-      id: 'translate_offline',
-      title: 'Traduci offline',
-      description: 'Testi in qualsiasi lingua senza internet',
-      buttonLabel: 'Traduci',
-      icon: 'globe',
-      targetSection: 'my_models',
-      order: 5,
-    },
-    {
-      id: 'brainstorming',
-      title: 'Brainstorming e scalette',
-      description: 'Genera idee, riassunti e strutture',
-      buttonLabel: 'Genera',
-      icon: 'lightbulb',
-      targetSection: 'my_models',
-      order: 6,
-    },
-    {
-      id: 'write_debug_code',
-      title: 'Scrivi e debugga codice',
-      description: 'Aiuto con script, errori e programmazione',
-      buttonLabel: 'Codifica',
-      icon: 'laptop',
-      targetSection: 'my_models',
-      order: 7,
-    },
-    {
-      id: 'generate_queries',
-      title: 'Genera query e comandi',
-      description: 'Comandi Windows, Mac, SQL o shell',
-      buttonLabel: 'Crea',
-      icon: 'terminal',
-      targetSection: 'my_models',
-      order: 8,
-    },
-    {
-      id: 'transcribe_meetings',
-      title: 'Sbobina riunioni e lezioni',
-      description: 'Trascrivi audio e note vocali',
-      buttonLabel: 'Trascrivi',
-      icon: 'mic',
-      targetSection: 'my_models',
-      order: 9,
-    },
-    {
-      id: 'create_minutes',
-      title: 'Crea verbali automatici',
-      description: 'Sintetizza incontri e punti d\'azione',
-      buttonLabel: 'Verbali',
-      icon: 'clipboard',
-      targetSection: 'my_models',
-      order: 10,
-    },
-    {
-      id: 'ocr_photo_text',
-      title: 'Leggi testo da foto (OCR)',
-      description: 'Estrai testo da foto e screenshot',
-      buttonLabel: 'Leggi',
-      icon: 'camera',
-      targetSection: 'my_models',
-      order: 11,
-    },
-    {
-      id: 'describe_images',
-      title: 'Descrivi o cataloga immagini',
-      description: 'Riconosci oggetti e descrivi foto',
-      buttonLabel: 'Analizza',
-      icon: 'image',
-      targetSection: 'my_models',
-      order: 12,
-    },
-    {
-      id: 'optimize_pc',
-      title: 'Ottimizza il tuo PC',
-      description: 'Consigli leggeri per memoria e velocità',
-      buttonLabel: 'Ottimizza',
-      icon: 'cpu',
-      targetSection: 'my_pc',
-      order: 13,
-    },
-    {
-      id: 'customize_apps',
-      title: 'Personalizza le tue app',
-      description: 'Adatta strumenti e flussi al tuo lavoro',
-      buttonLabel: 'Personalizza',
-      icon: 'sliders',
-      targetSection: 'catalog',
-      order: 14,
-    },
+  const PREVIEW_CARDS = [
+    ['Riassumi PDF o contratti', 'Estrai concetti chiave da testi lunghi', 'Riassumi'],
+    ['Fai domande ai tuoi file', 'Parla con PDF e documenti locali', 'Chiedi'],
+    ['Estrai dati e tabelle', 'Trova cifre, nomi e dati utili', 'Estrai'],
+    ['Riscrivi e migliora', 'Correggi, cambia tono o ottimizza bozze', 'Riscrivi'],
+    ['Traduci offline', 'Testi in qualsiasi lingua senza internet', 'Traduci'],
+    ['Brainstorming e scalette', 'Genera idee, riassunti e strutture', 'Genera'],
+    ['Scrivi e debugga codice', 'Aiuto con script, errori e programmazione', 'Codifica'],
+    ['Genera query e comandi', 'Comandi Windows, Mac, SQL o shell', 'Crea'],
   ];
 
-  // Clean line-art SVG icons inheriting currentColor
-  const ICONS = {
-    'file-text': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>',
-    'message-circle': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><circle cx="9.5" cy="12" r="0.8" fill="currentColor"/><circle cx="12.5" cy="12" r="0.8" fill="currentColor"/><circle cx="15.5" cy="12" r="0.8" fill="currentColor"/></svg>',
-    'bar-chart': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="20" x2="6" y2="14"/><line x1="12" y1="20" x2="12" y2="8"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="3" y1="20" x2="21" y2="20"/></svg>',
-    'edit': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
-    'globe': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
-    'lightbulb': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.4 1 2.3h6c0-.9.3-1.7 1-2.3A7 7 0 0 0 12 2z"/></svg>',
-    'laptop': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>',
-    'terminal': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M10 14h.01M14 14h4"/></svg>',
-    'mic': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>',
-    'clipboard': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>',
-    'camera': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
-    'image': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
-    'cpu': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="2" x2="9" y2="5"/><line x1="15" y1="2" x2="15" y2="5"/><line x1="9" y1="19" x2="9" y2="22"/><line x1="15" y1="19" x2="15" y2="22"/><line x1="2" y1="9" x2="5" y2="9"/><line x1="2" y1="15" x2="5" y2="15"/><line x1="19" y1="9" x2="22" y2="9"/><line x1="19" y1="15" x2="22" y2="15"/></svg>',
-    'sliders': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>',
-  };
+  function buildPreviewHtml() {
+    const cardsHtml = PREVIEW_CARDS.map(([title, desc, cta]) => `
+      <article class="activity-card">
+        <div class="activity-card__body">
+          <div class="activity-card__head"><h3 class="activity-card__title">${title}</h3></div>
+          <p class="activity-card__desc">${desc}</p>
+        </div>
+        <span class="activity-card__cta">${cta}</span>
+      </article>
+    `).join('');
 
-  let state = {
-    lastActivityId: null,
-    stats: {},
-  };
-
-  function readLocalFallback() {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          return {
-            lastActivityId: parsed.last_activity_id || null,
-            stats: (parsed.stats && typeof parsed.stats === 'object') ? parsed.stats : {},
-          };
-        }
-      }
-    } catch (_) { /* ignore */ }
-    return { lastActivityId: null, stats: {} };
-  }
-
-  function writeLocalFallback(nextState) {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        last_activity_id: nextState.lastActivityId,
-        stats: nextState.stats,
-      }));
-    } catch (_) { /* ignore */ }
-  }
-
-  function sortActivities(activities, currentState) {
-    const lastId = currentState && currentState.lastActivityId;
-    const stats = (currentState && currentState.stats) || {};
-
-    return activities.slice().sort((a, b) => {
-      // 1. Most recently clicked activity always goes first (position 1)
-      if (lastId) {
-        if (a.id === lastId && b.id !== lastId) return -1;
-        if (b.id === lastId && a.id !== lastId) return 1;
-      }
-
-      const sa = stats[a.id] || { use_count: 0, last_used_at: 0 };
-      const sb = stats[b.id] || { use_count: 0, last_used_at: 0 };
-      const countA = Number(sa.use_count || 0);
-      const countB = Number(sb.use_count || 0);
-
-      // 2. Descending use_count
-      if (countA !== countB) return countB - countA;
-
-      // 3. Tie-breaker: most recent last_used_at
-      const tsA = Number(sa.last_used_at || 0);
-      const tsB = Number(sb.last_used_at || 0);
-      if (tsA !== tsB) return tsB - tsA;
-
-      // 4. Default preset order (1-14)
-      return a.order - b.order;
-    });
-  }
-
-  async function loadStats() {
-    state = readLocalFallback();
-    if (!window.location.protocol.startsWith('http')) return;
-    try {
-      const resp = await fetch('/api/home/activity-stats', { cache: 'no-store' });
-      if (resp.ok) {
-        const data = await resp.json();
-        state = {
-          lastActivityId: data.last_activity_id || null,
-          stats: (data.stats && typeof data.stats === 'object') ? data.stats : {},
-        };
-        writeLocalFallback(state);
-      }
-    } catch (_) { /* keep localStorage fallback */ }
-  }
-
-  async function recordClick(activityId) {
-    const now = Date.now() / 1000;
-    const prev = state.stats[activityId] || { use_count: 0, last_used_at: 0 };
-    state = {
-      lastActivityId: activityId,
-      stats: Object.assign({}, state.stats, {
-        [activityId]: {
-          use_count: Number(prev.use_count || 0) + 1,
-          last_used_at: now,
-        },
-      }),
-    };
-    writeLocalFallback(state);
-
-    if (window.location.protocol.startsWith('http')) {
-      try {
-        const resp = await fetch('/api/home/activity-click', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ activity_id: activityId }),
-        });
-        if (resp.ok) {
-          const data = await resp.json();
-          state = {
-            lastActivityId: data.last_activity_id || activityId,
-            stats: (data.stats && typeof data.stats === 'object') ? data.stats : state.stats,
-          };
-          writeLocalFallback(state);
-        }
-      } catch (_) { /* offline fallback already applied */ }
-    }
-  }
-
-  function renderCards(gridEl, onNotice) {
-    if (!gridEl) return;
-    const sorted = sortActivities(DEFAULT_ACTIVITIES, state);
-    gridEl.innerHTML = '';
-
-    sorted.forEach((act) => {
-      const card = document.createElement('article');
-      card.className = 'activity-card';
-      card.dataset.activityId = act.id;
-
-      const body = document.createElement('div');
-      body.className = 'activity-card__body';
-
-      const head = document.createElement('div');
-      head.className = 'activity-card__head';
-
-      const iconWrap = document.createElement('span');
-      iconWrap.className = 'activity-card__icon';
-      iconWrap.innerHTML = ICONS[act.icon] || ICONS['file-text'];
-
-      const title = document.createElement('h3');
-      title.className = 'activity-card__title';
-      title.textContent = act.title;
-
-      head.appendChild(iconWrap);
-      head.appendChild(title);
-
-      const desc = document.createElement('p');
-      desc.className = 'activity-card__desc';
-      desc.textContent = act.description;
-
-      body.appendChild(head);
-      body.appendChild(desc);
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'activity-card__cta';
-      btn.textContent = act.buttonLabel;
-      btn.addEventListener('click', async () => {
-        await recordClick(act.id);
-        renderCards(gridEl, onNotice);
-        if (typeof onNotice === 'function') {
-          onNotice(
-            act.title,
-            'Questa attività è bloccata perché attualmente in sviluppo.'
-          );
-        }
-      });
-
-      card.appendChild(body);
-      card.appendChild(btn);
-      gridEl.appendChild(card);
-    });
-  }
-
-  function render(container, ctx) {
-    if (!container) return;
-    const onNotice = ctx && ctx.showNotice;
-
-    container.innerHTML = '';
-
-    const hero = document.createElement('header');
-    hero.className = 'home-hero';
-
-    const title = document.createElement('h1');
-    title.className = 'home-hero__title';
-    title.textContent = 'Ciao! Cosa facciamo oggi?';
-
-    const subtitle = document.createElement('p');
-    subtitle.className = 'home-hero__subtitle';
-    subtitle.textContent = 'Tutto funziona in totale privacy sul tuo computer, senza internet e senza costi.';
-
-    hero.appendChild(title);
-    hero.appendChild(subtitle);
-
-    // Free-text prompt bar
-    const promptSection = document.createElement('section');
-    promptSection.className = 'home-prompt';
-    promptSection.setAttribute('aria-label', 'Richiesta libera');
-
-    const promptLabel = document.createElement('label');
-    promptLabel.className = 'home-prompt__label';
-    promptLabel.setAttribute('for', 'home-prompt-input');
-    promptLabel.textContent = 'Scrivi direttamente cosa vuoi fare o fai una domanda';
-
-    const promptForm = document.createElement('form');
-    promptForm.className = 'home-prompt__bar';
-
-    const inputWrap = document.createElement('div');
-    inputWrap.className = 'home-prompt__input-wrap';
-
-    const inputIcon = document.createElement('span');
-    inputIcon.className = 'home-prompt__icon';
-    inputIcon.innerHTML = ICONS['message-circle'];
-
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.id = 'home-prompt-input';
-    input.className = 'home-prompt__input';
-    input.placeholder = 'Scrivi cosa vuoi fare o fai una domanda... es. "Aiutami a scrivere una mail", "Riassumi questo testo"';
-    input.autocomplete = 'off';
-
-    inputWrap.appendChild(inputIcon);
-    inputWrap.appendChild(input);
-
-    const submitBtn = document.createElement('button');
-    submitBtn.type = 'submit';
-    submitBtn.className = 'home-prompt__cta';
-    submitBtn.textContent = 'Inizia';
-
-    promptForm.appendChild(inputWrap);
-    promptForm.appendChild(submitBtn);
-
-    promptForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (typeof onNotice === 'function') {
-        onNotice(
-          'Funzione in sviluppo',
-          'Questa funzione è attualmente in sviluppo. Presto BonsAI analizzerà la tua richiesta e ti porterà automaticamente allo strumento giusto.'
-        );
-      }
-    });
-
-    const promptHint = document.createElement('p');
-    promptHint.className = 'home-prompt__hint';
-    promptHint.textContent = 'Scrivi qualsiasi richiesta in linguaggio naturale, BonsAI sceglierà il modello più adatto.';
-
-    promptSection.appendChild(promptLabel);
-    promptSection.appendChild(promptForm);
-    promptSection.appendChild(promptHint);
-
-    // 4-column scrollable grid of 14 activities
-    const activitiesSection = document.createElement('section');
-    activitiesSection.className = 'home-activities';
-    activitiesSection.setAttribute('aria-label', 'Attività più comuni');
-
-    const activitiesTitle = document.createElement('h2');
-    activitiesTitle.className = 'home-activities__title';
-    activitiesTitle.textContent = 'Oppure scegli tra le attività più comuni:';
-
-    const grid = document.createElement('div');
-    grid.className = 'activity-grid';
-    grid.id = 'home-activity-grid';
-
-    activitiesSection.appendChild(activitiesTitle);
-    activitiesSection.appendChild(grid);
-
-    container.appendChild(hero);
-    container.appendChild(promptSection);
-    container.appendChild(activitiesSection);
-
-    renderCards(grid, onNotice);
-    loadStats().then(() => {
-      renderCards(grid, onNotice);
-    });
+    return `
+      <header class="home-hero">
+        <h1 class="home-hero__title">Ciao! Cosa facciamo oggi?</h1>
+        <p class="home-hero__subtitle">Tutto funziona in totale privacy sul tuo computer, senza internet e senza costi.</p>
+      </header>
+      <section class="home-prompt">
+        <span class="home-prompt__label">Scrivi direttamente cosa vuoi fare o fai una domanda</span>
+        <div class="home-prompt__bar">
+          <div class="home-prompt__input-wrap">
+            <span class="home-prompt__input" style="opacity:0.6;">Scrivi cosa vuoi fare o fai una domanda…</span>
+          </div>
+          <span class="home-prompt__cta" style="display:inline-flex;align-items:center;">Inizia</span>
+        </div>
+      </section>
+      <section class="home-activities">
+        <h2 class="home-activities__title">Oppure scegli tra le attività più comuni:</h2>
+        <div class="activity-grid">${cardsHtml}</div>
+      </section>
+    `;
   }
 
   window.BonsAISections = window.BonsAISections || {};
   window.BonsAISections.home = {
     id: 'home',
-    render,
-    sortActivities,
-    defaultActivities: DEFAULT_ACTIVITIES,
+    locked: true,
+    render(container, ctx) {
+      const renderPreview = (ctx && ctx.renderLockedPreview)
+        || (window.BonsAILockedPreview && window.BonsAILockedPreview.render);
+      if (typeof renderPreview === 'function') {
+        renderPreview(container, {
+          title: 'Home',
+          iconSvg: HOME_ICON_SVG,
+          previewHtml: buildPreviewHtml(),
+          onBackToMyPc: ctx && ctx.navigate ? () => ctx.navigate('my_pc') : null,
+        });
+      }
+    },
   };
 })();

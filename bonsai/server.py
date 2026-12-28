@@ -42,6 +42,7 @@ from bonsai.hardware import get_hardware_profile, get_status_snapshot
 from bonsai.i18n_manager import download_language, list_languages, load_language_dict
 from bonsai.identity import load_app_identity
 from bonsai.scanner import get_full_inventory
+from bonsai.services.monitor import get_live_monitor_snapshot
 from bonsai.settings import (
     get_home_activity_stats,
     load_settings,
@@ -267,6 +268,11 @@ def api_inventory_scan() -> JSONResponse:
 @app.get("/api/system/report")
 def api_system_report(refresh: bool = Query(False)) -> JSONResponse:
     return JSONResponse(get_my_pc_snapshot(force_scan=refresh))
+
+
+@app.get("/api/system/monitor")
+def api_system_monitor() -> JSONResponse:
+    return JSONResponse(get_live_monitor_snapshot())
 
 
 @app.get("/api/my-models")

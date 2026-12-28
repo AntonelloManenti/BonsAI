@@ -8,7 +8,7 @@
   const UPDATE_STARTUP_DELAY_MS = 4000;
   const UPDATE_POLL_MS = 4 * 60 * 60 * 1000; // Every 4 hours while app stays open
 
-  let activeSectionId = 'home';
+  let activeSectionId = 'my_pc';
   let availableUpdate = null;
   let updatePollTimer = null;
   let autoCheckUpdatesEnabled = true;
@@ -45,9 +45,88 @@
     if (noticeModal) noticeModal.classList.add('is-open');
   }
 
-  function navigate(sectionId) {
+  const BETA_RELEASES_URL = 'https://github.com/AntonelloManenti/BonsAI/releases';
+
+  function renderLockedPreview(containerEl, opts) {
+    if (!containerEl) return;
+    const titleText = (opts && opts.title) || 'Sezione in sviluppo';
+    const iconSvg = (opts && opts.iconSvg) || '';
+    const previewHtml = (opts && opts.previewHtml) || '';
+    const onBackToMyPc = opts && opts.onBackToMyPc;
+
+    containerEl.innerHTML = '';
+
+    const stage = document.createElement('div');
+    stage.className = 'locked-stage';
+
+    const bg = document.createElement('div');
+    bg.className = 'locked-stage__bg';
+    bg.setAttribute('aria-hidden', 'true');
+    bg.setAttribute('inert', '');
+    bg.innerHTML = previewHtml;
+
+    const overlay = document.createElement('div');
+    overlay.className = 'locked-stage__overlay';
+
+    const card = document.createElement('div');
+    card.className = 'locked-card locked-card--overlay';
+
+    const icon = document.createElement('div');
+    icon.className = 'locked-card__icon';
+    icon.innerHTML = iconSvg;
+
+    const badge = document.createElement('span');
+    badge.className = 'locked-card__badge';
+    badge.textContent = 'Disponibile in Beta';
+
+    const title = document.createElement('h1');
+    title.className = 'locked-card__title';
+    title.textContent = titleText;
+
+    const msg = document.createElement('p');
+    msg.className = 'locked-card__message';
+    msg.textContent = 'Questa sezione è in sviluppo ed è già disponibile in anteprima nella versione Beta.';
+
+    const primaryBtn = document.createElement('button');
+    primaryBtn.type = 'button';
+    primaryBtn.className = 'activity-card__cta locked-card__btn';
+    primaryBtn.textContent = 'Vai a Il mio PC';
+    primaryBtn.addEventListener('click', () => {
+      if (typeof onBackToMyPc === 'function') {
+        onBackToMyPc();
+      } else {
+        navigate('my_pc');
+      }
+    });
+
+    const secondaryLink = document.createElement('a');
+    secondaryLink.className = 'locked-card__beta-link';
+    secondaryLink.href = BETA_RELEASES_URL;
+    secondaryLink.target = '_blank';
+    secondaryLink.rel = 'noopener noreferrer';
+    secondaryLink.textContent = 'Scarica l\'ultima versione Beta';
+
+    card.appendChild(icon);
+    card.appendChild(badge);
+    card.appendChild(title);
+    card.appendChild(msg);
+    card.appendChild(primaryBtn);
+    card.appendChild(secondaryLink);
+    overlay.appendChild(card);
+
+    stage.appendChild(bg);
+    stage.appendChild(overlay);
+    containerEl.appendChild(stage);
+  }
+
+  window.BonsAILockedPreview = {
+    render: renderLockedPreview,
+    betaUrl: BETA_RELEASES_URL,
+  };
+
+  function navigate(sectionId, navOptions) {
     const sections = window.BonsAISections || {};
-    const mod = sections[sectionId] || sections.home;
+    const mod = sections[sectionId] || sections.my_pc;
     if (!mod || !container) return;
 
     activeSectionId = mod.id;
@@ -61,16 +140,14 @@
       navigate,
       showNotice,
       showToast,
+      renderLockedPreview,
+      navOptions: navOptions || null,
     });
-
-    if (mod.lockedMessage) {
-      showNotice('Sezione in sviluppo', mod.lockedMessage);
-    }
   }
 
   navButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const target = btn.dataset.section || 'home';
+      const target = btn.dataset.section || 'my_pc';
       navigate(target);
     });
   });
@@ -412,10 +489,189 @@
     });
   }
 
+  // ---------- Live AI Monitor Box (Sidebar) ----------
+  const MONITOR_POLL_MS = 2500;
+  let activeMonitorData = null;
+  let monitorInFlight = false;
+  let monitorUnloadBusy = false;
+
+  const monitorBox = document.getElementById('sidebar-live-monitor');
+  const monitorHealthDotEl = document.getElementById('monitor-health-dot');
+  const monitorHealthLabelEl = document.getElementById('monitor-health-label');
+  const monitorRamEl = document.getElementById('monitor-ram');
+  const monitorRamFreeEl = document.getElementById('monitor-ram-free');
+  const monitorRamFillEl = document.getElementById('monitor-ram-fill');
+  const monitorAiRamEl = document.getElementById('monitor-ai-ram');
+  const monitorCpuEl = document.getElementById('monitor-cpu');
+  const monitorGpuEl = document.getElementById('monitor-gpu');
+  const monitorEngineEl = document.getElementById('monitor-engine');
+  const monitorAlertEl = document.getElementById('monitor-alert');
+  const monitorUnloadBtn = document.getElementById('btn-monitor-unload');
+
+  function applyStatusClass(el, level) {
+    if (!el) return;
+    const norm = level === 'danger' ? 'danger' : (level === 'warn' ? 'warn' : 'ok');
+    el.classList.toggle('is-ok', norm === 'ok');
+    el.classList.toggle('is-warn', norm === 'warn');
+    el.classList.toggle('is-danger', norm === 'danger');
+  }
+
+  function renderSidebarDots(dotsMap) {
+    navButtons.forEach((btn) => {
+      const secId = btn.dataset.section || '';
+      const dotsWrap = btn.querySelector('.nav-item__dots');
+      if (!dotsWrap) return;
+      dotsWrap.innerHTML = '';
+      const items = (dotsMap && Array.isArray(dotsMap[secId])) ? dotsMap[secId] : [];
+      items.forEach((item) => {
+        const dot = document.createElement('span');
+        dot.className = item.level === 'danger'
+          ? 'nav-dot nav-dot--danger'
+          : 'nav-dot nav-dot--warn';
+        if (item.tooltip) dot.title = item.tooltip;
+        dotsWrap.appendChild(dot);
+      });
+    });
+  }
+
+  function renderSidebarMonitor(data) {
+    activeMonitorData = data;
+    window.BonsAILatestMonitor = data;
+    window.dispatchEvent(new CustomEvent('bonsai:monitor-update', { detail: data }));
+
+    renderSidebarDots(data && data.sidebar_dots);
+
+    if (!monitorBox) return;
+    if (!data || !data.active) {
+      monitorBox.hidden = true;
+      return;
+    }
+
+    monitorBox.hidden = false;
+    const engines = Array.isArray(data.engines) ? data.engines : [];
+    const loaded = Array.isArray(data.loaded_models) ? data.loaded_models : [];
+
+    const healthLevel = String(data.health_level || 'ok');
+    const healthLabel = String(data.health_label || 'PC OK');
+    applyStatusClass(monitorHealthDotEl, healthLevel);
+    applyStatusClass(monitorHealthLabelEl, healthLevel);
+    if (monitorHealthLabelEl) monitorHealthLabelEl.textContent = healthLabel;
+
+    const ramUsed = Number(data.ram_used_gb || 0);
+    const ramTot = Number(data.ram_total_gb || 0);
+    const ramFree = Number(data.ram_available_gb || 0);
+    const ramPct = ramTot > 0
+      ? Math.min(100, Math.max(0, Math.round(Number(data.ram_percent != null ? data.ram_percent : (ramUsed / ramTot) * 100))))
+      : 0;
+    if (monitorRamEl) {
+      monitorRamEl.textContent = ramTot > 0
+        ? `RAM: ${ramUsed.toFixed(1)} / ${ramTot.toFixed(1)} GB`
+        : 'RAM: —';
+    }
+    if (monitorRamFreeEl) {
+      monitorRamFreeEl.textContent = ramTot > 0
+        ? `(${ramFree.toFixed(1)} GB liberi)`
+        : '';
+    }
+    if (monitorRamFillEl) {
+      monitorRamFillEl.style.width = `${ramPct}%`;
+      applyStatusClass(monitorRamFillEl, String(data.ram_status || 'ok'));
+    }
+
+    if (monitorAiRamEl) {
+      monitorAiRamEl.textContent = data.ai_ram_text
+        ? String(data.ai_ram_text)
+        : (loaded.length > 0
+          ? `AI in RAM: ${Number(data.ram_ai_gb || 0).toFixed(1)} GB (${loaded.map((m) => m.name).join(', ')})`
+          : 'AI in RAM: 0.0 GB (nessun modello)');
+    }
+
+    if (monitorCpuEl) {
+      monitorCpuEl.textContent = data.cpu_text
+        ? String(data.cpu_text)
+        : `CPU: ${Number(data.cpu_percent || 0)}% • OK`;
+      applyStatusClass(monitorCpuEl, String(data.cpu_status || 'ok'));
+    }
+    if (monitorGpuEl) {
+      monitorGpuEl.textContent = data.gpu_text
+        ? String(data.gpu_text)
+        : (data.vram_label ? `GPU: ${data.vram_label}` : 'GPU: Solo CPU');
+      applyStatusClass(monitorGpuEl, String(data.vram_status || 'ok'));
+    }
+
+    if (monitorEngineEl) {
+      monitorEngineEl.textContent = engines.length > 0
+        ? engines.map((e) => `${e.name} (${e.status_label || 'attivo'})`).join(', ')
+        : '—';
+    }
+
+    if (monitorAlertEl) {
+      const alerts = Array.isArray(data.alerts) ? data.alerts : [];
+      if (alerts.length > 0) {
+        const top = alerts.find((a) => a.level === 'danger') || alerts[0];
+        monitorAlertEl.hidden = false;
+        monitorAlertEl.textContent = top.message || '';
+        monitorAlertEl.classList.toggle('is-danger', top.level === 'danger');
+      } else {
+        monitorAlertEl.hidden = true;
+        monitorAlertEl.textContent = '';
+      }
+    }
+
+    if (monitorUnloadBtn) {
+      monitorUnloadBtn.hidden = loaded.length === 0;
+      monitorUnloadBtn.disabled = monitorUnloadBusy;
+    }
+  }
+
+  async function pollSystemMonitor() {
+    if (!window.location.protocol.startsWith('http') || monitorInFlight) return;
+    monitorInFlight = true;
+    try {
+      const resp = await fetch('/api/system/monitor', { cache: 'no-store' });
+      if (resp.ok) {
+        renderSidebarMonitor(await resp.json());
+      }
+    } catch (_) {
+      /* keep last known state without spamming UI */
+    } finally {
+      monitorInFlight = false;
+    }
+  }
+
+  if (monitorUnloadBtn) {
+    monitorUnloadBtn.addEventListener('click', async () => {
+      const loaded = (activeMonitorData && Array.isArray(activeMonitorData.loaded_models))
+        ? activeMonitorData.loaded_models
+        : [];
+      if (loaded.length === 0 || monitorUnloadBusy) return;
+      monitorUnloadBusy = true;
+      monitorUnloadBtn.disabled = true;
+      try {
+        for (const m of loaded) {
+          const runtime = m.runtime_id || String(m.runtime || 'ollama').toLowerCase();
+          await fetch('/api/models/unload', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ runtime, name: m.name }),
+          });
+        }
+        showToast('Modello scaricato dalla RAM.');
+      } catch (_) {
+        showToast('Impossibile scaricare il modello dalla RAM.');
+      } finally {
+        monitorUnloadBusy = false;
+        pollSystemMonitor();
+      }
+    });
+  }
+
   // ---------- Bootstrap ----------
-  navigate('home');
+  navigate('my_pc');
   if (window.location.protocol.startsWith('http')) {
     loadAppInfoAndSettings();
+    pollSystemMonitor();
+    setInterval(pollSystemMonitor, MONITOR_POLL_MS);
     setTimeout(() => {
       if (autoCheckUpdatesEnabled) checkForUpdates(false);
     }, UPDATE_STARTUP_DELAY_MS);

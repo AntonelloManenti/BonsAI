@@ -74,41 +74,36 @@ class HomeAndChannelTests(unittest.TestCase):
         my_pc_js = (ROOT / "ui" / "sections" / "my_pc" / "my_pc.js").read_text(encoding="utf-8")
         my_models_js = (ROOT / "ui" / "sections" / "my_models" / "my_models.js").read_text(encoding="utf-8")
         catalog_js = (ROOT / "ui" / "sections" / "catalog" / "catalog.js").read_text(encoding="utf-8")
+        shell_js = (ROOT / "ui" / "shell.js").read_text(encoding="utf-8")
         index_html = (ROOT / "index.html").read_text(encoding="utf-8")
         shell_css = (ROOT / "ui" / "shell.css").read_text(encoding="utf-8")
 
-        self.assertIn("Ciao! Cosa facciamo oggi?", home_js)
-        self.assertNotIn("con l'AI", home_js)
-        self.assertNotIn("→", home_js)
-        self.assertIn(
-            "Questa funzione è attualmente in sviluppo. Presto BonsAI analizzerà la tua richiesta e ti porterà automaticamente allo strumento giusto.",
-            home_js,
-        )
-        self.assertIn("Questa attività è bloccata perché attualmente in sviluppo.", home_js)
+        # Stable default active section is "my_pc" (unlocked, no lock icon)
+        self.assertIn("let activeSectionId = 'my_pc';", shell_js)
+        self.assertIn("navigate('my_pc');", shell_js)
+        self.assertIn('class="nav-item is-active" data-section="my_pc" aria-current="page"', index_html)
+        self.assertNotIn("showNotice('Sezione in sviluppo'", shell_js)
 
-        for label in (
-            "Riassumi PDF o contratti",
-            "Fai domande ai tuoi file",
-            "Estrai dati e tabelle",
-            "Riscrivi e migliora",
-            "Traduci offline",
-            "Brainstorming e scalette",
-            "Scrivi e debugga codice",
-            "Genera query e comandi",
-            "Sbobina riunioni e lezioni",
-            "Crea verbali automatici",
-            "Leggi testo da foto (OCR)",
-            "Descrivi o cataloga immagini",
-            "Ottimizza il tuo PC",
-            "Personalizza le tue app",
-        ):
-            self.assertIn(label, home_js)
+        # Live AI monitor box exists in the sidebar
+        self.assertIn('id="sidebar-live-monitor"', index_html)
+        self.assertIn('/api/system/monitor', shell_js)
 
-        locked_msg = "Sezione bloccata perché attualmente in sviluppo."
-        self.assertIn(locked_msg, my_pc_js)
-        self.assertIn(locked_msg, my_models_js)
-        self.assertIn(locked_msg, catalog_js)
+        # My PC is operational and unlocked
+        self.assertIn("/api/system/report", my_pc_js)
+        self.assertIn("Cosa può fare bene questo PC", my_pc_js)
+        self.assertIn("Limiti e attenzioni", my_pc_js)
 
+        # Home, My Models, and Catalog use blurred static preview + crisp overlay card (no modal popup)
+        for mod_js in (home_js, my_models_js, catalog_js):
+            self.assertIn("renderLockedPreview", mod_js)
+            self.assertNotIn("lockedMessage:", mod_js)
+        self.assertIn("Vai a Il mio PC", shell_js)
+        self.assertIn("Scarica l\\'ultima versione Beta", shell_js)
+        self.assertIn("https://github.com/AntonelloManenti/BonsAI/releases", shell_js)
+
+        # Sidebar shows lock icons on locked items and zero legacy red active dots
+        self.assertEqual(index_html.count('class="nav-item__lock"'), 3)
+        self.assertNotIn('class="nav-item__dot"', index_html)
         self.assertNotIn("PC pronto", index_html)
         self.assertNotIn(">BETA<", index_html)
         # Ensure zero hardcoded hex colors in ui/shell.css

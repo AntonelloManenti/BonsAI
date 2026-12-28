@@ -4,7 +4,7 @@
 
 🇬🇧 English | [🇮🇹 Italiano](README_ITA.md)
 
-![Version](https://img.shields.io/badge/version-0.2.15-142E1F)
+![Version](https://img.shields.io/badge/version-0.2.16-142E1F)
 ![Status](https://img.shields.io/badge/status-active-93A689)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-D64033)
 
@@ -20,7 +20,7 @@
 
 ## Downloads
 
-### Stable Release (`Latest` — `v0.2.15`)
+### Stable Release (`Latest` — `v0.2.16`)
 
 Uses the official standard icon (`Deep Moss`) and includes the **Settings** panel (version info, automatic/manual update checks, and repository links).
 
@@ -52,6 +52,6 @@ Can be **installed side-by-side with the Stable version** — separate data dire
 
 ## Current Status
 
-- **Current version (`version.json`):** `0.2.15` (`stable` on `main`)
-- **Latest stable release:** `0.2.15` (on `main`)
+- **Current version (`version.json`):** `0.2.16` (`stable` on `main`)
+- **Latest stable release:** `0.2.16` (on `main`)
 - **Highlights:** Modular 4-section sidebar shell (`Home`, `My PC`, `My Models`, `Catalog`), new `Home` hub with 14 dynamically sorted activities persisted locally, strict Stable/Beta channel separation, **automatic and manual in-app updates** (startup + every 4 hours), **side-by-side Stable and Beta installations** with isolated data/icons, and tag-only multi-platform CI/CD (`Windows`, `macOS`, `Linux`).

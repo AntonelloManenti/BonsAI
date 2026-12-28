@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.16] — 2026-12-28 *(Stable)*
+### Fixed
+- **Default active section and lock UX on Stable (`index.html`, `ui/shell.js`, `ui/shell.css`, `ui/sections/*`):** set **`Il mio PC`** as the active default section on startup and unlocked its full Beta-aligned hardware analysis view (`/api/system/report`).
+- **Removed repetitive *"Sezione in sviluppo"* popup:** clicking locked sidebar items (`Home`, `I miei modelli`, `Catalogo`) no longer triggers a modal alert.
+- **Sidebar lock icons and live AI monitor:** replaced legacy red active dots on locked sections with clean lock icons (`lock`) and activated the Beta-aligned live AI model monitoring box in the sidebar (`GET /api/system/monitor`).
+- **Blurred static previews for locked sections:** `Home`, `I miei modelli`, and `Catalogo` now show a non-clickable blurred static preview behind a crisp overlay card with **`Vai a Il mio PC`** and **`Scarica l'ultima versione Beta`**.
+
 ## [0.2.15] — 2026-12-28 *(Stable)*
 ### Fixed
 - **Windows auto-updater console loop (`bonsai/updater.py`):** replaced the unbounded `tasklist | find /I` + `timeout` loop with exact CSV PID matching, a bounded 12-second wait using `ping`, `CREATE_NO_WINDOW` on detached helper launch (`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW`), automatic `.cmd` self-deletion, and `update.log` diagnostics.

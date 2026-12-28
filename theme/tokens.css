@@ -131,10 +131,22 @@
   --color-sidebar-muted: rgba(244, 240, 230, 0.72);
   --color-sidebar-divider: rgba(244, 240, 230, 0.16);
   --color-sidebar-hover: rgba(244, 240, 230, 0.09);
+  --color-sidebar-card-bg: rgba(244, 240, 230, 0.06);
+  --color-sidebar-card-border: rgba(244, 240, 230, 0.14);
+  --color-sidebar-bar-track: rgba(244, 240, 230, 0.18);
+  --color-sidebar-alert-bg: rgba(217, 152, 56, 0.14);
+  --color-sidebar-alert-border: rgba(217, 152, 56, 0.45);
+  --color-sidebar-danger-bg: rgba(214, 64, 51, 0.18);
+  --color-sidebar-danger-border: rgba(214, 64, 51, 0.55);
+  --color-live-green: #69C27B;
+  --status-ok: var(--color-live-green);
+  --status-warn: var(--color-warm-ochre);
+  --status-danger: var(--color-terracotta-clay);
+  --focus-ring-soft: 0 0 0 2px rgba(20, 46, 31, 0.16);
   --radius-card-soft: 12px;
   --radius-pill-nav: 10px;
   --z-topbar: 40;
   --z-modal: 80;
   --transition-fast: 140ms ease;
-  --focus-ring: 2px solid var(--color-terracotta-clay);
+  --focus-ring: 2px solid var(--color-deep-moss);
 }

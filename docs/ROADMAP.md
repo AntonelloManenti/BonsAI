@@ -308,3 +308,12 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Bumped Stable release to `v0.2.15` (`version.json`, `bonsai/__init__.py`, `installer/bonsai.iss`, `CHANGELOG.md`, `README.md`, `README_ITA.md`).
   - Added unit tests in `tests/test_updater.py`.
 - **Next step:** Verify published `v0.2.15` (`Latest`) release on GitHub Actions and backport fixes to `dev`.
+
+### 2026-12-28 — Session 41 (Stable `v0.2.16` Hotfix: `Il mio PC` Default, Live Monitor & Blurred Lock Previews on `main`)
+- **Changes made:**
+  - Set **`Il mio PC`** as the active unlocked default section on `main` using Beta-aligned visual styling (`theme/tokens.css` only, zero hardcoded hex colors) and live monitor sync.
+  - Added `GET /api/system/monitor` (`bonsai/services/monitor.py`, `bonsai/server.py`) and activated the persistent live AI monitoring box in the sidebar.
+  - Replaced legacy red dots on locked sidebar items (`Home`, `I miei modelli`, `Catalogo`) with crisp SVG lock icons and removed the repetitive *"Sezione in sviluppo"* modal popup.
+  - Added blurred, semitransparent, non-clickable static previews behind crisp centered overlay cards (`Vai a Il mio PC` + `Scarica l'ultima versione Beta`).
+  - Bumped Stable version to **`0.2.16`** (`version.json`, `bonsai/__init__.py`, `installer/bonsai.iss`), updated `CHANGELOG.md`, `README.md`, and `README_ITA.md` (protected images untouched), without touching `dev`.
+- **Next step:** Commit, push `origin/main`, and push annotated tag **`v0.2.16`** (`prerelease: false`, `make_latest: true`).

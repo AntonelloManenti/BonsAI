@@ -8,7 +8,7 @@
 ; so BonsAI adopts that language automatically on first launch.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.2.15"
+  #define MyAppVersion "0.2.16"
 #endif
 #ifndef MyAppChannel
   #define MyAppChannel "stable"
