@@ -13,16 +13,18 @@
 </p>
 
 ## Preview Board
+
 <p align="center">
-  <img src="docs/reference/preview-home-it.jpeg" alt="Anteprima Home di BonsAI" width="49%" />
-  <img src="docs/reference/preview-my-pc-it.jpeg" alt="Anteprima Il mio PC di BonsAI" width="49%" />
+  <img src="docs/reference/preview-home-it.jpeg" alt="Anteprima Home di BonsAI" width="100%" />
+</p>
+
+<p align="center">
+  <img src="docs/reference/preview-my-pc-it.jpeg" alt="Anteprima Il mio PC di BonsAI" width="100%" />
 </p>
 
 ## Downloads
 
 ### Release Stabile (`Latest` — `v0.2.16`)
-
-Usa l'icona ufficiale standard (`Deep Moss`) e include il pannello **Impostazioni** (versione, controllo aggiornamenti automatico/manuale e link al repository).
 
 | Piattaforma | Download Diretto |
 | :--- | :--- |
@@ -30,15 +32,15 @@ Usa l'icona ufficiale standard (`Deep Moss`) e include il pannello **Impostazion
 | macOS | [BonsAI-macos.dmg](https://github.com/AntonelloManenti/BonsAI/releases/latest/download/BonsAI-macos.dmg) |
 | Linux x64 | [BonsAI-linux-x64.tar.gz](https://github.com/AntonelloManenti/BonsAI/releases/latest/download/BonsAI-linux-x64.tar.gz) |
 
-### Release Beta (`Pre-release` — `v0.2.12-beta.8`)
+### Release Beta (`Pre-release` — `v0.2.12-beta.9`)
 
-Può essere **installata insieme alla versione Stabile** — cartella dati e `AppId` separati, icona dedicata `Terracotta Clay`, badge `BETA` visibile nell'header e pannello **Impostazioni** collegato al canale beta (`make_latest: false`).
+Può essere installata insieme alla versione Stabile — cartella dati e AppId separati, icona dedicata, badge BETA visibile nell'header e pannello Impostazioni configurato per il canale beta.
 
 | Piattaforma | Download Diretto |
 | :--- | :--- |
-| Windows x64 | [BonsAI-Beta-Setup.exe](https://github.com/AntonelloManenti/BonsAI/releases/download/v0.2.12-beta.8/BonsAI-Beta-Setup.exe) |
-| macOS | [BonsAI-Beta-0.2.12-beta.8.dmg](https://github.com/AntonelloManenti/BonsAI/releases/tag/v0.2.12-beta.8) *(nella pagina della release `v0.2.12-beta.8`)* |
-| Linux x64 | [BonsAI-Beta-linux-x64.tar.gz](https://github.com/AntonelloManenti/BonsAI/releases/download/v0.2.12-beta.8/BonsAI-Beta-linux-x64.tar.gz) |
+| Windows x64 | [BonsAI-Beta-Setup.exe](https://github.com/AntonelloManenti/BonsAI/releases/download/v0.2.12-beta.9/BonsAI-Beta-Setup.exe) |
+| macOS | [BonsAI-Beta-0.2.12-beta.9.dmg](https://github.com/AntonelloManenti/BonsAI/releases/tag/v0.2.12-beta.9) *(nella pagina della release `v0.2.12-beta.9`)* |
+| Linux x64 | [BonsAI-Beta-linux-x64.tar.gz](https://github.com/AntonelloManenti/BonsAI/releases/download/v0.2.12-beta.9/BonsAI-Beta-linux-x64.tar.gz) |
 
 - [Tutte le Release su GitHub](https://github.com/AntonelloManenti/BonsAI/releases)
 
