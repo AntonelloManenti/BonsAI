@@ -375,3 +375,18 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Rewrote the `## Downloads` section in `README.md` (EN) and `README_ITA.md` (IT) with two symmetric platform tables showing exact latest published versions: **Stable (`Latest` — `v0.2.15`)** and **Beta (`Pre-release` — `v0.2.12-beta.8`)**.
   - Added the permanent mandatory README auto-sync rule to `AGENTS.md`, `docs/skills/release_protocol.md`, and `.agents/skills/git-release-workflow/SKILL.md` (all protected brand/preview images untouched).
 - **Next step:** Commit and push docs-only updates to both `origin/dev` and `origin/main`, then return to `dev`.
+
+### 2026-12-28 — Session 42 (Home File Attachments, Direct Model Resolution & Local OCR Runner on `dev`)
+- **Changes made:**
+  - Added explicit `accepted_inputs` and `file_types` to all 14 Home activities in `ui/sections/home/home.js`, plus Drag & Drop upload zones (`Allega file`, `Allega immagine o PDF`, `Allega audio`) and removable attachment chips with image thumbnails.
+  - Replaced the `Apri Catalogo (...)` dead-end in `ui/sections/home/home.js` with an actionable linear resolver banner (`Usa` / `Avvia e usa` for installed models, `Scarica e avvia` with in-app progress bar for missing models).
+  - Created `bonsai/detection/local_runner.py` for zero-heavy-dep document extraction (`.txt`, `.md`, `.csv`, `.docx`, `.pdf`), direct local OCR (`rapidocr_onnxruntime`, `paddleocr`, `tesseract`, Windows WinRT OCR fallback) and optional `faster-whisper` ASR.
+  - Updated `bonsai/detection/specialty_router.py`, `bonsai/detection/home_router.py`, `bonsai/server.py`, and `ui/shell.css` (`tokens.css` only, zero hardcoded hex).
+  - Updated `tests/test_home_router.py`, `tests/test_home_ui.py`, and `PROJECT_MAP.md` (≤ 120 lines).
+- **Next step:** User review and optional commit/push on `dev` (Beta channel).
+
+### 2026-12-28 — Session 43 (Beta Pre-release `v0.2.12-beta.9` on `dev`)
+- **Changes made:**
+  - Bumped beta version to **`0.2.12-beta.9`** (`channel: "beta"`) in `version.json`, `bonsai/__init__.py`, and `installer/bonsai.iss`.
+  - Updated `CHANGELOG.md`, `README.md`, and `README_ITA.md` (symmetric download tables synced to Stable `v0.2.16` and Beta `v0.2.12-beta.9`; protected brand/preview images untouched).
+- **Next step:** Push `dev` and annotated tag **`v0.2.12-beta.9`** to trigger GitHub Actions pre-release build (`prerelease: true`, `make_latest: false`).

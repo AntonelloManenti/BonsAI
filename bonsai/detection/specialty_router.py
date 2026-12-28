@@ -566,9 +566,18 @@ def select_specialist_model(
                     "name": str(m.get("name") or ""),
                     "runtime_id": str(m.get("runtime_id") or "standalone"),
                     "runtime_label": str(m.get("runtime_label") or "Locale"),
+                    "path": str(m.get("path") or ""),
+                    "format": str(m.get("format") or ""),
+                    "disk_gb": float(m.get("disk_gb") or 0.0),
                     "specialty": m_spec,
                     "specialty_label": spec["label"],
-                    "reason": f"Specialista locale trovato per {spec['label']}",
+                    "is_standalone": True,
+                    "can_run_directly": pref_id in ("ocr", "asr"),
+                    "engine_running": True,
+                    "loaded_in_ram": False,
+                    "is_specialist": True,
+                    "is_fallback": False,
+                    "reason": f"Specialista locale pronto per {spec['label']}",
                 }
             )
             continue
@@ -658,13 +667,23 @@ def select_specialist_model(
             "explicit_fallback_candidates": [],
         }
 
-    # 2. Domain-isolated specialty (ocr, vision, asr, pii, coder) missing a runnable specialist:
-    #    never pass off an unrelated model as the right choice!
+    # 2. Domain-isolated specialty (ocr, vision, asr, pii, coder) missing a runnable chat model:
+    #    if a standalone local specialist (e.g. PP-OCRv6 ONNX / Faster-Whisper) is present,
+    #    surface it directly as runnable instead of sending the user to Catalog!
     if spec.get("domain_isolated"):
         if standalone_specialists:
+            top_local = standalone_specialists[0]
+            if top_local.get("can_run_directly"):
+                return {
+                    **base_result,
+                    "selected": top_local,
+                    "specialist_missing": False,
+                    "missing_message": "",
+                    "explicit_fallback_candidates": [],
+                }
             msg = (
-                f"Trovato uno specialista locale per {spec['label']} ({standalone_specialists[0]['name']}), "
-                "non eseguibile direttamente in chat."
+                f"Modello consigliato per questa attività: {top_local['name']} "
+                "(già sul tuo PC)."
             )
         else:
             msg = f"Per questo compito rende molto meglio uno specialista dedicato ({spec['label']})."

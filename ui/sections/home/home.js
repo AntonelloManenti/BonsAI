@@ -7,7 +7,11 @@
 (function () {
   const STORAGE_KEY = 'bonsai_home_activity_stats_v1';
 
-  // Exact preset order (1-14) required by product specification
+  // Exact preset order (1-14) required by product specification with explicit accepted_inputs / file_types
+  const DOC_FILE_TYPES = ['.pdf', '.txt', '.md', '.docx', '.csv'];
+  const IMAGE_FILE_TYPES = ['.png', '.jpg', '.jpeg', '.webp', '.pdf'];
+  const AUDIO_FILE_TYPES = ['.mp3', '.wav', '.m4a', '.ogg', '.flac'];
+
   const DEFAULT_ACTIVITIES = [
     {
       id: 'summarize_pdf',
@@ -16,6 +20,10 @@
       buttonLabel: 'Riassumi',
       icon: 'file-text',
       targetSection: 'my_models',
+      accepted_inputs: ['text', 'file'],
+      file_types: DOC_FILE_TYPES,
+      upload_mode: 'document',
+      upload_label: 'Allega file',
       order: 1,
     },
     {
@@ -25,6 +33,10 @@
       buttonLabel: 'Chiedi',
       icon: 'message-circle',
       targetSection: 'my_models',
+      accepted_inputs: ['text', 'file'],
+      file_types: DOC_FILE_TYPES,
+      upload_mode: 'document',
+      upload_label: 'Allega file',
       order: 2,
     },
     {
@@ -34,6 +46,10 @@
       buttonLabel: 'Estrai',
       icon: 'bar-chart',
       targetSection: 'my_models',
+      accepted_inputs: ['text', 'file'],
+      file_types: DOC_FILE_TYPES,
+      upload_mode: 'document',
+      upload_label: 'Allega file',
       order: 3,
     },
     {
@@ -43,6 +59,10 @@
       buttonLabel: 'Riscrivi',
       icon: 'edit',
       targetSection: 'my_models',
+      accepted_inputs: ['text', 'file'],
+      file_types: DOC_FILE_TYPES,
+      upload_mode: 'document',
+      upload_label: 'Allega file',
       order: 4,
     },
     {
@@ -52,6 +72,10 @@
       buttonLabel: 'Traduci',
       icon: 'globe',
       targetSection: 'my_models',
+      accepted_inputs: ['text', 'file'],
+      file_types: DOC_FILE_TYPES,
+      upload_mode: 'document',
+      upload_label: 'Allega file',
       order: 5,
     },
     {
@@ -61,6 +85,10 @@
       buttonLabel: 'Genera',
       icon: 'lightbulb',
       targetSection: 'my_models',
+      accepted_inputs: ['text'],
+      file_types: [],
+      upload_mode: 'none',
+      upload_label: '',
       order: 6,
     },
     {
@@ -70,6 +98,10 @@
       buttonLabel: 'Codifica',
       icon: 'laptop',
       targetSection: 'my_models',
+      accepted_inputs: ['text'],
+      file_types: [],
+      upload_mode: 'none',
+      upload_label: '',
       order: 7,
     },
     {
@@ -79,6 +111,10 @@
       buttonLabel: 'Crea',
       icon: 'terminal',
       targetSection: 'my_models',
+      accepted_inputs: ['text'],
+      file_types: [],
+      upload_mode: 'none',
+      upload_label: '',
       order: 8,
     },
     {
@@ -88,6 +124,10 @@
       buttonLabel: 'Trascrivi',
       icon: 'mic',
       targetSection: 'my_models',
+      accepted_inputs: ['audio', 'text'],
+      file_types: AUDIO_FILE_TYPES,
+      upload_mode: 'audio',
+      upload_label: 'Allega audio',
       order: 9,
     },
     {
@@ -97,6 +137,10 @@
       buttonLabel: 'Verbali',
       icon: 'clipboard',
       targetSection: 'my_models',
+      accepted_inputs: ['audio', 'text'],
+      file_types: AUDIO_FILE_TYPES,
+      upload_mode: 'audio',
+      upload_label: 'Allega audio',
       order: 10,
     },
     {
@@ -106,6 +150,10 @@
       buttonLabel: 'Leggi',
       icon: 'camera',
       targetSection: 'my_models',
+      accepted_inputs: ['image', 'file'],
+      file_types: IMAGE_FILE_TYPES,
+      upload_mode: 'image',
+      upload_label: 'Allega immagine o PDF',
       order: 11,
     },
     {
@@ -115,6 +163,10 @@
       buttonLabel: 'Analizza',
       icon: 'image',
       targetSection: 'my_models',
+      accepted_inputs: ['image', 'file'],
+      file_types: IMAGE_FILE_TYPES,
+      upload_mode: 'image',
+      upload_label: 'Allega immagine o PDF',
       order: 12,
     },
     {
@@ -124,6 +176,10 @@
       buttonLabel: 'Ottimizza',
       icon: 'cpu',
       targetSection: 'my_pc',
+      accepted_inputs: ['text'],
+      file_types: [],
+      upload_mode: 'none',
+      upload_label: '',
       order: 13,
     },
     {
@@ -133,6 +189,10 @@
       buttonLabel: 'Personalizza',
       icon: 'sliders',
       targetSection: 'catalog',
+      accepted_inputs: ['text'],
+      file_types: [],
+      upload_mode: 'none',
+      upload_label: '',
       order: 14,
     },
   ];
@@ -326,16 +386,38 @@
     'ocr_photo_text',
   ]);
 
+  function formatFileSize(bytes) {
+    const size = Number(bytes || 0);
+    if (size < 1024) return `${size} B`;
+    if (size < 1024 * 1024) return `${(size / 1024).toFixed(0)} KB`;
+    return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function readFileAsBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('Impossibile leggere il file selezionato.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
   function openWorkspace(container, ctx, options) {
     const act = (options && options.activity) || null;
     const initialPrompt = (options && options.initialPrompt) || '';
-    const navigate = ctx && ctx.navigate;
     const showToast = ctx && ctx.showToast;
 
     let history = [];
     let currentModel = null;
+    let currentStatus = null;
     let isBusy = false;
     let lastFailedPayload = null;
+    let attachedFiles = [];
+    let dlTimer = null;
+
+    const uploadMode = (act && act.upload_mode) || 'none';
+    const fileTypes = (act && Array.isArray(act.file_types)) ? act.file_types : [];
+    const uploadLabel = (act && act.upload_label) || 'Allega file';
 
     container.innerHTML = '';
     const ws = document.createElement('section');
@@ -349,7 +431,13 @@
     backBtn.type = 'button';
     backBtn.className = 'btn';
     backBtn.textContent = '← Torna alle attività';
-    backBtn.addEventListener('click', () => render(container, ctx));
+    backBtn.addEventListener('click', () => {
+      if (dlTimer) {
+        clearInterval(dlTimer);
+        dlTimer = null;
+      }
+      render(container, ctx);
+    });
 
     const titleWrap = document.createElement('div');
     titleWrap.className = 'home-ws__title-wrap';
@@ -400,54 +488,214 @@
     ramHintEl.style.display = 'none';
     ws.appendChild(ramHintEl);
 
-    // Optional empty-state when no model is installed
-    let pendingCatalogFilter = null;
-    const emptyBox = document.createElement('div');
-    emptyBox.className = 'home-ws__empty';
-    emptyBox.style.display = 'none';
-    const emptyMsg = document.createElement('p');
-    emptyMsg.textContent = 'Non hai ancora nessun modello installato sul PC. Apri il Catalogo per scaricare un modello consigliato.';
-    const goCatBtn = document.createElement('button');
-    goCatBtn.type = 'button';
-    goCatBtn.className = 'btn btn--cta';
-    goCatBtn.textContent = 'Apri Catalogo';
-    goCatBtn.addEventListener('click', () => {
-      if (typeof navigate === 'function') navigate('catalog', pendingCatalogFilter);
-    });
-    emptyBox.appendChild(emptyMsg);
-    emptyBox.appendChild(goCatBtn);
-    ws.appendChild(emptyBox);
+    // Linear actionable model resolution banner (installed -> Usa / Avvia e usa, missing -> Scarica e avvia)
+    const modelBanner = document.createElement('div');
+    modelBanner.className = 'home-ws__resolver';
+    modelBanner.style.display = 'none';
+
+    const resolverCopy = document.createElement('div');
+    resolverCopy.className = 'home-ws__resolver-copy';
+    const resolverMsg = document.createElement('p');
+    resolverMsg.className = 'home-ws__resolver-msg';
+    const resolverReason = document.createElement('p');
+    resolverReason.className = 'home-ws__resolver-reason';
+    resolverCopy.appendChild(resolverMsg);
+    resolverCopy.appendChild(resolverReason);
+
+    const resolverActions = document.createElement('div');
+    resolverActions.className = 'home-ws__resolver-actions';
+    const resolverBtn = document.createElement('button');
+    resolverBtn.type = 'button';
+    resolverBtn.className = 'btn btn--cta';
+    resolverBtn.textContent = 'Usa';
+    resolverActions.appendChild(resolverBtn);
+
+    const progressWrap = document.createElement('div');
+    progressWrap.className = 'home-ws__progress';
+    progressWrap.style.display = 'none';
+    const progressBar = document.createElement('div');
+    progressBar.className = 'home-ws__progress-bar';
+    const progressFill = document.createElement('div');
+    progressFill.className = 'home-ws__progress-fill';
+    progressBar.appendChild(progressFill);
+    const progressText = document.createElement('span');
+    progressText.className = 'home-ws__progress-text';
+    progressWrap.appendChild(progressBar);
+    progressWrap.appendChild(progressText);
+
+    modelBanner.appendChild(resolverCopy);
+    modelBanner.appendChild(resolverActions);
+    modelBanner.appendChild(progressWrap);
+    ws.appendChild(modelBanner);
+
+    let fileInputEl = null;
+    let extraTextarea = null;
+    let input = null;
+
+    async function refreshStatus() {
+      if (!window.location.protocol.startsWith('http')) return;
+      try {
+        const resp = await fetch(`/api/home/status?activity_id=${encodeURIComponent(act ? act.id : '')}`, { cache: 'no-store' });
+        if (!resp.ok) return;
+        const st = await resp.json();
+        if (st.low_ram_hint) {
+          ramHintEl.textContent = st.low_ram_hint;
+          ramHintEl.style.display = '';
+        }
+        applySpecialistBanner(st);
+      } catch (_) { /* ignore offline */ }
+    }
+
+    async function startDirectDownload(recModel) {
+      if (!recModel || !recModel.entry_id) {
+        if (showToast) showToast('Nessun modello scaricabile indicato per questa attività.');
+        return;
+      }
+      resolverBtn.disabled = true;
+      progressWrap.style.display = '';
+      progressFill.style.width = '8%';
+      progressText.textContent = `Avvio download di ${recModel.name}…`;
+
+      try {
+        const resp = await fetch('/api/catalog-v2/install', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            entry_id: recModel.entry_id,
+            destination: recModel.destination || 'bonsai-builtin',
+            confirm_unsuitable: false,
+          }),
+        });
+        const res = await resp.json();
+        if (!res.ok) {
+          progressText.textContent = res.message || 'Impossibile avviare il download.';
+          resolverBtn.disabled = false;
+          return;
+        }
+        if (dlTimer) clearInterval(dlTimer);
+        dlTimer = setInterval(async () => {
+          try {
+            const stResp = await fetch('/api/catalog-v2/install-status', { cache: 'no-store' });
+            if (!stResp.ok) return;
+            const st = await stResp.json();
+            const pct = Number(st.progress || 0);
+            progressFill.style.width = `${Math.max(5, Math.min(100, pct))}%`;
+            progressText.textContent = st.message || `Download in corso… ${pct}%`;
+            if (st.status === 'completed') {
+              clearInterval(dlTimer);
+              dlTimer = null;
+              resolverBtn.disabled = false;
+              if (showToast) showToast(`${recModel.name} pronto all'uso.`);
+              await refreshStatus();
+            } else if (st.status === 'error') {
+              clearInterval(dlTimer);
+              dlTimer = null;
+              resolverBtn.disabled = false;
+              progressText.textContent = st.message || 'Errore durante il download.';
+            }
+          } catch (_) { /* keep polling briefly */ }
+        }, 700);
+      } catch (_) {
+        progressText.textContent = 'Errore di connessione locale durante il download.';
+        resolverBtn.disabled = false;
+      }
+    }
 
     function applySpecialistBanner(data) {
       if (!data) return;
-      if (data.needs_catalog) {
-        emptyBox.style.display = '';
-        pendingCatalogFilter = data.catalog_filter || null;
-        if (data.missing_message) {
-          emptyMsg.textContent = data.missing_message;
-        }
-        goCatBtn.textContent = data.specialty_label
-          ? `Apri Catalogo (${data.specialty_label})`
-          : 'Apri Catalogo';
-        modelLabel.textContent = data.specialty_label
-          ? `Specialista mancante: ${data.specialty_label}`
-          : 'Nessun modello installato';
+      currentStatus = data;
+      const isMissing = data.resolution_state === 'missing' || Boolean(data.needs_catalog);
+      const rec = data.recommended_model || (
+        typeof data.model === 'object' && data.model
+          ? data.model
+          : (data.model ? { name: data.model, runtime_id: data.runtime_id || 'ollama', specialty_label: data.specialty_label, reason: data.reason } : null)
+      );
+
+      modelBanner.style.display = '';
+
+      if (isMissing) {
+        modelBanner.classList.add('is-missing');
+        modelBanner.classList.remove('is-ready');
+        const recName = (rec && rec.name) || data.specialty_label || 'modello consigliato';
+        resolverMsg.innerHTML = '';
+        resolverMsg.appendChild(document.createTextNode('Per questa attività ti consiglio '));
+        const strong = document.createElement('strong');
+        strong.textContent = recName;
+        resolverMsg.appendChild(strong);
+        resolverMsg.appendChild(document.createTextNode(' (non ancora installato).'));
+
+        const sizeInfo = rec && rec.disk_gb ? ` • ${Number(rec.disk_gb).toFixed(1)} GB` : '';
+        resolverReason.textContent = ((rec && rec.reason) || data.specialty_label || '') + sizeInfo;
+        resolverReason.style.display = resolverReason.textContent ? '' : 'none';
+
+        resolverBtn.textContent = 'Scarica e avvia';
+        resolverBtn.disabled = false;
+        resolverBtn.onclick = () => startDirectDownload(rec);
+
+        modelLabel.textContent = `Da installare: ${recName}`;
         specialistNote.style.display = 'none';
         unloadBtn.style.display = 'none';
+        currentModel = null;
         return;
       }
 
-      emptyBox.style.display = 'none';
-      const modelObj = typeof data.model === 'object' && data.model
-        ? data.model
-        : (data.model ? { name: data.model, runtime_id: data.runtime_id || 'ollama', specialty_label: data.specialty_label, reason: data.reason } : null);
+      // Case A: model already installed on this PC (chat LLM or direct standalone specialist like PP-OCRv6)
+      modelBanner.classList.remove('is-missing');
+      modelBanner.classList.add('is-ready');
+      progressWrap.style.display = 'none';
+
+      const modelObj = (typeof data.model === 'object' && data.model) ? data.model : rec;
       if (modelObj) {
         currentModel = modelObj;
+        const mName = modelObj.name || 'Modello locale';
         const specLbl = modelObj.specialty_label || data.specialty_label || '';
-        modelLabel.textContent = specLbl
-          ? `Risponde (${specLbl}): ${modelObj.name}`
-          : `Risponde: ${modelObj.name}`;
+        const isStopped = data.action_type === 'start_and_use' && !modelObj.is_standalone;
+
+        resolverMsg.innerHTML = '';
+        resolverMsg.appendChild(document.createTextNode('Modello consigliato per questa attività: '));
+        const strong = document.createElement('strong');
+        strong.textContent = mName;
+        resolverMsg.appendChild(strong);
+        resolverMsg.appendChild(document.createTextNode(' (già sul tuo PC).'));
+
         const noteText = modelObj.reason || data.reason || '';
+        resolverReason.textContent = noteText;
+        resolverReason.style.display = noteText ? '' : 'none';
+
+        resolverBtn.textContent = isStopped ? 'Avvia e usa' : 'Usa';
+        resolverBtn.disabled = false;
+        resolverBtn.onclick = async () => {
+          if (isStopped && modelObj.runtime_id) {
+            resolverBtn.disabled = true;
+            try {
+              await fetch(`/api/services/${encodeURIComponent(modelObj.runtime_id)}/start`, { method: 'POST' });
+              if (showToast) showToast(`Avvio di ${mName} in corso…`);
+              await refreshStatus();
+            } catch (_) {
+              if (showToast) showToast('Impossibile avviare il motore locale.');
+            } finally {
+              resolverBtn.disabled = false;
+            }
+            return;
+          }
+          if (attachedFiles.length > 0 || (extraTextarea && extraTextarea.value.trim()) || (input && input.value.trim())) {
+            const pText = input ? input.value.trim() : '';
+            const eText = extraTextarea ? extraTextarea.value.trim() : '';
+            const tLang = langSelect ? langSelect.value : '';
+            if (input) input.value = '';
+            appendMsg('user', pText || (attachedFiles.length ? `File: ${attachedFiles.map((f) => f.name).join(', ')}` : eText), false);
+            sendRequest(pText, eText, tLang);
+          } else if (fileInputEl && uploadMode !== 'none') {
+            fileInputEl.click();
+          } else if (input) {
+            input.focus();
+            if (showToast) showToast(`${mName} è pronto all'uso.`);
+          }
+        };
+
+        modelLabel.textContent = specLbl
+          ? `Modello (${specLbl}): ${mName}`
+          : `Modello: ${mName}`;
         if (noteText) {
           specialistNote.textContent = noteText;
           specialistNote.title = noteText;
@@ -456,13 +704,12 @@
         } else {
           specialistNote.style.display = 'none';
         }
-        unloadBtn.style.display = '';
+        unloadBtn.style.display = modelObj.is_standalone ? 'none' : '';
       }
     }
 
-    // Optional task-specific controls (Translate language / Paste text)
+    // Optional task-specific controls (Translate language)
     let langSelect = null;
-    let extraTextarea = null;
     if (act && act.id === 'translate_offline') {
       const ctrl = document.createElement('div');
       ctrl.className = 'home-ws__task-ctrl';
@@ -481,29 +728,153 @@
       ws.appendChild(ctrl);
     }
 
+    // Attachments state & chip list renderer (placed above the input bar)
+    const chipsRow = document.createElement('div');
+    chipsRow.className = 'home-ws__chips';
+    chipsRow.style.display = 'none';
+
+    function renderChips() {
+      chipsRow.innerHTML = '';
+      if (!attachedFiles.length) {
+        chipsRow.style.display = 'none';
+        return;
+      }
+      chipsRow.style.display = 'flex';
+      attachedFiles.forEach((f, idx) => {
+        const chip = document.createElement('div');
+        chip.className = 'home-ws__chip';
+        if (f.previewUrl) {
+          const thumb = document.createElement('img');
+          thumb.src = f.previewUrl;
+          thumb.alt = f.name;
+          thumb.className = 'home-ws__chip-thumb';
+          chip.appendChild(thumb);
+        }
+        const meta = document.createElement('span');
+        meta.className = 'home-ws__chip-name';
+        meta.textContent = `${f.name} (${formatFileSize(f.size_bytes)})`;
+        chip.appendChild(meta);
+
+        const rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.className = 'home-ws__chip-remove';
+        rmBtn.setAttribute('aria-label', `Rimuovi ${f.name}`);
+        rmBtn.textContent = '×';
+        rmBtn.addEventListener('click', () => {
+          attachedFiles.splice(idx, 1);
+          renderChips();
+        });
+        chip.appendChild(rmBtn);
+        chipsRow.appendChild(chip);
+      });
+    }
+
+    async function addFiles(fileList) {
+      const files = Array.from(fileList || []);
+      for (const file of files) {
+        const ext = `.${(file.name.split('.').pop() || '').toLowerCase()}`;
+        if (fileTypes.length && !fileTypes.includes(ext)) {
+          if (showToast) showToast(`Formato non supportato: ${file.name}. Formati ammessi: ${fileTypes.join(', ')}`);
+          continue;
+        }
+        try {
+          const dataUrl = await readFileAsBase64(file);
+          const isImage = file.type.startsWith('image/') || ['.png', '.jpg', '.jpeg', '.webp'].includes(ext);
+          attachedFiles.push({
+            name: file.name,
+            mime_type: file.type || 'application/octet-stream',
+            size_bytes: file.size,
+            data_base64: dataUrl,
+            previewUrl: isImage ? dataUrl : '',
+          });
+        } catch (_) {
+          if (showToast) showToast(`Impossibile leggere ${file.name}.`);
+        }
+      }
+      renderChips();
+    }
+
+    // Drag & Drop upload zone tailored to activity upload_mode
+    if (uploadMode !== 'none' && fileTypes.length) {
+      const dropZone = document.createElement('div');
+      dropZone.className = `home-ws__dropzone${uploadMode === 'image' ? ' is-primary' : ''}`;
+
+      fileInputEl = document.createElement('input');
+      fileInputEl.type = 'file';
+      fileInputEl.accept = fileTypes.join(',');
+      fileInputEl.multiple = true;
+      fileInputEl.className = 'home-ws__file-input';
+      fileInputEl.addEventListener('change', () => {
+        addFiles(fileInputEl.files);
+        fileInputEl.value = '';
+      });
+
+      const dzInfo = document.createElement('div');
+      dzInfo.className = 'home-ws__dropzone-info';
+      const dzTitle = document.createElement('strong');
+      dzTitle.textContent = uploadMode === 'image'
+        ? 'Trascina qui un\'immagine o un PDF da leggere'
+        : (uploadMode === 'audio'
+          ? 'Trascina qui un file audio della riunione o lezione'
+          : 'Trascina qui un documento da analizzare');
+      const dzSub = document.createElement('span');
+      dzSub.textContent = `Formati supportati: ${fileTypes.join(', ')}`;
+      dzInfo.appendChild(dzTitle);
+      dzInfo.appendChild(dzSub);
+
+      const pickBtn = document.createElement('button');
+      pickBtn.type = 'button';
+      pickBtn.className = 'btn';
+      pickBtn.textContent = uploadLabel;
+      pickBtn.addEventListener('click', () => fileInputEl.click());
+
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('is-dragover');
+      });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('is-dragover'));
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('is-dragover');
+        if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
+      });
+
+      dropZone.appendChild(fileInputEl);
+      dropZone.appendChild(dzInfo);
+      dropZone.appendChild(pickBtn);
+      ws.appendChild(dropZone);
+    }
+
     if (act && TEXT_INPUT_ACTIVITIES.has(act.id)) {
       const areaWrap = document.createElement('div');
       areaWrap.className = 'home-ws__extra-wrap';
       extraTextarea = document.createElement('textarea');
       extraTextarea.className = 'home-ws__textarea';
-      extraTextarea.rows = 4;
-      extraTextarea.placeholder = 'Incolla qui il testo, gli appunti o il contenuto del documento…';
+      extraTextarea.rows = uploadMode === 'image' ? 2 : 4;
+      extraTextarea.placeholder = uploadMode === 'audio'
+        ? 'Incolla qui la trascrizione o gli appunti (oppure allega un file audio qui sopra)…'
+        : (uploadMode === 'image'
+          ? 'Note opzionali o testo da pulire/riordinare…'
+          : 'Incolla qui il testo, gli appunti o il contenuto del documento…');
       areaWrap.appendChild(extraTextarea);
       ws.appendChild(areaWrap);
     }
 
-    // Chat log
+    // Chat / result log
     const log = document.createElement('div');
     log.className = 'home-ws__log';
     log.setAttribute('aria-live', 'polite');
     ws.appendChild(log);
+
+    // Attached file chips row right above the input bar
+    ws.appendChild(chipsRow);
 
     // Form input
     const form = document.createElement('form');
     form.className = 'home-prompt__bar home-ws__form';
     const inputWrap = document.createElement('div');
     inputWrap.className = 'home-prompt__input-wrap';
-    const input = document.createElement('input');
+    input = document.createElement('input');
     input.type = 'text';
     input.className = 'home-prompt__input';
     input.placeholder = act
@@ -540,19 +911,20 @@
       btn.textContent = 'Riprova';
       btn.addEventListener('click', () => {
         row.remove();
-        sendRequest(payload.prompt, payload.extraText, payload.targetLang);
+        sendRequest(payload.prompt, payload.extraText, payload.targetLang, payload.attachments);
       });
       row.appendChild(btn);
       log.appendChild(row);
       log.scrollTop = log.scrollHeight;
     }
 
-    async function sendRequest(promptText, extraText, targetLang) {
+    async function sendRequest(promptText, extraText, targetLang, filesSnapshot) {
       if (isBusy) return;
       isBusy = true;
       sendBtn.disabled = true;
       const thinking = appendMsg('assistant', 'Sto preparando il modello…', false);
-      lastFailedPayload = { prompt: promptText, extraText, targetLang };
+      const sendFiles = Array.isArray(filesSnapshot) ? filesSnapshot : attachedFiles.slice();
+      lastFailedPayload = { prompt: promptText, extraText, targetLang, attachments: sendFiles };
 
       try {
         const resp = await fetch('/api/home/run', {
@@ -564,6 +936,12 @@
             extra_text: extraText || '',
             target_language: targetLang || '',
             history,
+            attachments: sendFiles.map((f) => ({
+              name: f.name,
+              mime_type: f.mime_type,
+              size_bytes: f.size_bytes,
+              data_base64: f.data_base64,
+            })),
           }),
         });
         const data = await resp.json();
@@ -574,7 +952,7 @@
           ramHintEl.style.display = '';
         }
 
-        if (data.needs_catalog) {
+        if (data.needs_catalog || data.resolution_state === 'missing') {
           applySpecialistBanner(data);
           return;
         }
@@ -587,6 +965,10 @@
           history.push({ role: 'user', content: promptText || extraText });
           history.push({ role: 'assistant', content: data.reply });
           appendMsg('assistant', data.reply, false);
+          if (sendFiles.length > 0 && currentStatus && currentStatus.resolution_state === 'installed') {
+            attachedFiles = [];
+            renderChips();
+          }
         } else {
           appendMsg('assistant', data.reply || 'Si è verificato un problema locale.', true);
           if (data.retryable) appendRetryRow(lastFailedPayload);
@@ -606,30 +988,19 @@
       const promptText = input.value.trim();
       const extraText = extraTextarea ? extraTextarea.value.trim() : '';
       const targetLang = langSelect ? langSelect.value : '';
-      if (!promptText && !extraText) return;
+      if (!promptText && !extraText && attachedFiles.length === 0) return;
       input.value = '';
-      appendMsg('user', promptText || extraText, false);
-      sendRequest(promptText, extraText, targetLang);
+      const displayMsg = promptText || (attachedFiles.length ? `File allegati: ${attachedFiles.map((f) => f.name).join(', ')}` : extraText);
+      appendMsg('user', displayMsg, false);
+      sendRequest(promptText, extraText, targetLang, attachedFiles.slice());
     });
 
-    // Check home readiness (model name + low RAM hint)
-    if (window.location.protocol.startsWith('http')) {
-      fetch(`/api/home/status?activity_id=${encodeURIComponent(act ? act.id : '')}`, { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((st) => {
-          if (!st) return;
-          if (st.low_ram_hint) {
-            ramHintEl.textContent = st.low_ram_hint;
-            ramHintEl.style.display = '';
-          }
-          applySpecialistBanner(st);
-        })
-        .catch(() => { /* ignore offline */ });
-    }
+    // Check home readiness (model name + action button + low RAM hint)
+    refreshStatus();
 
     if (initialPrompt) {
       appendMsg('user', initialPrompt, false);
-      sendRequest(initialPrompt, '', '');
+      sendRequest(initialPrompt, '', '', []);
     }
   }
 

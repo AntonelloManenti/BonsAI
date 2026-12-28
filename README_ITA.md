@@ -4,7 +4,7 @@
 
 [🇬🇧 English](README.md) | 🇮🇹 Italiano
 
-![Versione](https://img.shields.io/badge/versione-0.2.12--beta.8-142E1F)
+![Versione](https://img.shields.io/badge/versione-0.2.12--beta.9-142E1F)
 ![Stato](https://img.shields.io/badge/stato-attivo-93A689)
 ![Piattaforme](https://img.shields.io/badge/piattaforme-Windows%20%7C%20macOS%20%7C%20Linux-D64033)
 
@@ -20,7 +20,7 @@
 
 ## Downloads
 
-### Release Stabile (`Latest` — `v0.2.15`)
+### Release Stabile (`Latest` — `v0.2.16`)
 
 Usa l'icona ufficiale standard (`Deep Moss`) e include il pannello **Impostazioni** (versione, controllo aggiornamenti automatico/manuale e link al repository).
 
@@ -30,15 +30,15 @@ Usa l'icona ufficiale standard (`Deep Moss`) e include il pannello **Impostazion
 | macOS | [BonsAI-macos.dmg](https://github.com/AntonelloManenti/BonsAI/releases/latest/download/BonsAI-macos.dmg) |
 | Linux x64 | [BonsAI-linux-x64.tar.gz](https://github.com/AntonelloManenti/BonsAI/releases/latest/download/BonsAI-linux-x64.tar.gz) |
 
-### Release Beta (`Pre-release` — `v0.2.12-beta.8`)
+### Release Beta (`Pre-release` — `v0.2.12-beta.9`)
 
 Può essere **installata insieme alla versione Stabile** — cartella dati e `AppId` separati, icona dedicata `Terracotta Clay`, badge `BETA` visibile nell'header e pannello **Impostazioni** collegato al canale beta (`make_latest: false`).
 
 | Piattaforma | Download Diretto |
 | :--- | :--- |
-| Windows x64 | [BonsAI-Beta-Setup.exe](https://github.com/AntonelloManenti/BonsAI/releases/download/v0.2.12-beta.8/BonsAI-Beta-Setup.exe) |
-| macOS | [BonsAI-Beta-0.2.12-beta.8.dmg](https://github.com/AntonelloManenti/BonsAI/releases/tag/v0.2.12-beta.8) *(nella pagina della release `v0.2.12-beta.8`)* |
-| Linux x64 | [BonsAI-Beta-linux-x64.tar.gz](https://github.com/AntonelloManenti/BonsAI/releases/download/v0.2.12-beta.8/BonsAI-Beta-linux-x64.tar.gz) |
+| Windows x64 | [BonsAI-Beta-Setup.exe](https://github.com/AntonelloManenti/BonsAI/releases/download/v0.2.12-beta.9/BonsAI-Beta-Setup.exe) |
+| macOS | [BonsAI-Beta-0.2.12-beta.9.dmg](https://github.com/AntonelloManenti/BonsAI/releases/tag/v0.2.12-beta.9) *(nella pagina della release `v0.2.12-beta.9`)* |
+| Linux x64 | [BonsAI-Beta-linux-x64.tar.gz](https://github.com/AntonelloManenti/BonsAI/releases/download/v0.2.12-beta.9/BonsAI-Beta-linux-x64.tar.gz) |
 
 - [Tutte le Release su GitHub](https://github.com/AntonelloManenti/BonsAI/releases)
 
@@ -52,6 +52,6 @@ Può essere **installata insieme alla versione Stabile** — cartella dati e `Ap
 
 ## Current Status
 
-- **Versione corrente (`version.json`):** `0.2.12-beta.8` (`beta` su `dev`)
-- **Ultima versione stabile:** `0.2.15` (su `main`)
+- **Versione corrente (`version.json`):** `0.2.12-beta.9` (`beta` su `dev`)
+- **Ultima versione stabile:** `0.2.16` (su `main`)
 - **In evidenza:** Nuova shell modulare a 4 sezioni con sidebar (`Home`, `Il mio PC`, `I miei modelli`, `Catalogo`), nuova `Home` con 14 attività ordinate dinamicamente e salvate in locale, separazione rigorosa tra canale Stabile e Beta, **aggiornamenti automatici e manuali in-app** (avvio + ogni 4 ore), **uso affiancato Stabile/Beta** con dati e icone isolati, e CI/CD multipiattaforma (`Windows`, `macOS`, `Linux`).

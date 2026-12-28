@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.12-beta.9] — 2026-12-28 *(Beta)*
+### Added
+- **Home file attachments across all 14 activities (`ui/sections/home/home.js`, `ui/shell.css`):** added explicit `accepted_inputs` and `file_types` configuration for every Home card, Drag & Drop upload zones (`Allega file`, `Allega immagine o PDF`, `Allega audio`), and removable attachment chips with image thumbnail previews.
+- **Direct model resolution without Catalog dead-end (`bonsai/detection/home_router.py`, `bonsai/detection/specialty_router.py`, `ui/sections/home/home.js`):** replaced `Apri Catalogo (...)` in activity workspaces with a linear actionable banner showing the recommended model, **`Usa`** / **`Avvia e usa`** when already installed, and **`Scarica e avvia`** with an in-app progress bar when missing.
+- **Local document, OCR & ASR runner (`bonsai/detection/local_runner.py`, `bonsai/server.py`):** added zero-heavy-dependency document extraction (`.txt`, `.md`, `.csv`, `.docx`, `.pdf`), direct local OCR execution for standalone specialists (e.g., `PP-OCRv6 small det` ONNX via `rapidocr_onnxruntime` / `paddleocr` / `tesseract` / Windows WinRT OCR fallback), optional `faster-whisper` ASR support, and base64 JSON `attachments` on `POST /api/home/run`.
+
 ## [0.2.12-beta.8] — 2026-12-28 *(Beta)*
 ### Added
 - **Specialist-First auto-extensible Home router (`bonsai/detection/specialty_router.py`, `bonsai/detection/home_router.py`):** declarative `SPECIALTY_REGISTRY` (11 specialties) and `USE_CASE_REGISTRY` (all 14 Home activities) with hard cross-domain exclusions (`coder`/`ocr`/`asr`/`pii`/`vision`), live `psutil` context injection for PC optimization, and `repeat_penalty = 1.15`.

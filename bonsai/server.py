@@ -149,6 +149,7 @@ class HomeRunRequest(BaseModel):
     extra_text: str = ""
     target_language: str = ""
     history: list[dict[str, str]] = []
+    attachments: list[dict[str, Any]] = []
     title: str = ""
     description: str = ""
     preferred_specialty: str | None = None
@@ -266,6 +267,7 @@ def api_home_run(payload: HomeRunRequest) -> JSONResponse:
             extra_text=payload.extra_text,
             target_language=payload.target_language,
             history=payload.history,
+            attachments=payload.attachments,
             title=payload.title,
             description=payload.description,
             preferred_specialty=payload.preferred_specialty,

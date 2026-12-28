@@ -16,6 +16,14 @@ import httpx
 
 from bonsai.adapters import get_adapter
 from bonsai.detection.detector import build_pc_summary
+from bonsai.detection.local_runner import (
+    AUDIO_EXTENSIONS,
+    IMAGE_EXTENSIONS,
+    decode_attachment,
+    extract_document_text,
+    run_local_asr,
+    run_local_ocr,
+)
 from bonsai.detection.models_manager import get_my_models_payload
 from bonsai.detection.specialty_router import (
     DEFAULT_REPEAT_PENALTY,
@@ -27,6 +35,34 @@ from bonsai.detection.specialty_router import (
     select_specialist_model,
 )
 from bonsai.hardware import get_hardware_profile, get_status_snapshot
+
+
+def _resolve_recommended_catalog_entry(
+    recommended_ids: list[str] | tuple[str, ...],
+    ollama_installed: bool,
+) -> dict[str, Any] | None:
+    """Resolve the first recommended catalog entry for direct in-app download."""
+    if not recommended_ids:
+        return None
+    from bonsai.detection.catalog_manager import CURATED_CATALOG
+
+    by_id = {str(e.get("id") or ""): e for e in CURATED_CATALOG}
+    for eid in recommended_ids:
+        entry = by_id.get(str(eid))
+        if entry:
+            has_ollama_tag = bool(str(entry.get("ollama_tag") or "").strip())
+            dest = "ollama" if (ollama_installed and has_ollama_tag) else "bonsai-builtin"
+            return {
+                "entry_id": str(entry["id"]),
+                "name": str(entry["name"]),
+                "specialty": str(entry.get("specialty") or ""),
+                "ollama_tag": str(entry.get("ollama_tag") or ""),
+                "disk_gb": float(entry.get("disk_gb") or 0.0),
+                "ram_gb": float(entry.get("ram_gb") or 0.0),
+                "reason": str(entry.get("role_summary") or entry.get("description") or ""),
+                "destination": dest,
+            }
+    return None
 
 # Backward-compatible export of prompts derived from USE_CASE_REGISTRY
 TASK_SYSTEM_PROMPTS: dict[str, str] = {
@@ -110,12 +146,23 @@ def get_home_status(
         low_ram_hint = "Memoria quasi piena: chiudi qualche scheda del browser per risposte più veloci."
 
     chosen = decision.get("selected")
+    engines = inv.get("engines") or []
+    ollama_installed = any(str(e.get("id") or "").lower() == "ollama" for e in engines)
     if chosen is None:
+        rec_entry = _resolve_recommended_catalog_entry(
+            decision.get("recommended_catalog_ids") or [],
+            ollama_installed=ollama_installed,
+        )
+        rec_name = rec_entry["name"] if rec_entry else decision["specialty_label"]
+        missing_msg = f"Per questa attività ti consiglio {rec_name} (non ancora installato)."
         return {
             "ready": False,
             "needs_catalog": True,
-            "specialist_missing": bool(decision.get("specialist_missing", True)),
-            "missing_message": str(decision.get("missing_message") or ""),
+            "specialist_missing": True,
+            "resolution_state": "missing",
+            "action_type": "download_and_start",
+            "recommended_model": rec_entry,
+            "missing_message": missing_msg,
             "specialty": decision["specialty"],
             "specialty_label": decision["specialty_label"],
             "secondary_specialty": decision.get("secondary_specialty"),
@@ -131,10 +178,30 @@ def get_home_status(
             "low_ram_hint": low_ram_hint,
         }
 
+    is_standalone = bool(chosen.get("is_standalone"))
+    engine_running = bool(chosen.get("engine_running", True))
+    action_type = "use" if (is_standalone or engine_running) else "start_and_use"
+    rec_installed = {
+        "entry_id": "",
+        "name": str(chosen.get("name") or ""),
+        "runtime_id": str(chosen.get("runtime_id") or ""),
+        "runtime_label": str(chosen.get("runtime_label") or ""),
+        "path": str(chosen.get("path") or ""),
+        "is_standalone": is_standalone,
+        "can_run_directly": bool(chosen.get("can_run_directly", not is_standalone)),
+        "engine_running": engine_running,
+        "loaded_in_ram": bool(chosen.get("loaded_in_ram")),
+        "reason": str(chosen.get("reason") or ""),
+        "specialty": str(chosen.get("specialty") or decision["specialty"]),
+        "specialty_label": str(chosen.get("specialty_label") or decision["specialty_label"]),
+    }
     return {
         "ready": True,
         "needs_catalog": False,
         "specialist_missing": False,
+        "resolution_state": "installed",
+        "action_type": action_type,
+        "recommended_model": rec_installed,
         "missing_message": "",
         "specialty": decision["specialty"],
         "specialty_label": decision["specialty_label"],
@@ -196,12 +263,13 @@ def run_home_request(
     extra_text: str = "",
     target_language: str = "",
     history: list[dict[str, str]] | None = None,
+    attachments: list[dict[str, Any]] | None = None,
     *,
     title: str = "",
     description: str = "",
     preferred_specialty: str | None = None,
 ) -> dict[str, Any]:
-    """Select the best specialist model, auto-start engine if stopped, and run locally."""
+    """Select the best specialist model, run local OCR/file/audio handlers, and respond locally."""
     use_case_spec = resolve_use_case_spec(
         activity_id,
         title=title,
@@ -216,14 +284,144 @@ def run_home_request(
         prompt=prompt,
         preferred_specialty=preferred_specialty,
     )
+
+    # Decode optional uploaded files safely
+    decoded_files: list[tuple[str, str, bytes]] = []
+    attachment_notes: list[str] = []
+    vision_images_b64: list[str] = []
+    extracted_doc_blocks: list[str] = []
+    for att in attachments or []:
+        if not isinstance(att, dict):
+            continue
+        try:
+            fname, fext, fraw = decode_attachment(att)
+        except ValueError as exc:
+            attachment_notes.append(str(exc))
+            continue
+        if not fraw:
+            continue
+        decoded_files.append((fname, fext, fraw))
+
+    chosen = status.get("model")
+
+    # Direct local OCR runner (works for standalone PP-OCRv6 ONNX / PaddleOCR / Tesseract / Windows OCR)
+    if (
+        str(activity_id or "") == "ocr_photo_text"
+        or (chosen and chosen.get("is_standalone") and chosen.get("specialty") == "ocr")
+    ):
+        if decoded_files:
+            ocr_texts: list[str] = []
+            ocr_engines: list[str] = []
+            ocr_errors: list[str] = []
+            m_name = str((chosen or {}).get("name") or "PP-OCRv6")
+            m_path = str((chosen or {}).get("path") or "") or None
+            for fname, fext, fraw in decoded_files:
+                res = run_local_ocr(fname, fext, fraw, model_name=m_name, model_path=m_path)
+                if res.get("ok"):
+                    ocr_engines.append(str(res.get("engine") or "ocr"))
+                    body = str(res.get("text") or "").strip() or "(nessun testo rilevato nell'immagine)"
+                    ocr_texts.append(f"Testo estratto da '{fname}':\n{body}")
+                else:
+                    ocr_errors.append(str(res.get("message") or f"Errore OCR su '{fname}'."))
+            parts = ocr_texts + ocr_errors
+            ok_any = bool(ocr_texts)
+            return {
+                "ok": ok_any,
+                "needs_catalog": False,
+                "specialist_missing": False,
+                "resolution_state": status.get("resolution_state", "installed"),
+                "action_type": status.get("action_type", "use"),
+                "recommended_model": status.get("recommended_model"),
+                "retryable": False,
+                "model": m_name,
+                "runtime_id": str((chosen or {}).get("runtime_id") or "standalone"),
+                "specialty": "ocr",
+                "specialty_label": status.get("specialty_label"),
+                "reason": (chosen or {}).get("reason", ""),
+                "ocr_engine": ", ".join(dict.fromkeys(ocr_engines)),
+                "low_ram_hint": status.get("low_ram_hint", ""),
+                "reply": "\n\n".join(parts) if parts else "Nessun testo estratto.",
+            }
+        # If no image/PDF was attached yet, check if user pasted text to organize
+        if extra_text.strip() or prompt.strip():
+            # If only standalone OCR is present without a chat model, return clear guidance
+            if chosen and chosen.get("is_standalone"):
+                return {
+                    "ok": True,
+                    "needs_catalog": False,
+                    "specialist_missing": False,
+                    "resolution_state": "installed",
+                    "action_type": "use",
+                    "recommended_model": status.get("recommended_model"),
+                    "retryable": False,
+                    "model": str(chosen.get("name") or ""),
+                    "runtime_id": str(chosen.get("runtime_id") or "standalone"),
+                    "specialty": "ocr",
+                    "specialty_label": status.get("specialty_label"),
+                    "low_ram_hint": status.get("low_ram_hint", ""),
+                    "reply": (
+                        "Per leggere testo con l'OCR locale, carica un'immagine (.png, .jpg, .webp) "
+                        "o un PDF tramite il riquadro 'Allega immagine o PDF' qui sopra."
+                    ),
+                }
+
+    # Direct local ASR handling for meeting transcription / minutes
+    if decoded_files and any(fext in AUDIO_EXTENSIONS for _fn, fext, _fr in decoded_files):
+        m_name = str((chosen or {}).get("name") or "Faster-Whisper")
+        asr_texts: list[str] = []
+        asr_errors: list[str] = []
+        for fname, fext, fraw in decoded_files:
+            if fext not in AUDIO_EXTENSIONS:
+                continue
+            res = run_local_asr(fname, fext, fraw, model_name=m_name)
+            if res.get("ok") and res.get("text"):
+                asr_texts.append(f"Trascrizione di '{fname}':\n{res['text']}")
+            else:
+                asr_errors.append(str(res.get("message") or ""))
+        if asr_texts:
+            extracted_doc_blocks.extend(asr_texts)
+        elif asr_errors and not extra_text.strip():
+            return {
+                "ok": False,
+                "needs_catalog": status.get("needs_catalog", False),
+                "specialist_missing": status.get("specialist_missing", False),
+                "resolution_state": status.get("resolution_state", "missing"),
+                "action_type": status.get("action_type", "download_and_start"),
+                "recommended_model": status.get("recommended_model"),
+                "retryable": False,
+                "model": m_name if chosen else None,
+                "specialty": status.get("specialty"),
+                "specialty_label": status.get("specialty_label"),
+                "low_ram_hint": status.get("low_ram_hint", ""),
+                "reply": "\n\n".join(asr_errors),
+            }
+
+    # Extract text from document attachments and collect images for vision models
+    for fname, fext, fraw in decoded_files:
+        if fext in IMAGE_EXTENSIONS:
+            import base64 as _b64
+
+            vision_images_b64.append(_b64.b64encode(fraw).decode("ascii"))
+            continue
+        if fext in AUDIO_EXTENSIONS:
+            continue
+        doc_text, note = extract_document_text(fname, fext, fraw)
+        if doc_text:
+            extracted_doc_blocks.append(f"--- File allegato: {fname} ---\n{doc_text}")
+        if note:
+            attachment_notes.append(note)
+
     if status.get("needs_catalog") or not status.get("model"):
         msg = status.get("missing_message") or (
-            "Non hai ancora uno specialista adatto installato sul PC. Apri il Catalogo per scaricarlo."
+            "Per questa attività ti consiglio di scaricare il modello consigliato."
         )
         return {
             "ok": False,
             "needs_catalog": True,
             "specialist_missing": True,
+            "resolution_state": "missing",
+            "action_type": "download_and_start",
+            "recommended_model": status.get("recommended_model"),
             "missing_message": msg,
             "specialty": status.get("specialty"),
             "specialty_label": status.get("specialty_label"),
@@ -243,6 +441,9 @@ def run_home_request(
             "ok": False,
             "needs_catalog": False,
             "specialist_missing": False,
+            "resolution_state": "installed",
+            "action_type": "start_and_use",
+            "recommended_model": status.get("recommended_model"),
             "retryable": True,
             "model": model_name,
             "runtime_id": runtime_id,
@@ -269,18 +470,21 @@ def run_home_request(
         system_context=system_context,
     )
 
-    messages: list[dict[str, str]] = [{"role": "system", "content": sys_prompt}]
+    messages: list[dict[str, Any]] = [{"role": "system", "content": sys_prompt}]
     for msg in history or []:
         role = str(msg.get("role") or "")
         content = str(msg.get("content") or "").strip()
         if role in ("user", "assistant") and content:
             messages.append({"role": role, "content": content})
 
-    user_content = prompt.strip()
-    if extra_text.strip():
-        user_content = f"{user_content}\n\n{extra_text.strip()}" if user_content else extra_text.strip()
+    user_parts = [p for p in (prompt.strip(), extra_text.strip(), "\n\n".join(extracted_doc_blocks)) if p]
+    user_content = "\n\n".join(user_parts).strip()
+
+    if not user_content and vision_images_b64:
+        user_content = "Descrivi in dettaglio questa immagine."
 
     if not user_content:
+        note_msg = "\n".join(attachment_notes) if attachment_notes else "Scrivi una richiesta o allega un file prima di inviare."
         return {
             "ok": False,
             "needs_catalog": False,
@@ -290,10 +494,13 @@ def run_home_request(
             "specialty": status.get("specialty"),
             "specialty_label": status.get("specialty_label"),
             "reason": chosen.get("reason", ""),
-            "reply": "Scrivi una richiesta prima di inviare.",
+            "reply": note_msg,
         }
 
-    messages.append({"role": "user", "content": user_content})
+    user_msg: dict[str, Any] = {"role": "user", "content": user_content}
+    if vision_images_b64:
+        user_msg["images"] = vision_images_b64
+    messages.append(user_msg)
 
     try:
         with httpx.Client(timeout=120.0, trust_env=False) as client:
