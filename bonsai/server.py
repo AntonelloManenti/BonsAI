@@ -27,6 +27,12 @@ from bonsai.detection.models_manager import (
     open_model_folder,
     safe_uninstall_model,
 )
+from bonsai.detection.catalog_manager import (
+    get_install_status,
+    query_catalog_v2,
+    start_catalog_install,
+    sync_catalog_v2,
+)
 from bonsai.hardware import get_hardware_profile, get_status_snapshot
 from bonsai.i18n_manager import download_language, list_languages, load_language_dict
 from bonsai.identity import load_app_identity
@@ -141,6 +147,12 @@ class MyModelsUninstallRequest(BaseModel):
     confirm: bool = False
 
 
+class CatalogV2InstallRequest(BaseModel):
+    entry_id: str
+    destination: str = "bonsai-builtin"
+    confirm_unsuitable: bool = False
+
+
 @app.get("/", include_in_schema=False)
 def read_index() -> FileResponse:
     return FileResponse(str(BASE_DIR / "index.html"))
@@ -239,6 +251,37 @@ def api_my_models_open_folder(payload: MyModelsOpenFolderRequest) -> JSONRespons
 @app.post("/api/my-models/uninstall")
 def api_my_models_uninstall(payload: MyModelsUninstallRequest) -> JSONResponse:
     return JSONResponse(safe_uninstall_model(payload.id, payload.kind, payload.confirm))
+
+
+@app.get("/api/catalog-v2")
+def api_catalog_v2(
+    q: str = Query(""),
+    compat: str = Query("all"),
+    use: str = Query("all"),
+    sort: str = Query("compatibility"),
+) -> JSONResponse:
+    return JSONResponse(query_catalog_v2(q=q, compat=compat, use=use, sort_by=sort))
+
+
+@app.post("/api/catalog-v2/sync")
+def api_catalog_v2_sync() -> JSONResponse:
+    return JSONResponse(sync_catalog_v2())
+
+
+@app.post("/api/catalog-v2/install")
+def api_catalog_v2_install(payload: CatalogV2InstallRequest) -> JSONResponse:
+    return JSONResponse(
+        start_catalog_install(
+            entry_id=payload.entry_id,
+            destination=payload.destination,
+            confirm_unsuitable=payload.confirm_unsuitable,
+        )
+    )
+
+
+@app.get("/api/catalog-v2/install-status")
+def api_catalog_v2_install_status() -> JSONResponse:
+    return JSONResponse(get_install_status())
 
 
 @app.get("/api/my-pc")

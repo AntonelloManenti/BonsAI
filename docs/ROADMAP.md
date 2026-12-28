@@ -284,3 +284,11 @@ Git workflow: modular development on branch `dev` before every merge into `main`
   - Unlocked and built `ui/sections/my_models/my_models.js` + `.mymodels-*` styles in `ui/shell.css` (tokens only): strictly NO `Usa` button or chat; shows runtime-managed models (always visible even when engine is stopped), `Altri modelli sul PC` with ochre/terracotta lock alert + `Apri cartella`, quick engine control (`Avvia`/`Ferma` with cascade alert), and compact custom folders row. `Catalogo` and `Home` actions remain locked.
   - Added `tests/test_my_models.py` and updated `tests/test_home_ui.py`, `PROJECT_MAP.md`, and `docs/ROADMAP.md`.
 - **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).
+
+### 2026-12-28 — Session 32 (Unlock Operational `Catalogo` Module with Honest Compatibility on `dev`)
+- **Changes made:**
+  - Created `bonsai/detection/catalog_manager.py` (offline-first SQLite `catalog_v2` cache, curated 17-entry open-source catalog, honest compatibility scoring reusing `Il mio PC`'s hardware/GPU profile, installed cross-check, disk-space validation, background download progress, default `Motore BonsAI integrato` destination + optional `Ollama`).
+  - Exposed `GET /api/catalog-v2`, `POST /api/catalog-v2/sync`, `POST /api/catalog-v2/install`, and `GET /api/catalog-v2/install-status` in `bonsai/server.py` and bundled `bonsai.detection.catalog_manager` in `bonsai.spec`.
+  - Unlocked and built `ui/sections/catalog/catalog.js` + `.catalog-*` styles in `ui/shell.css` (tokens only, zero chat/prompt/`Usa` button); bumped `?v=3` in `index.html` to prevent stale browser caching. `Home` actions remain locked.
+  - Added `tests/test_catalog_v2.py` and updated `tests/test_home_ui.py`, `PROJECT_MAP.md`, and `docs/ROADMAP.md`.
+- **Next step:** Await user confirmation to commit locally on `dev` (`Sì` / `No` / `Altro`).

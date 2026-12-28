@@ -45,6 +45,7 @@ hiddenimports = (
         "bonsai.detection.registry",
         "bonsai.detection.detector",
         "bonsai.detection.models_manager",
+        "bonsai.detection.catalog_manager",
         "bonsai.i18n_manager",
         "bonsai.updater",
         "bonsai.hardware",
