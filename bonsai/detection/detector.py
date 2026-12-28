@@ -541,7 +541,7 @@ def build_pc_summary(profile_dict: dict[str, Any]) -> dict[str, Any]:
         gpu_note = f"{gpu_name} ({vram_gb:.1f} GB VRAM dedicata): accelera notevolmente i modelli locali compatibili."
     elif gpu_detected and gpu_name:
         gpu_status_label = "No — nessuna GPU dedicata"
-        vram_part = f" ({vram_gb:.1f} GB VRAM condivisa)" if vram_gb > 0 else ""
+        vram_part = f" (fino a {vram_gb:.1f} GB condivisi con la RAM)" if vram_gb > 0 else ""
         gpu_summary = f"{gpu_name}{vram_part}"
         gpu_note = f"{gpu_name} integrata{vram_part}: i modelli girano soprattutto su CPU."
     else:
