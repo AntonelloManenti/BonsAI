@@ -1,11 +1,20 @@
 # BonsAI — Regole Operative (`AGENTS.md`)
 
+> **VINCOLO `always_on` PRIORITARIO — [`docs/CONSISTENCY_GUARD.md`](docs/CONSISTENCY_GUARD.md):**
+> Prima di modifiche architetturali, multi-file, ambigue o che toccano regole (e prima di comandi mutanti non banali), **applica obbligatoriamente** la verifica critica a due livelli definita in [`docs/CONSISTENCY_GUARD.md`](docs/CONSISTENCY_GUARD.md) (conformità alle regole, coerenza tra file, rischi/difficoltà nascoste e scetticismo su eccezioni vs cambio regola). Per fix banali e localizzati su un singolo file si applica il **fast path** ristretto definito nella sezione `0` di `docs/CONSISTENCY_GUARD.md`.
+
 Queste regole sono vincolanti per ogni sessione futura sul progetto **BonsAI**.
 
-## Regola 0 — Pre-check del prompt
-Prima di scrivere o modificare qualsiasi file, valuta il prompt dell'utente:
-- Se è **ambiguo** o lascia scoperti casi limite rilevanti (`win32` vs `darwin`, percorsi file, dipendenze, impatti su UI/dati/rimozione sicura), **fermati**, elenca le criticità + al massimo 3 suggerimenti mirati e proponi opzioni numerate + `Other`.
-- Se è **chiaro e atomico**, procedi subito senza domande superflue.
+## Regola 0 — Pre-check di coerenza (`docs/CONSISTENCY_GUARD.md`)
+Prima di intervenire sul codice o sulla documentazione, segui sempre [`docs/CONSISTENCY_GUARD.md`](docs/CONSISTENCY_GUARD.md):
+- Per richieste non coperte dal **fast path** (`§0`), esegui il cross-check mirato a 2 livelli (Livello 1: `docs/PROJECT_SNAPSHOT.md`, `version.json`, `PROJECT_MAP.md`, `docs/EXCEPTIONS.md`, branch/stato Git; Livello 2: solo i file toccati dal prompt).
+- Se rilevi **anche una sola** incoerenza, violazione di regola, criticità o difficoltà non considerata, **fermati** e rispondi col formato strutturato `STOP — Criticità / incoerenze rilevate` + opzioni (`1. Procedi comunque come richiesto`, `2. Applica la soluzione proposta`, `3. Rivedo il prompt`, `4. Altro`).
+- Se il prompt è pulito, chiaro e privo di criticità, dichiara sinteticamente **`OK — Nessuna criticità o violazione rilevata, procedo.`** ed esegui direttamente.
+
+## Notifica obbligatoria cambio regole ed eccezioni
+Ogni volta che modifichi un file di governance (`AGENTS.md`, `docs/CONSISTENCY_GUARD.md`, `docs/EXCEPTIONS.md`, `docs/DESIGN.md`, `docs/PRODUCT_SPEC.md`, `docs/skills/release_protocol.md`, `.agents/skills/git-release-workflow/SKILL.md`), annuncialo esplicitamente in **cima** alla risposta:
+- **`[RULE UPDATED]`** `<percorso file>` — sintesi di una riga della regola generale modificata.
+- **`[EXCEPTION RECORDED]`** `<ID in docs/EXCEPTIONS.md>` — ambito, regola derogata e conferma che non dovrà mai essere annullata automaticamente.
 
 ## Lettura iniziale obbligatoria
 Prima di intervenire sul codice o sulla documentazione, leggi sempre:
@@ -75,6 +84,8 @@ Mantieni rigorosamente separati:
   - Il modulo `bonsai/updater.py` deve rimanere parte integrante dell'app, leggere sempre versione e canale da `version.json` (zero versioni hardcodate), controllare automaticamente **sia all'avvio sia ogni 4 ore** mentre l'app è aperta, e mantenere il pulsante manuale **"Controlla aggiornamenti"**, il disclaimer nuova versione, la barra di avanzamento e i pulsanti **`Aggiorna ora` / `Ricordamelo dopo` / `Salta questa versione`**.
 - Al termine di ogni task completato, aggiorna `docs/ROADMAP.md` (spunte delle fasi e sezione `## Registro stato sessioni`) e `PROJECT_MAP.md` se cambiano file o cartelle.
 - **Snapshot unificato pre-commit obbligatorio (`docs/PROJECT_SNAPSHOT.md`):** alla fine di ogni modifica significativa (aggiornando sezione **8. Ultimi Prompt / Istruzioni Operative** e stato `[Solo locale / Non committata]`) e **prima di ogni `git commit`** (locale, Beta o Stabile), esegui `.venv\Scripts\python.exe scripts/generate_snapshot.py` (`.venv/bin/python` su macOS/Linux) e includi sempre `docs/PROJECT_SNAPSHOT.md` nello stesso commit (`git add docs/PROJECT_SNAPSHOT.md`).
+- **Promemoria obbligatorio NotebookLM:** **ogni volta** che rigeneri o aggiorni `docs/PROJECT_SNAPSHOT.md` (dopo una modifica significativa non committata o durante un `git commit` locale, beta o stabile), aggiungi una singola riga finale ben visibile in chat (evitando duplicati nello stesso turno):
+  - **NotebookLM Reminder:** `docs/PROJECT_SNAPSHOT.md è stato aggiornato — ricordati di ricaricarlo manualmente nel NotebookLM del progetto.`
 - **Commit, push, versionamento e rilascio (vincolante):** per qualsiasi operazione Git, commit, push, beta pre-release, rilascio stabile, hotfix o allineamento `dev`/`main`, attiva e segui esclusivamente la skill **`git-release-workflow`** ([`.agents/skills/git-release-workflow/SKILL.md`](.agents/skills/git-release-workflow/SKILL.md)) come unica fonte di verità. Per i controlli qualità specifici di BonsAI prima di un rilascio (test, `version.json`, `BonsAI-Setup.exe`, `updater.py`, docs), consulta [`docs/skills/release_protocol.md`](docs/skills/release_protocol.md).
 
 ## Efficienza e risparmio token
@@ -89,4 +100,4 @@ Mantieni rigorosamente separati:
 - **Separazione integrazione:** eventuali verifiche reali sul PC (rete/motori/disco) vanno eseguite solo come test di integrazione separati o su esplicita richiesta dell'utente.
 
 ## Trigger "Stato progetto / Ripresa"
-Se l'utente chiede a che punto siamo, cosa manca o come riprendere, rispondi in **sola lettura** basandoti su `docs/ROADMAP.md`, `PROJECT_MAP.md` e `git status`, senza modificare alcun file.
+Se l'utente chiede a che punto siamo, cosa manca o come riprendere, rispondi in **sola lettura** basandoti su `docs/PROJECT_SNAPSHOT.md`, `docs/ROADMAP.md`, `PROJECT_MAP.md`, `version.json` e `git status`, senza modificare alcun file. Riporta fase corrente, stato branch/commit, problemi aperti e prossimi step.

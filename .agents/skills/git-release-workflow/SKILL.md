@@ -64,3 +64,4 @@ Always conclude every Git/release operation with this 3-line summary:
 - **Branch & Commit:** `<branch>` | `<short-hash> - <message>`
 - **Sync Status:** `<up to date with GitHub | N commit(s) local only>`
 - **Next Step:** `<one short, practical suggestion>`
+- If `docs/PROJECT_SNAPSHOT.md` was regenerated or updated in this workflow, append the **NotebookLM Reminder** line defined in `AGENTS.md`: `**NotebookLM Reminder:** \`docs/PROJECT_SNAPSHOT.md\` è stato aggiornato — ricordati di ricaricarlo manualmente nel NotebookLM del progetto.`

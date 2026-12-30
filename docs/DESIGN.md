@@ -67,3 +67,18 @@ All visual properties are centralized in [`theme/tokens.css`](../theme/tokens.cs
 - Do not distort proportions or rotate the marks.
 - Do not apply blurred shadows, neon effects, or gradients to the logos.
 - Always maintain a minimum clear space equal to 25% of the mark's width.
+
+---
+
+## 4. Asset Registry & Propagation Map
+
+| Source Asset | Purpose | Linked Targets | Sync Method | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `theme/tokens.css` | Global CSS design tokens (colors, fonts, spacing, borders, radii) | `ui/shell.css`, `theme/app.css` | Direct CSS import | Active |
+| `assets/brand/bonsai-site-logo.png` | Official monochrome site/app logo (transparent background) | App header, hero, Brand Kit Check tile | CSS `mask-image` recolor | Protected |
+| `assets/brand/bonsai-readme-hero.jpeg` | Official README hero banner (plus `-en.jpeg` / `-it.jpeg` localized variants) | `README.md`, `README_ITA.md` | Manual only | Protected |
+| `docs/reference/preview-home-{en,it}.jpeg`, `preview-my-pc-{en,it}.jpeg`, `preview-board.png` | Official README Preview Board screenshots | `README.md`, `README_ITA.md` | Manual only | Protected |
+| `assets/brand/bonsai-icon-{1024,512}.png`, `bonsai-icon.{ico,icns}` | Stable channel desktop/app/installer icons | `bonsai.spec`, `installer/bonsai.iss`, `packaging/` | Manual / packaging | Active |
+| `assets/brand/bonsai-icon-beta-{1024,512}.png`, `bonsai-icon-beta.{ico,icns}` | Beta channel desktop/app/installer icons (Terracotta Clay) | `bonsai.spec`, `installer/bonsai.iss`, `packaging/` | Manual / packaging | Active |
+| `assets/icons/sprite.svg`, `assets/icons/icons.js` | 10 `currentColor` line-art UI icons | UI buttons, headers, cards | Direct import | Active |
+| `docs/reference/design-board-v1.jpg` | Legacy visual reference cited above | `docs/DESIGN.md` | Pending attachment (`EXC-004`) | Missing |

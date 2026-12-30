@@ -85,11 +85,10 @@ BonsAI/
 │   ├── test_home_router.py   # Unit tests for Home automatic best-model selection & specialty router
 │   └── test_updater.py       # Unit tests for SemVer, channels, skip, and updater endpoints
 ├── docs/
-│   ├── PRODUCT_SPEC.md       # Single source of truth: product specification and architecture
-│   ├── DESIGN.md             # BAI Proposal v2 Design System, tokens, contrast, and logo rules
-│   ├── ROADMAP.md            # Modular roadmap (Phases 0–5) and Session Status Log
-│   ├── skills/
-│   │   └── release_protocol.md  # BonsAI-specific pre-release checklist (no Git triggers)
+│   ├── CONSISTENCY_GUARD.md  # Two-level pre-check guard (with Fast Path for trivial fixes)
+│   ├── EXCEPTIONS.md         # Approved project-specific exceptions (never auto-revert)
+│   ├── PRODUCT_SPEC.md / DESIGN.md / ROADMAP.md # Spec, design system/asset map, roadmap
+│   ├── skills/release_protocol.md  # BonsAI-specific pre-release checklist (no Git triggers)
 │   └── reference/
 │       ├── preview-home-{en,it}.jpeg  # Protected EN/IT Preview Board: Home
 │       ├── preview-my-pc-{en,it}.jpeg # Protected EN/IT Preview Board: My PC
