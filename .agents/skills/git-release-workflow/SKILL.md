@@ -14,6 +14,7 @@ You manage the full Git and GitHub lifecycle for this repository. Operate **adap
   - `main` = stable code and **official releases** only.
   - Never commit directly to `main` unless the user explicitly asks for an `hotfix`.
 - **Clean commits:** Review modified/untracked files before staging. Never stage temporary files, caches, local `.env` secrets, or unintended build artifacts.
+- **Pre-commit Project Snapshot (mandatory):** Before EVERY `git commit` (local work on `dev`, Beta pre-release, Stable release, or hotfix), run `.venv\Scripts\python.exe scripts/generate_snapshot.py` (or `.venv/bin/python scripts/generate_snapshot.py` on macOS/Linux) to regenerate the live Git **Foto del Momento** in `docs/PROJECT_SNAPSHOT.md` (`dev` vs `main`, `HEAD`, `git status`, `Committato / Pushato / Rilasciato`), refresh Sections 5–8 if significant changes occurred, and stage it in the same commit (`git add docs/PROJECT_SNAPSHOT.md`).
 - **Language rule:** Write all code comments, commit messages, tags, and changelog notes in English. Respond to the user in the language they used.
 - **Interactive decision rule:** Whenever asking the user for a Git or release decision, ALWAYS present three clear clickable/selectable options:
   1. **Sì** (proceed with the proposed action)
@@ -42,7 +43,7 @@ Match the user's message to the closest workflow below (chain them if combined, 
 - **Status Check** (`"stato"`, `"status"`, `"dove sono"`, `"che branch"`, `"check"`):
   Run `git status`, active branch, and ahead/behind count vs remote. Make no changes.
 - **Local Save / Commit** (`"salva"`, `"commit"`, `"committa"`, `"fotografia"`, `"salva modifiche"`):
-  Ensure branch is `dev` (warn if on `main`), check `git status` and `git diff --stat`, propose an English conventional commit message, stage relevant files, and commit locally (do not push unless asked).
+  Ensure branch is `dev` (warn if on `main`), check `git status` and `git diff --stat`, run `scripts/generate_snapshot.py` to refresh `docs/PROJECT_SNAPSHOT.md` (updating Sections 5–8 if needed), propose an English conventional commit message, stage relevant files including `docs/PROJECT_SNAPSHOT.md`, and commit locally (do not push unless asked).
 - **Online Sync / Push** (`"push"`, `"pusha"`, `"manda online"`, `"sincronizza"`, `"sync"`):
   Confirm active branch (`dev`), list unpushed commits, run `git push`, and confirm no Release was created.
 - **Beta / Pre-release** (`"beta"`, `"pre-release"`, `"prerelease"`, `"rilascia beta"`, `"test build"`):
