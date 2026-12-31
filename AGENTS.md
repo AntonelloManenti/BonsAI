@@ -15,6 +15,7 @@ Prima di intervenire sul codice o sulla documentazione, segui sempre [`docs/CONS
 Ogni volta che modifichi un file di governance (`AGENTS.md`, `docs/CONSISTENCY_GUARD.md`, `docs/EXCEPTIONS.md`, `docs/DESIGN.md`, `docs/PRODUCT_SPEC.md`, `docs/skills/release_protocol.md`, `.agents/skills/git-release-workflow/SKILL.md`), annuncialo esplicitamente in **cima** alla risposta:
 - **`[RULE UPDATED]`** `<percorso file>` — sintesi di una riga della regola generale modificata.
 - **`[EXCEPTION RECORDED]`** `<ID in docs/EXCEPTIONS.md>` — ambito, regola derogata e conferma che non dovrà mai essere annullata automaticamente.
+  - Aggiungi anche il **NotebookLM Reminder (`EXCEPTIONS`)** con il percorso locale cliccabile definito nella sezione *Workflow Git e aggiornamento documentazione*.
 
 ## Lettura iniziale obbligatoria
 Prima di intervenire sul codice o sulla documentazione, leggi sempre:
@@ -84,8 +85,9 @@ Mantieni rigorosamente separati:
   - Il modulo `bonsai/updater.py` deve rimanere parte integrante dell'app, leggere sempre versione e canale da `version.json` (zero versioni hardcodate), controllare automaticamente **sia all'avvio sia ogni 4 ore** mentre l'app è aperta, e mantenere il pulsante manuale **"Controlla aggiornamenti"**, il disclaimer nuova versione, la barra di avanzamento e i pulsanti **`Aggiorna ora` / `Ricordamelo dopo` / `Salta questa versione`**.
 - Al termine di ogni task completato, aggiorna `docs/ROADMAP.md` (spunte delle fasi e sezione `## Registro stato sessioni`) e `PROJECT_MAP.md` se cambiano file o cartelle.
 - **Snapshot unificato pre-commit obbligatorio (`docs/PROJECT_SNAPSHOT.md`):** alla fine di ogni modifica significativa (aggiornando sezione **8. Ultimi Prompt / Istruzioni Operative** e stato `[Solo locale / Non committata]`) e **prima di ogni `git commit`** (locale, Beta o Stabile), esegui `.venv\Scripts\python.exe scripts/generate_snapshot.py` (`.venv/bin/python` su macOS/Linux) e includi sempre `docs/PROJECT_SNAPSHOT.md` nello stesso commit (`git add docs/PROJECT_SNAPSHOT.md`).
-- **Promemoria obbligatorio NotebookLM:** **ogni volta** che rigeneri o aggiorni `docs/PROJECT_SNAPSHOT.md` (dopo una modifica significativa non committata o durante un `git commit` locale, beta o stabile), aggiungi una singola riga finale ben visibile in chat (evitando duplicati nello stesso turno):
-  - **NotebookLM Reminder:** `docs/PROJECT_SNAPSHOT.md è stato aggiornato — ricordati di ricaricarlo manualmente nel NotebookLM del progetto.`
+- **Promemoria obbligatorio NotebookLM:** **ogni volta** che rigeneri/aggiorni `docs/PROJECT_SNAPSHOT.md` (dopo una modifica significativa non committata o durante un `git commit` locale, beta o stabile) **oppure** aggiungi/aggiorni un'eccezione in `docs/EXCEPTIONS.md`, aggiungi una singola riga finale ben visibile per file aggiornato (evitando duplicati nello stesso turno), includendo sempre il percorso locale cliccabile (`file:///...`):
+  - **NotebookLM Reminder (`PROJECT_SNAPSHOT`):** `docs/PROJECT_SNAPSHOT.md è stato aggiornato — ricordati di sostituirlo manualmente nel NotebookLM del progetto.` (`file:///<abs-path>/docs/PROJECT_SNAPSHOT.md`)
+  - **NotebookLM Reminder (`EXCEPTIONS`):** `docs/EXCEPTIONS.md è stato aggiornato — ricordati di sostituirlo manualmente nel NotebookLM del progetto.` (`file:///<abs-path>/docs/EXCEPTIONS.md`)
 - **Commit, push, versionamento e rilascio (vincolante):** per qualsiasi operazione Git, commit, push, beta pre-release, rilascio stabile, hotfix o allineamento `dev`/`main`, attiva e segui esclusivamente la skill **`git-release-workflow`** ([`.agents/skills/git-release-workflow/SKILL.md`](.agents/skills/git-release-workflow/SKILL.md)) come unica fonte di verità. Per i controlli qualità specifici di BonsAI prima di un rilascio (test, `version.json`, `BonsAI-Setup.exe`, `updater.py`, docs), consulta [`docs/skills/release_protocol.md`](docs/skills/release_protocol.md).
 
 ## Efficienza e risparmio token

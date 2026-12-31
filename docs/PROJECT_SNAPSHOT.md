@@ -8,13 +8,13 @@
 ## 1. Foto del Momento: Stato sul PC e su GitHub
 
 <!-- SNAPSHOT_GIT_START -->
-- **Generato il:** `2026-12-31 00:57`
+- **Generato il:** `2026-12-31 01:24`
 - **Branch attualmente attivo sul PC (`HEAD`):** `dev` (Beta)
-- **Modifiche non ancora committate sul PC (`git status`):** 8 modifiche non ancora committate: `M .agents/skills/git-release-workflow/SKILL.md`, `M AGENTS.md`, `M PROJECT_MAP.md`, `M docs/DESIGN.md`, `M docs/PROJECT_SNAPSHOT.md`, `M docs/skills/release_protocol.md`, `?? docs/CONSISTENCY_GUARD.md`, `?? docs/EXCEPTIONS.md`
+- **Modifiche non ancora committate sul PC (`git status`):** 1 modifiche non ancora committate: `M AGENTS.md`
 
 | Canale / Branch | Versione locale (`version.json`) | **Committato** sul PC (ultimo commit) | **Pushato** su GitHub (`origin/...`) | **Rilasciato** (ultimo tag / Release) | In sospeso (non ancora pushato o rilasciato) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Beta (`dev`)** | `v0.2.12-beta.13` | `25689d1` docs: add PROJECT_SNAPSHOT.md, generator script, and pre-commit auto-update rule | Allineato (`origin/dev`) | `tag v0.2.12-beta.13` (`Pre-release`) | Post-tag: `25689d1 docs: add PROJECT_SNAPSHOT.md, generator script, and pre-commit auto-update rule` |
+| **Beta (`dev`)** | `v0.2.12-beta.13` | `6347366` chore(governance): align rules and exceptions with bootstrap template | Allineato (`origin/dev`) | `tag v0.2.12-beta.13` (`Pre-release`) | Post-tag: 2 commit (ultimo: `6347366 chore(governance): align rules and exceptions with bootstrap template`) |
 | **Stabile (`main`)** | `v0.2.18` | `a435e7f` docs: sync Beta download links to v0.2.12-beta.13 | Allineato (`origin/main`) | `tag v0.2.18` (`Latest`) | Post-tag: `a435e7f docs: sync Beta download links to v0.2.12-beta.13` |
 <!-- SNAPSHOT_GIT_END -->
 
